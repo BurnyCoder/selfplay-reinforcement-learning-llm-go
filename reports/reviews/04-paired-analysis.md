@@ -1,0 +1,11 @@
+# Paired analysis before any match outcomes
+
+[Preregistration](../preregistration.md#decision-and-uncertainty) · [Planned expert comparisons](../plan.md) · [Generated comparison register](../comparisons.md) · [Test record](../../results/checks/paired-tests.json)
+
+**Question.** Could the report claim learning simply because one model started stronger? Evaluate each gain relative to its own initial score before subtracting those gains. Compare the endpoints separately. Search against direct play must hold the checkpoint, opening, opponent and color constant. A seed is the statistical unit. A game is a repeated measurement.
+
+**Coverage finding.** The original implementation paired relabeling and imitation with the corresponding pure runs. It omitted the comparison of the two move interfaces within each assisted source, which the plan also requests. The [updated code](../../src/go_study/analysis.py) reports D minus C and F minus E alongside B minus A. It includes first-block differences in change as well as final differences. These are descriptive comparisons. No evaluation result was available when they were added. There is still only one confirmatory claim.
+
+**Checks.** The [constructed outcomes](../../tests/test_contrasts.py) deliberately give different starting gaps and differences in gain, as well as a weaker result on the largest panel. A missing early member cannot be replaced by a later seed. The paired percentile bounds agree with [SciPy](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.bootstrap.html) on nonconstant synthetic pairs under the registered random stream. The [archive tests](../../tests/test_audit_matches.py) check changes to wins or draws, color scores, points, opening counts and threshold flags. A renderer with only the compact records checks internal consistency. Independent game reconstruction still requires the raw archive.
+
+**Interpretation.** Missing seeds remain in the possible success bounds. No interval from an incomplete pair set and no early primary test is issued. An exact binomial result for the specified fixed opponents and openings cannot establish improvement on all opponents. A narrow paired percentile interval on a few seeds can understate uncertainty. [Background and limitations](../standardized-methods-review.md#what-counts-as-improvement).
