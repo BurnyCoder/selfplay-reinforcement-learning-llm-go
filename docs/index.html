@@ -76,6 +76,7 @@
         </select></label></div>
       <div id="plot"></div><p id="readout" class="small"></p>
     </div>
+    <p id="audit" class="small" hidden></p>
     <details><summary>How the reinforcement learning loop works</summary>
       <img class="diagram" src="assets/architecture.png" alt="The self-play, reward, optimizer and paired evaluation loop">
       <p>The main player adjusts LoRA adapters inside the language model and two Go output layers. A different arm uses existing token scores. Expert labels enter only separate later experiments. The 7×7 fallback depends on timing before any match score is examined.</p>
@@ -104,6 +105,7 @@
       <a href="https://huggingface.co/collections/BurnyCoder/learning-go-through-self-play-and-mcts-with-qwen-6b302d537f2cb348ec982765">Models ↗</a>
       <a href="https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay">Public records ↗</a>
       <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/standardized-methods-review.md">Methods and sources ↗</a>
+      <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/docs/audit.md">Verify updates ↗</a>
       <a href="data/study.json">Download data ↗</a>
     </div>
   </section>

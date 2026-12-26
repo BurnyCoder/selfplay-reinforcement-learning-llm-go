@@ -22,6 +22,9 @@ The first model-free test suite passed 63 checks. The example game uses a script
 
 [![Overview of self-play reinforcement learning, evaluation order and current study completion](docs/assets/share.png)](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/)
 
+<!-- begin diagnostics -->
+<!-- end diagnostics -->
+
 ### Watch a game
 
 ![Recorded board, next move and actual root visits at every turn](docs/assets/game.gif)

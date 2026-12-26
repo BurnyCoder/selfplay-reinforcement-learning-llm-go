@@ -253,3 +253,7 @@ def figures(data,folder):
     brief(data,False).save(folder/"share.png")
     brief(data,True).save(folder/"poster.png")
     replay_figure(data,folder)
+    if data["runs"]:
+        from .diagnostics import chart
+
+        chart(data["runs"][-1]).save(folder/"training.png")

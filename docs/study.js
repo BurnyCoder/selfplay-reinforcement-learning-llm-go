@@ -156,6 +156,11 @@ function plot(){
   const k=el("metric").value, box=el("plot"), value=el("run").value;
   const active=value==="live";
   const record=active ? live : data.runs.find(x=>x.id===value);
+  const check=record?.audit?.replay, changes=record?.audit?.changes?.final?.adapters;
+  el("audit").hidden=!check;
+  if(check)put("audit","Replayed "+check.examples.toLocaleString("en")+" positions across "+check.steps+
+    " optimizer updates. Maximum absolute loss error "+Math.max(...Object.values(check.maximum_error)).toExponential(2)+"."+
+    (changes?" Effective LoRA updates changed "+changes.changed+" of "+changes.modules+" adapted matrices.":""));
   const byBlock=["mean_reward","mean_length","mean_visited"].includes(k);
   const observations=record?.[byBlock?"blocks":active?"curve":"metrics"] || [];
   const pairs=observations.filter(r=>Number.isFinite(r[k])).map(r=>[byBlock?r.block:r.step,r[k]]);
@@ -163,7 +168,8 @@ function plot(){
   if(!pairs.length){
     const empty=make("div",undefined,"empty");
     empty.append(make("b",active?"Awaiting the first measurement":"No observations yet"),
-      make("span",active?"This metric will appear after the next completed step.":"The scripted rehearsal has no learned parameters."));
+      make("span",active?"This metric will appear after a completed step or block.":
+        record?"No corresponding measurement for this run.":"The scripted rehearsal has no learned parameters."));
     box.append(empty);put("readout","");return;
   }
   const ys=pairs.map(p=>p[1]), lo=k==="mean_reward"?-1:Math.min(0,...ys),hi=k==="mean_reward"||k==="top1"?1:Math.max(...ys,0.01);
