@@ -1,0 +1,104 @@
+"""Human-readable tables computed only from the registered design and checked game records."""
+from .calibration import budget
+from .registry import DESIGN
+
+MODES = {"puct":"Search","direct":"Direct"}
+PANELS = {"primary":"Tactical + UCT","four":"Four bots","five":"Four + KataGo"}
+
+
+def timing_table(records):
+    """Repeat the registered calculation before showing a timing choice."""
+    rows = [r for r in records if r["kind"]=="timing"]
+    if not rows:
+        return ""
+    latest = rows[-1]["calibration"]
+    observed = {int(size):groups for size,groups in latest["groups"].items()}
+    choice = budget(observed)
+    if list(choice or [])!=list(latest["choice"] or []):
+        raise ValueError("Timing decision disagrees with the preregistration")
+    lines = ["## Board and training volume","","| Board | Group | Selected | Seconds | Selected per second |",
+             "|---|---:|---:|---:|---:|"]
+    for row in rows:
+        n = row["size"]
+        for i,b in enumerate(observed[n],1):
+            lines.append(f"| [{n}×{n}](../results/runs/{row['id']}.json) | {i} | {b['examples']:,} | "
+                         f"{b['seconds']:.3f} | {b['examples']/b['seconds']:.4f} |")
+    cfg = DESIGN["calibration"]
+    training = DESIGN["training"]
+    for size,groups in observed.items():
+        seconds = max(g["seconds"] for g in groups)
+        hours = seconds*training["blocks"]/3600
+        lines.extend(["",(f"On {size}×{size} the slowest group took {seconds:.3f} seconds. Repeating it "
+                      f"{training['blocks']} times gives {hours:.2f} hours for the board decision. "
+                      f"The registered limit is {cfg['hours']} hours.")])
+    if choice:
+        size,volume = choice
+        slow = min(g["examples"]/g["seconds"] for g in observed[size])
+        total = training["blocks"]*volume
+        lines.extend(["",(f"The [timing rule](preregistration.md#pilot-and-final-lock) selected **{size}×{size}**. "
+                      f"Multiplying the slowest unrounded rate (displayed as {slow:.4f} selected positions "
+                      f"per second) by {cfg['block_seconds']:,} seconds and rounding down to batches of "
+                      f"{training['batch']} with a one-batch minimum gives **{volume:,} positions per block**. "
+                      f"Each full run has {total:,} examples over {total//training['batch']:,} updates. "
+                      "Duration estimates must also include any extra groups needed to fill a block.")])
+    else:
+        lines.extend(["","The registered fallback requires another timing measurement."])
+    return "\n".join(lines)
+
+
+def block_table(row):
+    """Distinguish raw decisions, accepted examples, model calls and outcomes by game."""
+    lines = ["| Block | Games | Positions | Selected | Unused | Qwen evaluations | Seconds | Selected/s |",
+             "|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    extra = ["| Block | Black wins / draws / White wins | Passes | Two-move games | Mean root support |",
+             "|---:|---:|---:|---:|---:|"]
+    for b in row["blocks"]:
+        pos,used = b["positions"],b["examples"]
+        lines.append(f"| {b['block']} | {b['games']:,} | {pos:,} | {used:,} | {pos-used:,} | "
+                     f"{b['evaluations']:,} | {b['seconds']:.3f} | {used/b['seconds']:.4f} |")
+        support = "—" if b["mean_visited"] is None else f"{b['mean_visited']:.3f}"
+        extra.append(f"| {b['block']} | {b['black']} / {b['draws']} / {b['white']} | "
+                     f"{b['passes']:,} | {b['two_pass_games']:,} | {support} |")
+    return ("\n".join(lines)+"\n\nPositions include all completed game moves. Selected positions enter "
+            "optimization once. Evaluation counts sum individual root and leaf predictions in the stored "
+            "searches. A batched forward can evaluate several positions. Relabeled games retain the parent "
+            "search work. They add separate teacher calls.\n\n"+"\n".join(extra)+
+            "\n\nRoot support counts distinct actions visited in a search, averaged across decisions. "
+            "A two-move game ends with two immediate passes. These observations describe how the data "
+            "were generated. Self-play results cannot measure improvement over a fixed opponent.")
+
+
+def match_table(ev):
+    """Report each color, checkpoint, opponent and threshold without promoting a secondary result."""
+    if not ev:
+        return ""
+    lines = ["## Matched evaluation","",
+             (f"We recorded {ev['executed']:,} of {ev['scheduled']:,} scheduled games in "
+             f"{ev['seconds']/60:.2f} minutes of match batches. Each color score is a percentage of "
+             "available match points. A draw earns half a point."),"",
+             "| Mode | Weights | Opponent | Win / draw / loss | Black | White | Combined |",
+             "|---|---|---|---:|---:|---:|---:|"]
+    for mode,label in MODES.items():
+        for name,value in ev["scores"][mode].items():
+            for bot,g in value["opponents"].items():
+                lines.append(f"| {label} | {name} | {bot} | {g['wins']} / {g['draws']} / {g['losses']} | "
+                             f"{g['black']:.2f}% | {g['white']:.2f}% | {g['score']:.2f}% |")
+    lines.extend(["","| Mode | Panel | Start | Final | Gain (pp) | >0 | ≥5 | ≥10 | Restricted gain (pp) |",
+                  "|---|---|---:|---:|---:|---|---|---|---:|"])
+    for mode,label in MODES.items():
+        for key,panel in PANELS.items():
+            score = ev["gains"][mode][key]
+            flags = " | ".join("Yes" if score[t] else "No" for t in ("positive","ge5","ge10"))
+            filtered = ev["sensitivity_gains"][mode].get(key)
+            reduced = f"{filtered['delta']:+.2f}" if filtered else "—"
+            lines.append(f"| {label} | {panel} | {score['start']:.2f}% | {score['final']:.2f}% | "
+                         f"{score['delta']:+.2f} | {flags} | {reduced} |")
+    audit = ev["overlap"]
+    note = (f"{audit['remaining']} openings remain." if audit["remaining"] else
+            "No openings remain, so the restricted change is undefined.")
+    lines.extend(["",(f"The primary calculation retains every opening. The restricted estimate excludes "
+                  f"{len(audit['families'])} opening families also seen during training. {note} "
+                  "The five-opponent panel averages the two KataGo settings first. Only the original "
+                  "direct-play primary statistic of registered Base A seeds determines the study verdict. "
+                  "See the [protocol](../../preregistration.md#decision-and-uncertainty).")])
+    return "\n".join(lines)
