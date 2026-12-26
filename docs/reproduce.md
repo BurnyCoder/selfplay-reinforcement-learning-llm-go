@@ -21,6 +21,20 @@ uv run --no-sync python -m pytest -q
 
 Edit `.env` to point to writable local cache, data and log directories. Keep all recovery files and logs out of git. A new `check` folder produces a fresh rehearsal. It plays scripted moves, checks two training blocks with a counter in place of weight updates and exercises evaluation against a passing fixture. These games carry no evidence of model ability. The optional tokenizer check requires the files below. The reference group enables the [Mctx](https://github.com/google-deepmind/mctx) comparison. Use `--no-sync` after the frozen sync to keep that group.
 
+## Restore a published player
+
+Use a released ID from the [experiment index](../reports/experiments/experiments.md). The following example becomes available with the first timing release. On a working NVIDIA installation, run these from the checkout after syncing the environment.
+
+```powershell
+uv run --no-sync go-study play dev-timing9-post-A-01
+uv run --no-sync go-study play dev-timing9-post-A-01 --moves D4 E4
+uv run --no-sync go-study play dev-timing9-post-A-01 --checkpoint start --moves D4 E4
+```
+
+The [reader](../src/go_study/public_player.py) downloads the requested [safetensors](https://huggingface.co/docs/safetensors/index) file [without signing in](https://huggingface.co/docs/huggingface_hub/en/package_reference/file_download), checks its SHA-256 against the [frozen evidence](../results/study.json) and fetches the original pinned inputs into the shared cache. The default final player must reproduce three recorded search decisions and all their visit counts. The logits and values use absolute and relative tolerances of `1e-5`. Cross-hardware differences may fail this strict test.
+
+The last JSON line reports the chosen coordinate, the vector of root visits in board order with pass last and the predicted value from the side to play. Supply the entire history, starting with Black, to enforce positional superko. Columns skip I. Row one is at the bottom. Use `pass` for a pass. Two passes finish the game. A nonempty history gets a fresh 16-simulation PUCT search without exploration noise. You can compare `--checkpoint start` and `--checkpoint final`. Use `--checkpoint first` only if an interim export exists. This demonstration adds no observations to the study.
+
 ## Inputs and run order
 
 `uv run --no-sync go-study fetch` downloads the two pinned original checkpoints to `GO_HUB_CACHE` and the [pinned KataGo assets](../protocol/engine.toml) to `GO_KATAGO`. It runs no network. The experiment uses actual full move histories, [Tromp–Taylor rules](https://tromp.github.io/go.html) and an independent score check with [sgfmill](https://mjw.woodcraft.me.uk/sgfmill/doc/1.1.1/boards.html). The teacher and evaluation networks are separate. The [engine settings](../protocol/analysis.cfg) disable symmetry pruning, random symmetries and root noise and retain pre-root history. KataGo search has internal sources of randomness that the [analysis API](https://github.com/lightvector/KataGo/blob/v1.19.0/docs/Analysis_Engine.md) does not seed per query. We retain its responses.
