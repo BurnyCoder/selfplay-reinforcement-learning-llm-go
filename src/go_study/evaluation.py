@@ -198,7 +198,7 @@ class Evaluator:
                 i = group[0]
                 self.log.emit("move", game=str(games[i]["match_seed"]), mode=mode, checkpoint=checkpoint,
                               opponent=bot, moves=games[i]["moves"].copy(), turn=batch[0].turn,
-                              ply=len(games[i]["moves"]), board=batch[0].rows, last=responses[0][0],
+                              ply=len(games[i]["moves"]), board=batch[0].rows, prompt=batch[0].prompt, last=responses[0][0],
                               action=coordinate(self.spec.size,responses[0][0]), **responses[0][1])
             if time.monotonic()-mark > 300:
                 write_lines(self.active,games)

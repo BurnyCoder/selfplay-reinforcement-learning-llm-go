@@ -56,6 +56,7 @@ def play_batch(games, spec, block, predict, log, tick):
         # Every game is saved in full. Show one active game per batch on the live board.
         first, choice = active[0], choices[0]
         log.emit("move", block=block, game=games[first]["id"], active=len(active), board=batch[0].rows,
+                 prompt=batch[0].prompt,
                  ply=len(games[first]["moves"]), turn=batch[0].turn, action=coordinate(spec.size, choice.move),
                  last=choice.move, moves=games[first]["moves"].copy(), **games[first]["decisions"][-1])
         tick("move")

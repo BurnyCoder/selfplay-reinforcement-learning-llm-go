@@ -136,7 +136,7 @@ class Journal:
         self.stamp = now().replace(":", "-") + f"-{time.time_ns()}"
         self.segment, self.length = 0, 0
         self.rotate, self.handle = rotate, None
-        self.live = {"run_id": run, "events": [], "curve": []}
+        self.live = {"run_id": run, "events": [], "curve": [], "blocks": []}
         self.meter = Meter()
         self.refresh = 0.
         self.events = 0
@@ -165,6 +165,8 @@ class Journal:
             sys.stdout.flush()
         self.live["at"] = entry["at"]
         self.live[event] = entry
+        if event == "block":
+            self.live["blocks"].append(entry)
         if event == "update":
             self.live["curve"] = (self.live["curve"] + [entry])[-500:]
         if event not in {"prediction", "train_batch", "move", "analysis"}:

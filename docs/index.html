@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Can Qwen learn Go? · Hypercurious Lab</title>
+  <meta name="description" content="Step through saved Go decisions, follow training and compare Qwen before and after self-play reinforcement learning.">
+  <meta property="og:image" content="https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/assets/share.png">
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="study.js"></script>
+</head>
+<body>
+<header><nav>
+  <a class="brand" href="#top"><img src="favicon.svg" alt="" width="34" height="34"> Hypercurious Lab</a>
+  <a href="#replay">Replay</a><a href="#training">Training</a><a href="#results">Scores</a>
+  <a class="external" href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go">GitHub ↗</a>
+</nav></header>
+<main id="top">
+  <div class="lead">
+    <div><div class="eyebrow"><span class="spot"></span> Qwen3.5 · Reinforcement learning</div>
+    <h1>Can Qwen learn Go<br>by <em>playing itself?</em></h1>
+    <p>Post-trained Qwen starts with search on 9×9. It plays both colors and learns from search visits and the final outcome. Then we repeat with Base.</p></div>
+    <div class="scorecard"><p class="kicker">Study progress</p><div class="count"><b id="completed">–</b> <span id="denominator"></span></div>
+      <progress id="progress" aria-label="Completed study evaluations" value="0" max="1"></progress>
+      <p class="small" id="progressNote">Reading verified results…</p>
+    </div>
+  </div>
+  <p role="alert" id="error" hidden></p>
+  <section id="replay" class="replay">
+    <div class="game">
+      <div class="bar"><span class="tag" id="label">Loading</span><button id="heat" aria-pressed="false">Visit map</button></div>
+      <div id="board" aria-label="Recorded Go position"></div>
+      <div id="controls">
+        <button id="back" title="Previous position" aria-label="Previous position">‹</button>
+        <button id="play" aria-label="Play replay">▶</button>
+        <button id="next" title="Next position" aria-label="Next position">›</button>
+        <input type="range" min="0" max="1" value="0" aria-label="Move number" id="turn">
+        <output id="number" for="turn"></output>
+      </div>
+    </div>
+    <div class="analysis">
+      <div class="bar"><span class="kicker" id="context">Saved game</span><button hidden id="follow">Show live</button></div>
+      <h2 id="move" aria-live="polite">Reading the board…</h2>
+      <p id="description"></p>
+      <div class="tabs" role="group" aria-label="Decision view">
+        <button class="view" data-mode="visits" aria-pressed="true">Visits</button>
+        <button class="view" data-mode="policy" aria-pressed="false">Policy</button>
+        <button class="view" data-mode="input" aria-pressed="false">Input</button>
+      </div>
+      <div id="detail"></div>
+      <div class="trio">
+        <div><small>Simulations</small><strong id="budget">–</strong></div>
+        <div><small>Value estimate</small><strong id="value">–</strong></div>
+        <div><small>Final reward</small><strong id="reward">–</strong></div>
+      </div>
+      <p id="source"></p>
+    </div>
+  </section>
+  <section id="training">
+    <div class="kicker">01 / Training</div>
+    <div class="bar"><h2>From games to updates</h2><span id="stream" class="badge">Published records</span></div>
+    <p>After two passes the referee scores the board. A win is +1, a draw 0 and a loss −1 for the player to move. The policy learns which moves search visited. The value learns the outcome. The updated player generates fresh games.</p>
+    <div id="telemetry" hidden>
+      <div id="machine" class="metrics"></div>
+      <details><summary>Live prompts, outputs and loading log</summary><pre id="events"></pre></details>
+    </div>
+    <div class="chart">
+      <div class="bar"><label>Run <select id="run"></select></label>
+        <label>Metric <select id="metric">
+          <option value="loss">Total loss</option><option value="policy">Policy loss</option>
+          <option value="value_mse">Value error</option><option value="top1">Top move agreement</option>
+          <option value="entropy">Policy entropy</option><option value="mean_reward">Mean signed reward</option>
+          <option value="mean_length">Game length</option><option value="mean_visited">Visited moves</option>
+        </select></label></div>
+      <div id="plot"></div><p id="readout" class="small"></p>
+    </div>
+    <details><summary>How the reinforcement learning loop works</summary>
+      <img class="diagram" src="assets/architecture.png" alt="The self-play, reward, optimizer and paired evaluation loop">
+      <p>The main player adjusts LoRA adapters inside the language model and two Go output layers. A different arm uses existing token scores. Expert labels enter only separate later experiments. The 7×7 fallback depends on timing before any match score is examined.</p>
+    </details>
+  </section>
+  <section id="results">
+    <div class="kicker">02 / Paired evaluation</div>
+    <h2>What changes after training?</h2>
+    <p>We evaluate with search first, then turn it off on the same openings. A positive change means more match points against the tactical bot and classical tree search. The primary test uses <strong>Base A in direct play</strong>. It asks how often a seed gains at least five percentage points.</p>
+    <div class="verdict" id="decision"></div>
+    <div id="dev"></div>
+    <div class="bar"><h3>Study comparisons</h3>
+      <label>Start <select id="filter"><option value="">All starts</option><option value="post">Post-trained</option>
+      <option value="base">Base</option><option value="random">Random</option></select></label>
+    </div>
+    <div class="table" tabindex="0"><table><thead><tr><th>Start</th><th>Arm</th><th>Method</th><th>Evaluated</th>
+      <th>Search gain</th><th>Direct gain</th></tr></thead><tbody id="matrix"></tbody></table></div>
+    <p class="small">Mean gain in percentage points. The two random controls are shared. Development, timing and scripted examples are excluded. Search and direct scores measure different behaviors.</p>
+  </section>
+  <section id="sources"><div class="kicker">03 / Evidence</div><h2>Read and reproduce</h2>
+    <div class="resources">
+      <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/paper.pdf">Research paper ↗</a>
+      <a href="assets/poster.png">Conference poster ↗</a>
+      <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/preregistration-v1/reports/preregistration.md">Preregistration ↗</a>
+      <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/docs/reproduce.md">Run locally ↗</a>
+      <a href="https://huggingface.co/collections/BurnyCoder/learning-go-through-self-play-and-mcts-with-qwen-6b302d537f2cb348ec982765">Models ↗</a>
+      <a href="https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay">Public records ↗</a>
+      <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/standardized-methods-review.md">Methods and sources ↗</a>
+      <a href="data/study.json">Download data ↗</a>
+    </div>
+  </section>
+</main>
+<footer><span>Libor “Burny” Burian · Hypercurious Lab</span><a href="#top">Back to top ↑</a></footer>
+</body></html>

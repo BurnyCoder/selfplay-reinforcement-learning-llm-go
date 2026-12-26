@@ -39,6 +39,10 @@ The following commands are the study maintainer's sequence. Each new model phase
 
 A game uses zero-based moves, A1 first, increasing up the board, skipping the letter I. Pass is `size²`. Each compressed `results/local/RUN_ID/blocks/NN.jsonl.zst` contains all complete games from one block. The matching selection file lists sample IDs in optimization order. The trainer checks legality, provenance, signs, scores and policy support before use. `matches.jsonl.zst` holds the separate evaluation games. Use `replay FILE --index 0` to recompute the first score. [Source for game records](../src/go_study/rollout.py) and [match records](../src/go_study/evaluation.py).
 
+## Local dashboard
+
+Run `uv run --no-sync go-study serve` in a second terminal and visit [the loopback monitor](http://127.0.0.1:8875/). It reads the latest journal every few seconds. Switch between saved and live games, inspect the move probabilities and prompt, and expand the log to see raw model output. In each game the board precedes the marked action. The latest prediction batch can be a deeper search leaf. Its prompt may differ from the displayed root. The [public site](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/) uses only released evidence.
+
 ## Recovery and failure
 
 Time-stamped `logs/RUN_ID/*.jsonl.zst` segments contain full inputs and outputs. A smaller live snapshot at `logs/live.json` feeds only the local monitor. [Recovery](../src/go_study/records.py) writes two alternating local snapshots of optimizer, parameters, game state, progress and random streams. Checksums guard restart. Never load a third-party optimizer snapshot. Retain the failed attempt if recovery is impossible. A cutoff is never scored as a draw.
