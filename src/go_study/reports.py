@@ -3,6 +3,7 @@ from dataclasses import asdict
 from statistics import mean
 
 from .analysis import study
+from .contrasts import report as paired_report
 from .evidence import frames
 from .ledger import block_table, match_table, runtime_table, timing_table
 from .progress import HISTORY, history_text, scenarios, status_text
@@ -306,6 +307,7 @@ def render_reports(data,history=()):
                "Local GPU only. No cloud charge. Electricity cost requires a tariff.")
     update(REPORTS/"progress.md","status",main+"\n\n"+forecast(data)+"\n\n"+compute)
     update(REPORTS/"progress.md","history",history_text(history) if history else "No snapshots yet.")
+    save(REPORTS/"comparisons.md",paired_report(data["assessment"]))
     save(REPORTS/"summary.md",f"""# Study summary
 
 {main}
@@ -318,7 +320,7 @@ Post-trained Qwen starts with search-guided reinforcement learning. A rule engin
 
 ## Matched model comparisons
 
-Mean changes are percentage points on the fixed tactical and classical MCTS panel. Each row aggregates only evaluated study seeds. [Protocol](preregistration.md) · [Raw records]({HUB})
+Mean changes are percentage points on the fixed tactical and classical MCTS panel. Each row aggregates only evaluated study seeds. [Protocol](preregistration.md) · [Matched effects and thresholds](comparisons.md) · [Raw records]({HUB})
 
 {comparison}
 """)
