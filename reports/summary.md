@@ -4,7 +4,7 @@
 
 The first model-free test suite passed 63 checks. The example game uses a scripted player. Qwen has no measured score yet.
 
-**Last operational snapshot** · 2026-12-26 22:23:55 UTC · dev-timing9-post-A-01 · 9×9 timing with 16-simulation search, 0/3 blocks saved, 0 optimizer updates · in progress.
+**Last operational snapshot** · 2026-12-26 22:30:14 UTC · dev-timing9-post-A-01 · 9×9 timing with 16-simulation search, 0/3 blocks saved, 13 optimizer updates · in progress.
 
 Post-trained Qwen starts with search-guided reinforcement learning. A rule engine supplies legal moves. Training fits the search visits and signed final outcomes. We evaluate with search first, then test direct play. Base starts independently. [Methods](standardized-methods-review.md) · [Order](amendments.md) · [Evidence](../results/study.json) · [Scripted check](../results/rehearsal.json)
 
