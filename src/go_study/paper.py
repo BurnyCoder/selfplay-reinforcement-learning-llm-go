@@ -284,7 +284,7 @@ def manuscript(data,path,assets):
     for arm in data["arms"]:
         rows.append((arm["id"],arm["label"],f"{arm['evaluated']}/{arm['jobs']}",
                      fmt(arm["puct"]),fmt(arm["direct"])))
-    p.table(["Start and arm","Method","Seeds","Search gain","Direct gain"],rows,[.22,.31,.13,.17,.17],13.7,8)
+    p.table(["Start and arm","Method","Seeds","Search gain","Direct gain"],rows,[.22,.31,.13,.17,.17],12.2,8)
     p.p("Table 2. Completed study seeds and mean changes on the primary opponent pair in percentage points. "
         "Pending cells have no eligible result. Controls appear separately from each released initialization. "
         "Full per-opponent, paired and threshold records accompany the study [20][24].",8.6,color=MUTED)
@@ -339,9 +339,10 @@ def manuscript(data,path,assets):
             p.head("Run-level observations and coverage")
             batch = data["runs"][index:index+15]
             for row in batch:
+                outcome = ("Timing only. No matches." if row["kind"]=="timing" else
+                           f"Search {scores(row,'puct')}. Direct {scores(row,'direct')}.")
                 p.p(f"{row['id']}  /  {row['kind']}  /  {row['size']}×{row['size']}  /  {row['games']} games  /  "
-                    f"{row['updates']} updates in {row['t']/60:.2f} min. Search {scores(row,'puct')}. "
-                    f"Direct {scores(row,'direct')}.",8.6,gap=7)
+                    f"{row['updates']} updates in {row['t']/60:.2f} min. {outcome}",8.6,gap=7)
             p.p("Development and timing records remain separate from Table 2. Minutes include measured block "
                 "time only. Changes are in percentage points. Resources and raw records [20][24].",9,color=MUTED)
     p.page("Appendix   /   Sources")

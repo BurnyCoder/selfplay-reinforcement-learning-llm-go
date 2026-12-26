@@ -1,16 +1,14 @@
 # Experiment index
 
-**0/180 study runs evaluated** · 0/60 initial · 0/120 deferred · 0 study models trained · 180 evaluations outstanding · 0 development runs trained.
+**0/180 study runs evaluated** · 0/60 initial · 0/120 deferred · 0 study models trained · 180 evaluations outstanding · 1 development run trained.
 
-The first model-free test suite passed 63 checks. The example game uses a scripted player. Qwen has no measured score yet.
-
-**Last operational snapshot** · 2026-12-26 22:48:04 UTC · dev-timing9-post-A-01 · 9×9 timing with 16-simulation search, 2/3 blocks saved, 57 optimizer updates · in progress.
+Latest record **dev-timing9-post-A-01**. It completed 48 games and 82 optimizer updates in 43.7 minutes of recorded block time. The timing rule selects 9×9 and 3,072 positions per block. This measures throughput only.
 
 A game is a full alternating trajectory through two passes. An update fits one effective batch of positions. Points measure wins plus half the draws. A percentage point (pp) is the difference of two scores measured in percent. Search shows how the model plays with a lookahead budget. Direct play tests the learned policy alone. There is no unique ground-truth move. See the [glossary](../../docs/glossary.md), [training schedule](../runs.md), [thresholds](../preregistration.md) and [lessons](learnings.md).
 
 | Run | Type | Board | Games | Updates | Minutes | Search | Direct |
 |---|---|---:|---:|---:|---:|---|---|
-| Post-trained A | First timing run | 9×9 | Pending | Pending | Pending | Pending | Pending |
+| [dev-timing9-post-A-01](dev-timing9-post-A-01/experiment.md) | timing | 9×9 | 48 | 82 | 43.7 | Timing only | Timing only |
 
 ## Model families and completion
 

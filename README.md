@@ -9,11 +9,9 @@
 **Evaluation also starts with search enabled.** We compare the starting and trained players, then turn search off and repeat on identical openings. Do the players retain what they learned without looking ahead? That is the [preregistered primary test for Base](reports/preregistration.md#question-and-prediction). We measure the extra strength from search separately. [Execution order and rationale](reports/amendments.md).
 
 <!-- begin status -->
-**0/180 study runs evaluated** · 0/60 initial · 0/120 deferred · 0 study models trained · 180 evaluations outstanding · 0 development runs trained.
+**0/180 study runs evaluated** · 0/60 initial · 0/120 deferred · 0 study models trained · 180 evaluations outstanding · 1 development run trained.
 
-The first model-free test suite passed 63 checks. The example game uses a scripted player. Qwen has no measured score yet.
-
-**Last operational snapshot** · 2026-12-26 22:48:04 UTC · dev-timing9-post-A-01 · 9×9 timing with 16-simulation search, 2/3 blocks saved, 57 optimizer updates · in progress.
+Latest record **dev-timing9-post-A-01**. It completed 48 games and 82 optimizer updates in 43.7 minutes of recorded block time. The timing rule selects 9×9 and 3,072 positions per block. This measures throughput only.
 <!-- end status -->
 
 [Interactive study](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/) · [Paper](reports/paper.pdf) · [Summary](reports/summary.md) · [Hugging Face collection](https://huggingface.co/collections/BurnyCoder/learning-go-through-self-play-and-mcts-with-qwen-6b302d537f2cb348ec982765) · [Public evidence](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay) · [Glossary](docs/glossary.md)
@@ -23,7 +21,11 @@ The first model-free test suite passed 63 checks. The example game uses a script
 [![Overview of self-play reinforcement learning, evaluation order and current study completion](docs/assets/share.png)](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/)
 
 <!-- begin diagnostics -->
+### Training diagnostics for [dev-timing9-post-A-01](reports/experiments/dev-timing9-post-A-01/experiment.md)
 
+Replaying 5,248 positions reproduced the policy and value losses for 82 updates. Maximum absolute error across both terms and their sum was 8e-07. The effective LoRA update changed 30 of 30 adapted matrices. Go output layers changed in 85,075 of 85,075 entries. These checks alone cannot tell us whether the model plays better. [Verify the updates](docs/audit.md) · [Source data](results/runs/dev-timing9-post-A-01.json).
+
+![Policy and value losses by update and mean reward and search diversity by block](docs/assets/training.png)
 <!-- end diagnostics -->
 
 ### Watch a game

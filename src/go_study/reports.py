@@ -110,7 +110,8 @@ def progress(data):
     later = c["jobs"]-first
     return (f"**{c['evaluated']}/{c['jobs']} study runs evaluated** · {c['initial']}/{first} initial · "
             f"{c['later']}/{later} deferred · {c['trained']} study models trained · "
-            f"{c['jobs']-c['evaluated']} evaluations outstanding · {c['development']} development runs trained.")
+            f"{c['jobs']-c['evaluated']} evaluations outstanding · {c['development']} development "
+            f"{'run' if c['development']==1 else 'runs'} trained.")
 
 
 def findings(data):
@@ -221,7 +222,11 @@ def experiment(row):
         details += "\n\nEvaluation. "+resources({"id":rid,"resources":row["evaluation"]["resources"]})
     interpretation = ("This is a board-selection timing exercise, with no playing-strength test."
                       if kind=="timing" else "Only paired matches can establish a change in measured playing strength.")
-    learned = f"{interpretation} Searched play {scores(row,'puct')}. Direct play {scores(row,'direct')}."
+    learned = interpretation
+    if row["evaluation"]:
+        learned += f" Searched play {scores(row,'puct')}. Direct play {scores(row,'direct')}."
+    elif kind!="timing":
+        learned += " Paired matches are pending."
     if row["metrics"]:
         a,b = row["metrics"][0],row["metrics"][-1]
         learned += (f" First and last minibatch losses were {a['loss']:.4f} and {b['loss']:.4f}. "
