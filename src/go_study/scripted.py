@@ -43,6 +43,13 @@ class Scripted:
     def restore(self, state):
         self.load_state_dict(state)
 
+    def reload(self, file):
+        """Use a deliberately distinct mock format with no serialized Python objects."""
+        name, count = file.read_text(encoding="utf-8").split()
+        if name != "scripted":
+            raise ValueError("Not a scripted export")
+        self.counter = int(count)
+
     def export(self, file):
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text(f"scripted {self.counter}", encoding="utf-8")
