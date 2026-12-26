@@ -3,6 +3,7 @@ from copy import deepcopy
 
 import pytest
 
+from go_study.analysis import check_panel_summary
 from go_study.calibration import development
 from go_study.evaluation import Evaluator, audit_match
 from go_study.evidence import audit_evaluation
@@ -24,6 +25,21 @@ def test_reconstruct_scores_and_exclusions_including_outcomes(tmp_path):
         player.export(space.weights(name))
     observed = Evaluator(spec,player,Passing(),Quiet(),space).run()
     assert audit_evaluation(spec,space)==observed
+    check_panel_summary(job,observed)
+    altered = deepcopy(observed)
+    point = altered["gains"]["direct"]["primary"]
+    point["ge5"] = not point["ge5"]
+    with pytest.raises(ValueError):
+        check_panel_summary(job,altered)
+    for field in ("draws","n","white","points","score"):
+        altered = deepcopy(observed)
+        altered["scores"]["direct"]["start"]["opponents"]["tactical"][field] += 1
+        with pytest.raises(ValueError):
+            check_panel_summary(job,altered)
+    altered = deepcopy(observed)
+    altered["overlap"]["remaining"] -= 1
+    with pytest.raises(ValueError):
+        check_panel_summary(job,altered)
     for field in ("gains","sensitivity_gains","sensitivity","overlap"):
         corrupt = deepcopy(observed)
         corrupt[field] = {}

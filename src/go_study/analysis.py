@@ -4,6 +4,7 @@ The preregistration specifies the estimand, sample size and distinction between
 repeatable improvement, average gain and absolute strength. All scores are percentages.
 """
 from collections import defaultdict
+from math import isclose
 from statistics import mean
 
 import numpy as np
@@ -69,6 +70,57 @@ def gains(start, final):
     return result
 
 
+def checked_panels(score,settings,openings):
+    """Rebuild published percentages from wins and draws even without the full match archive."""
+    expected = 2*openings
+    if score["n"]!=expected*len(settings) or set(score["opponents"])!=(set(settings) if expected else set()):
+        raise ValueError("Wrong number of opponent games")
+    values = {}
+    for bot,row in score["opponents"].items():
+        counts = [row[k] for k in ("wins","draws","losses")]
+        if (any(type(x) is not int or x<0 for x in counts) or sum(counts)!=expected
+                or row["n"]!=expected or row["points"]!=row["wins"]+0.5*row["draws"]):
+            raise ValueError("Inconsistent match counts")
+        values[bot] = 100*row["points"]/expected
+        if (row["score"]!=values[bot] or not all(0<=row[k]<=100 for k in ("black","white"))
+                or not isclose((row["black"]+row["white"])/2,values[bot],rel_tol=0,abs_tol=1e-12)):
+            raise ValueError("Score disagrees with colors or points")
+    actual = panels(values) if values else {}
+    if actual!=score["panels"]:
+        raise ValueError("Mismatched opponent averages")
+    return actual
+
+
+def check_panel_summary(job,ev):
+    """Check both the original and restricted results before rendering public tables.
+
+    The full release check in evidence.audit_evaluation also replays the games and
+    tests membership of each pair. A consistent aggregate alone cannot show that.
+    """
+    openings = len(EV["lengths"])*(1 if job.pilot else EV["per_length"])
+    excluded = ev["overlap"]["families"]
+    if (excluded!=sorted(set(excluded)) or not set(excluded)<=set(range(openings))
+            or ev["overlap"]["remaining"]!=openings-len(excluded)):
+        raise ValueError("Incorrect opening denominator")
+    scheduled = openings*2*(4*len(SETTINGS)+(2 if job.interim_games else 0))
+    if ev["run_id"]!=job.run_id or ev["executed"]!=scheduled or ev["scheduled"]!=scheduled:
+        raise ValueError("Incorrect run identity or game count")
+    for section,key,n in (("scores","gains",openings),("sensitivity","sensitivity_gains",openings-len(excluded))):
+        modes = ev[section]
+        if set(modes)!={"puct","direct"} or set(ev[key])!=set(modes):
+            raise ValueError("Missing or unexpected play mode")
+        for mode,checkpoints in modes.items():
+            stages = {"start","final"}
+            if mode=="direct" and job.interim_games:
+                stages.add("first")
+            if set(checkpoints)!=stages:
+                raise ValueError("Missing or unexpected checkpoint")
+            scores = {k:checked_panels(v,SETTINGS[:2] if k=="first" else SETTINGS,n)
+                      for k,v in checkpoints.items()}
+            if ev[key][mode]!=gains(scores["start"],scores["final"]):
+                raise ValueError("Incorrect gain or threshold decision")
+
+
 def decision(successes, confirm=True):
     """One exact upper tail and a separate two-sided Clopper–Pearson interval at completion.
 
@@ -111,7 +163,10 @@ def study(evaluations):
     only at the fixed pair count so an early noisy estimate cannot trigger stopping.
     """
     table = defaultdict(dict)
-    for job in jobs():
+    registered = jobs()
+    if set(evaluations).difference(j.run_id for j in registered):
+        raise ValueError("Unexpected evaluation outside the study register")
+    for job in registered:
         if job.run_id in evaluations:
             report = evaluations[job.run_id]
             if report["run_id"] != job.run_id or report["scheduled"] != job.games:
@@ -132,7 +187,9 @@ def study(evaluations):
     def compare(key, left, right, m1, m2, n, interim=False):
         pairs = [s for s in DESIGN["seeds"][:n] if s in table[left] and s in table[right]]
         fields = ["start","final","delta"]+(["first_delta"] if interim else [])
-        output = {"matched":pairs, "expected":n, "effects":{}}
+        output = {"matched":pairs,"expected":n,"effects":{},
+                  "missing":[s for s in DESIGN["seeds"][:n] if s not in pairs],
+                  "per_seed":[{"seed":s} for s in pairs]}
 
         def values(arm, mode, field):
             def metric(record):
@@ -142,17 +199,22 @@ def study(evaluations):
                 return point[field]
             return [metric(table[arm][s]) for s in pairs]
 
-        if len(pairs)==n:
-            for field in fields:
-                output["effects"][field] = bootstrap(values(left,m1,field),values(right,m2,field))
+        # A contrast of gains subtracts each arm's own starting score before matching.
+        # Publish incomplete sets explicitly, with intervals only at the registered sample size.
+        for field in fields:
+            a,b = values(left,m1,field),values(right,m2,field)
+            for row,x,y in zip(output["per_seed"],a,b,strict=True):
+                row[field] = x-y
+            if len(pairs)==n:
+                output["effects"][field] = bootstrap(a,b)
         effects[key] = output
 
     for start in DESIGN["order"]:
         for arm, reference in [("A","random-A"),("X","random-X"),("A","H"),("A","X"),("B","A"),
-                               ("G","A"),("C","A"),("D","B"),("E","A"),("F","B")]:
+                               ("G","A"),("C","A"),("D","B"),("E","A"),("F","B"),("D","C"),("F","E")]:
             left = f"{start}-{arm}"
             right = reference if "-" in reference else f"{start}-{reference}"
-            compare(left+" minus "+right, left, right, "direct","direct", DESIGN["common"],arm in "CDEF")
+            compare(left+" minus "+right, left, right, "direct","direct", DESIGN["common"],arm in "BCDEF")
     for arm in DESIGN["pure"]+DESIGN["relabel"]+DESIGN["imitate"]:
         n = len(DESIGN["seeds"]) if arm in ("post-A","base-A") else DESIGN["common"]
         compare(arm+" search minus direct",arm,arm,"puct","direct",n)

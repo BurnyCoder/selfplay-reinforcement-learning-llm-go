@@ -9,7 +9,7 @@
 
 Latest record **dev-timing9-post-A-01**. It completed 48 games and 82 optimizer updates in 43.7 minutes of recorded block time. The timing rule selects 9×9 and 3,072 positions per block. This measures throughput only.
 
-**Last operational snapshot** · 2026-12-26 23:25:21 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 0/16 blocks saved, 0 optimizer updates, 2,005 positions collected toward 3,072 in this block · in progress.
+**Last operational snapshot** · 2026-12-26 23:31:57 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 0/16 blocks saved, 0 optimizer updates, 2,005 positions collected toward 3,072 in this block · in progress.
 
 | Run | Type | Board | Games | Updates | Minutes | Search | Direct |
 |---|---|---:|---:|---:|---:|---|---|
@@ -49,6 +49,8 @@ Every assignment has a configuration, seed, starting weights, source for its fir
 | Final paired A | 9–18 | 20 | 0 | 0 | 20 | 66,560 | 0 |
 
 ## Configuration differences
+
+[Paired comparisons and threshold counts](comparisons.md) distinguish improvement after training from absolute score. Comparisons of the two move interfaces use B with A, D with C and F with E. The expert comparisons also show the first block against the matching pure arm. The [pairing tests](../tests/test_contrasts.py) use constructed scores to check the arithmetic.
 
 The full [condition table](preregistration.md#units-pairing-and-schedule) specifies every model, output, search and training source. Post and Base each contribute 82 runs. The shared random controls contribute 16 more. A–F update adapters and the relevant new heads. H freezes the text model. X updates all text weights. G changes the complete training search algorithm. Keep starting states, including randomly initialized heads, for paired matches.
 

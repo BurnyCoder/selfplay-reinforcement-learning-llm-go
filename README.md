@@ -13,7 +13,7 @@
 
 Latest record **dev-timing9-post-A-01**. It completed 48 games and 82 optimizer updates in 43.7 minutes of recorded block time. The timing rule selects 9×9 and 3,072 positions per block. This measures throughput only.
 
-**Last operational snapshot** · 2026-12-26 23:25:21 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 0/16 blocks saved, 0 optimizer updates, 2,005 positions collected toward 3,072 in this block · in progress.
+**Last operational snapshot** · 2026-12-26 23:31:57 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 0/16 blocks saved, 0 optimizer updates, 2,005 positions collected toward 3,072 in this block · in progress.
 <!-- end status -->
 
 [Interactive study](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/) · [Paper](reports/paper.pdf) · [Summary](reports/summary.md) · [Hugging Face collection](https://huggingface.co/collections/BurnyCoder/learning-go-through-self-play-and-mcts-with-qwen-6b302d537f2cb348ec982765) · [Public evidence](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay) · [Glossary](docs/glossary.md)
@@ -96,6 +96,8 @@ All later blocks use the player's own games. We will finish three seeds per conf
 Each checkpoint plays both colors against fixed opponents on the same openings. A win is worth one point and a draw half. A seed counts as a success if the direct player's match score against the tactical bot and classical tree search rises at least five percentage points. At least 13 of 18 Base A seeds must succeed in the [single confirmatory test](reports/preregistration.md#decision-and-uncertainty). We will show the starting scores, final scores and differences separately.
 
 ### Study scores
+
+The [paired comparisons](reports/comparisons.md) keep three questions separate. Who started stronger? Who gained more from training? Who finished stronger? The report also shows how many seeds improved at all, gained at least five percentage points, or gained at least ten, across all three opponent panels. It lists missing pairs and shows the uncertainty interval once a comparison has its planned seeds.
 
 Mean score changes in percentage points on the same tactical and classical MCTS panel. Each player faces both opponents from both sides of the same openings. A positive change means the trained player scored higher. Development games and the [scripted test](results/rehearsal.json) never contribute. [Source records](results/study.json) · [Individual experiments](reports/experiments/experiments.md)
 
