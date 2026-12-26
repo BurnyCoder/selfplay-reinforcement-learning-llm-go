@@ -292,8 +292,10 @@ def build():
     data = collect(records)
     write_json(RESULTS/"study.json",data)
     write_json(DOCS/"data"/"study.json",data)
+    from .paper import manuscript
     from .visuals import figures
 
     render_reports(data)
     figures(data,DOCS/"assets")
+    manuscript(data,REPORTS/"paper.pdf",DOCS/"assets")
     return data
