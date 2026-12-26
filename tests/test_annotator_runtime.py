@@ -11,5 +11,5 @@ def test_cuda_13_runtime_libraries_under_architecture_subfolder(tmp_path):
         file.write_bytes(b"fixture")
     (tmp_path/"other.dll").write_bytes(b"fixture")
     folders = runtime_dirs(root)
-    assert folders==sorted(set(str(f.parent) for f in libraries))
+    assert folders==sorted({str(f.parent) for f in libraries})
     assert runtime_dirs(tmp_path/"missing")==[]
