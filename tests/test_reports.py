@@ -12,6 +12,7 @@ def test_pending_release_has_no_invented_scores():
     data = collect([])
     assert data["counts"]["jobs"]==180 and data["counts"]["evaluated"]==0
     assert data["assessment"]["decisions"]["base-A"]["p"] is None
+    assert data["batch_size"]==64
     assert data["runs"]==[] and data["example"]["kind"]=="scripted"
     assert sum(r["jobs"] for r in data["arms"])==180
     assert data["example"]["states"][0]["board"][0]=="........."

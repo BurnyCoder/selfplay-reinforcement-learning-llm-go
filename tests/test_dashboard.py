@@ -1,0 +1,95 @@
+"""Exercise the local viewer in a real browser using only fixture moves and synthetic telemetry.
+
+Install with uv run --no-sync playwright install chromium --only-shell.
+https://playwright.dev/python/docs/test-assertions
+"""
+import re
+import threading
+from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
+
+import pytest
+from playwright.sync_api import Error, expect, sync_playwright
+
+from go_study.monitor import server
+from go_study.records import write_json
+
+
+@contextmanager
+def viewer(live):
+    """Use a separate loopback port and file so testing never reads the real player's journal."""
+    with sync_playwright() as pw, server(0,live) as app:
+        try:
+            browser = pw.chromium.launch(headless=True)
+        except Error as exc:
+            if "Executable doesn't exist" in str(exc):
+                pytest.skip("Install the Playwright Chromium headless shell for browser checks")
+            raise
+        thread = threading.Thread(target=app.serve_forever,daemon=True)
+        thread.start()
+        try:
+            page = browser.new_page(viewport={"width":390,"height":844})
+            page.set_default_timeout(6000)
+            page.goto(f"http://127.0.0.1:{app.server_port}/")
+            yield page
+        finally:
+            browser.close()
+            app.shutdown()
+            thread.join(5)
+
+
+def observation(age=0):
+    """A model decision before a training update. The timestamp controls the stale indicator."""
+    stamp = (datetime.now(timezone.utc)-timedelta(seconds=age)).isoformat()
+    job = {"run_id":"dev-fixture","search":"puct","start":"post","arm":"A","band":0}
+    spec = {"blocks":16,"volume":3072,"trials":16,"parallel":16,"job":job}
+    return {"at":stamp,"run_id":job["run_id"],"starting":{"settings":spec,"phase":"training"},
+            "resources":{"elapsed_s":40,"gpu_percent":60},"checkpoint":{"at":stamp,"block":2,"updates":48},
+            "collected":{"block":1,"positions":3700},"update":{"step":48,"top1":0.125},
+            "move":{"at":stamp,"ply":5,"board":["........."]*9,"turn":1,"last":0,"action":"A1",
+                    "prompt":"board example","game":"dev-fixture/b02/g0000001","block":2,"active":14,
+                    "visits":[16]+[0]*81,"policy":[1.]+[0.]*81}}
+
+
+def test_late_pause_and_finished_labels(tmp_path):
+    """A stale or completed worker must never describe a live board or a previous block's count."""
+    file = tmp_path/"view.json"
+    write_json(file,observation())
+    with viewer(file) as page:
+        expect(page.locator("#move")).to_have_text("Black plays A1")
+        expect(page.locator("#label")).to_have_text(re.compile("Live"))
+        expect(page.locator("#operation")).to_contain_text("48 / 768")
+        expect(page.locator("#operation")).not_to_contain_text("3,700")
+        expect(page.locator("#machine")).to_contain_text("12.5%")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.locator('[data-mode="input"]').click()
+        expect(page.locator("#detail")).to_contain_text("board example")
+        for record,label in ((observation(200),"Snapshot"),({**observation(),"paused":{}},"Paused"),
+                             ({**observation(),"verified":{}},"Finished")):
+            write_json(file,record)
+            expect(page.locator("#label")).to_contain_text(label,timeout=6000)
+            expect(page.locator("#number")).not_to_have_text("Live")
+        page.locator("#follow").click()
+        expect(page.locator("#turn")).to_be_enabled()
+        page.locator("#turn").press("End")
+        expect(page.locator("#context")).to_contain_text("final score",ignore_case=True)
+
+
+def test_local_match_reports_only_the_actual_batch(tmp_path):
+    """A direct prediction should not look like a search or imply a completed opponent panel."""
+    row = observation()
+    row["starting"]["phase"] = "evaluation"
+    row["run_id"] += "-evaluation"
+    row["move"].update(mode="direct",opponent="tactical",role="player",checkpoint="final",visits=[0]*82)
+    row["matches"] = {"mode":"puct","opponent":"uct","checkpoint":"start","completed":8,
+                      "scheduled":192,"games":8,"batch_points":3.5}
+    file = tmp_path/"match.json"
+    write_json(file,row)
+    with viewer(file) as page:
+        expect(page.locator("#context")).to_contain_text("Direct")
+        expect(page.locator("#description")).not_to_contain_text("search visits")
+        expect(page.locator("#operation")).to_contain_text("8 / 192")
+        expect(page.locator("#lastBatch")).to_contain_text("3.5 / 8")
+        expect(page.locator("#lastBatch")).to_contain_text("uct")
+        expect(page.locator("#lastBatch")).to_contain_text("start")
+        expect(page.locator("#lastBatch")).to_contain_text("43.8%")
