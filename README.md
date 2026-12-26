@@ -28,6 +28,12 @@ Replaying 5,248 positions reproduced the policy and value losses for 82 updates.
 ![Policy and value losses by update and mean reward and search diversity by block](docs/assets/training.png)
 <!-- end diagnostics -->
 
+### Reproduce the first Qwen run
+
+Try the [public post-trained Go player](https://huggingface.co/BurnyCoder/qwen-go-selfplay-dev-post-a) with `uv run --no-sync go-study play dev-timing9-post-A-01` after [setup](docs/reproduce.md#restore-a-published-player). On the [empty board](results/checks/public-timing.json) it chose A9 with search. That is a repeatable example. There is no optimal-move label. The [game and update archive](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay/tree/main/runs/dev-timing9-post-A-01) supports a separate [CPU-only check of the training losses](docs/audit.md).
+
+The [first execution comparison](reports/reviews/03-execution.md) failed the exact prediction check for CUDA graph replay. We kept ordinary PyTorch execution. The [measured training budget](reports/runs.md#board-and-training-volume) is unchanged.
+
 ### Watch a game
 
 ![Recorded board, next move and actual root visits at every turn](docs/assets/game.gif)
@@ -77,7 +83,7 @@ The main player learns small changes to its text model through [low-rank adaptat
 | C and D | Expert recommendations on the same positions as A and B | As A and B | Standard | 32 | Pending |
 | E and F | Complete expert games | As A and B | Standard | 32 | Pending |
 
-All later blocks use the player's own games. We will finish three seeds per configuration before replicating anything further. The [ordered register](protocol/jobs.csv) lists every assignment. There are 60 initial and 120 later runs, plus separate pilot work. The model sees 9×9 boards unless a timing-only rule selects 7×7 before examining scores.
+All later blocks use the player's own games. We will finish three seeds per configuration before replicating anything further. The [ordered register](protocol/jobs.csv) lists every assignment. There are 60 initial and 120 later runs, plus separate pilot work. The [timing rule](reports/runs.md#board-and-training-volume) retained 9×9 before game results were examined.
 
 Each checkpoint plays both colors against fixed opponents on the same openings. A win is worth one point and a draw half. A seed counts as a success if the direct player's match score against the tactical bot and classical tree search rises at least five percentage points. At least 13 of 18 Base A seeds must succeed in the [single confirmatory test](reports/preregistration.md#decision-and-uncertainty). We will show the starting scores, final scores and differences separately.
 
@@ -135,6 +141,7 @@ The [timing and implementation checks](reports/amendments.md) use separate devel
 
 - [x] Review literature and release the study design.
 - [x] Audit the design and publish the implementation, tests, live monitor, site and manuscript before inference.
-- [ ] Measure post-trained Qwen first, then check Base and freeze the common budget.
+- [x] Measure post-trained Qwen, publish the timing games and verify signed-out recovery.
+- [ ] Train and evaluate the full post-trained development pilot, then check Base and controls before the study lock.
 - [ ] Evaluate and publish all first-band runs before deferred replications.
 - [ ] Rebuild the final analysis from game histories and audit the public models.

@@ -18,6 +18,10 @@ Sampled peaks for dev-timing9-post-A-01 on the local GPU process interval includ
 
 The [full test record](../results/checks/timing-tests.json) and [timing review](reviews/dev-timing9-post-A-01.md) cover the first real games. The board and block budget were selected by throughput before inspecting game scores. The next steps are a public checkpoint reload, a [prospective runtime comparison](amendments.md) and a fresh post-trained pilot. Each uses development data. The local worker is checked during long runs, with the most recent snapshots below. No fixed opponent has been used for a strength claim.
 
+## 26 December 2026 · Independent reload and inference check
+
+The [public checkpoint and raw data](../results/checks/public-timing.json) passed a signed-out reload and loss reconstruction. [Graph replay failed the equality check](reviews/03-execution.md) before any timing comparison. The first post-trained pilot will start from fresh weights with ordinary execution. The [timing scenarios](runs.md#board-and-training-volume) exclude evaluation and publication overhead. During training check saved progress at intervals of several minutes, and update projections when full blocks are available.
+
 ## Operating history
 
 [Recorded snapshots](../results/progress.json) · [Capture and estimates](../src/go_study/progress.py) · [Local monitor](../docs/reproduce.md#local-dashboard)

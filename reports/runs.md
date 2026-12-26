@@ -26,6 +26,12 @@ Repeating each measured 9×9 group until a block covers 3,072 positions gives 6.
 On 9×9 the slowest group took 960.030 seconds. Repeating it 16 times gives 4.27 hours for the board decision. The registered limit is 8 hours.
 
 The [timing rule](preregistration.md#pilot-and-final-lock) selected **9×9**. Multiplying the slowest unrounded rate (displayed as 1.7240 selected positions per second) by 1,800 seconds and rounding down to batches of 64 with a one-batch minimum gives **3,072 positions per block**. Each full run has 49,152 examples over 768 updates. Duration estimates must also include any extra groups needed to fill a block.
+
+## Inference execution check
+
+[Prospective rule](amendments.md) · [Measurements](../results/runtime.json) · [Implementation](../src/go_study/throughput.py)
+
+CUDA graph replay disabled. The comparison stopped with `ValueError`. There is no valid speed estimate. The pilot uses ordinary execution.
 <!-- end status -->
 
 ## Work in order
