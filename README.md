@@ -8,7 +8,11 @@
 
 **Evaluation also starts with search enabled.** We compare the starting and trained players, then turn search off and repeat on identical openings. Do the players retain what they learned without looking ahead? That is the [preregistered primary test for Base](reports/preregistration.md#question-and-prediction). We measure the extra strength from search separately. [Execution order and rationale](reports/amendments.md).
 
-**Implementation stage.** No project model has played a game. The two entries in the [public collection](https://huggingface.co/collections/BurnyCoder/learning-go-through-self-play-and-mcts-with-qwen-6b302d537f2cb348ec982765) are the original Qwen releases. All study scores are pending.
+<!-- begin status -->
+Model checks are pending.
+<!-- end status -->
+
+[Interactive study](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/) · [Paper](reports/paper.pdf) · [Summary](reports/summary.md) · [Hugging Face collection](https://huggingface.co/collections/BurnyCoder/learning-go-through-self-play-and-mcts-with-qwen-6b302d537f2cb348ec982765) · [Public evidence](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay) · [Glossary](docs/glossary.md)
 
 [Protocol](reports/preregistration.md) · [Plan](reports/plan.md) · [Run matrix](reports/runs.md) · [Progress](reports/progress.md) · [Amendments](reports/amendments.md)
 
@@ -50,6 +54,14 @@ The main player learns small changes to its text model through [low-rank adaptat
 All later blocks use the player's own games. We will finish three seeds per configuration before replicating anything further. The [ordered register](protocol/jobs.csv) lists every assignment. There are 60 initial and 120 later runs, plus separate pilot work. The model sees 9×9 boards unless a timing-only rule selects 7×7 before examining scores.
 
 Each checkpoint plays both colors against fixed opponents on the same openings. A win is worth one point and a draw half. A seed counts as a success if the direct player's match score against the tactical bot and classical tree search rises at least five percentage points. At least 13 of 18 Base A seeds must succeed in the [single confirmatory test](reports/preregistration.md#decision-and-uncertainty). We will show the starting scores, final scores and differences separately.
+
+### Study scores
+
+Mean score changes in percentage points on the same tactical and classical MCTS panel. Each player faces both opponents from both sides of the same openings. A positive change means the trained player scored higher. Development games and the [scripted test](results/rehearsal.json) never contribute. [Source records](results/study.json) · [Individual experiments](reports/experiments/experiments.md)
+
+<!-- begin scores -->
+Pending
+<!-- end scores -->
 
 ## Read and reproduce the design
 

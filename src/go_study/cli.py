@@ -37,7 +37,14 @@ def main(argv=None):
     replay.add_argument("--index",type=int,default=0)
     freeze = sub.add_parser("freeze",help="Verify all raw records for one run and freeze a public summary")
     freeze.add_argument("run",type=run_id)
+    sub.add_parser("report",help="Rebuild the public manuscript, site evidence, figures and tables")
     args = parser.parse_args(argv)
+    if args.command=="report":
+        from .reports import build
+
+        data = build()
+        print(json.dumps(data["counts"],indent=2))
+        return
     if args.command=="freeze":
         from .evidence import freeze
 

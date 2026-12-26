@@ -1,5 +1,17 @@
 # Progress
 
+## Latest verified status
+
+<!-- begin status -->
+Pending
+<!-- end status -->
+
+[Live run instructions](../docs/reproduce.md) · [Frozen evidence](../results/study.json) · [Experiment history](experiments/experiments.md)
+
+## 26 December 2026 · Rehearsal
+
+Completed the [independent runtime review](reviews/02-runtime.md) and [model-free checks](../results/rehearsal.json). A faulty UCT chain traversal stalled the initial test. The regression and comparison with the Python referee passed after the repair. Next is a public preflight release before the first MCTS decision by post-trained Qwen.
+
 ## 26 December 2026 · Registration
 
 The three [reviews](literature-review.md), [plan](plan.md), [prospective protocol](preregistration.md) and [ordered assignment list](../protocol/jobs.csv) are ready. All scores are pending. No pilot, training or evaluation has run. The two original Qwen checkpoints are listed in the [public collection](https://huggingface.co/collections/BurnyCoder/learning-go-through-self-play-and-mcts-with-qwen-6b302d537f2cb348ec982765).
