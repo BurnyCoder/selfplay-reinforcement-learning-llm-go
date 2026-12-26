@@ -43,6 +43,12 @@ A game uses zero-based moves, A1 first, increasing up the board, skipping the le
 
 Run `uv run --no-sync go-study serve` in a second terminal and visit [the loopback monitor](http://127.0.0.1:8875/). It reads the latest journal every few seconds. Switch between saved and live games, inspect the move probabilities and prompt, and expand the log to see raw model output. In each game the board precedes the marked action. The latest prediction batch can be a deeper search leaf. Its prompt may differ from the displayed root. The [public site](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/) uses only released evidence.
 
+## Rebuild and publish evidence
+
+`uv run --no-sync go-study report` regenerates the human-readable ledger, comparison tables, figures, animation, [manuscript](../reports/paper.pdf) and static site data. Inputs are the [scripted record](../results/rehearsal.json), checked records under `results/runs/` when available, and frozen settings. The dashboard screenshots preserve the initial preflight state. No model is loaded. Install the development group for reporting.
+
+For the study maintainer, start with `go-study publish preflight` on the merged public branch after GitHub Pages deploys. After each training, run `go-study freeze RUN_ID` to replay and verify, then `go-study report`. Commit and merge the generated files before `go-study publish trained RUN_ID`. Evaluate this released player. Freeze, regenerate and merge again, then use `go-study publish evaluated RUN_ID`. Upload retries check published file digests. Nothing under `logs`, no credentials and no restart state enter the release. [Publication logic](../src/go_study/publication.py) uses the [Hugging Face Hub upload API](https://huggingface.co/docs/huggingface_hub/en/guides/upload) and verifies [Pages](https://docs.github.com/en/rest/pages/pages). Keep the receipts in `GO_DATA/releases`.
+
 ## Recovery and failure
 
 Time-stamped `logs/RUN_ID/*.jsonl.zst` segments contain full inputs and outputs. A smaller live snapshot at `logs/live.json` feeds only the local monitor. [Recovery](../src/go_study/records.py) writes two alternating local snapshots of optimizer, parameters, game state, progress and random streams. Checksums guard restart. Never load a third-party optimizer snapshot. Retain the failed attempt if recovery is impossible. A cutoff is never scored as a draw.
