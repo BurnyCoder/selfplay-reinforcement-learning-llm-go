@@ -21,3 +21,13 @@ Report the proportion with identical targets, the mean probability mass placed e
 ## Checks
 
 Reconstruct legal choices from the full Go histories, use the public file digests, and check the recorded visit targets, counts, sample membership, action legality, and terminal scores. Count how often a traversal stops at a terminal position using the invariant that each nonterminal leaf makes one prediction and the root makes one separate prediction. For a test with artificial logits, compare the reconstructed first edge to a fresh one-simulation search. Preserve any discrepancy for investigation.
+
+## Second traversal intervention · 26 December 2026, 23:39 UTC
+
+**Added after observing the above diagnostic.** The third timing block had one visited move on every early decision. The first two had more than one throughout. I also saw a change from positive mean root value estimates to negative ones. The pilot is fitting its first block. The following intervention has no bearing on the efficacy endpoint.
+
+Use the same early positions and replay the recorded network responses that informed the actual searches. At the second traversal, hold the sampled prior, first move, visit penalty, legal moves and tie stream fixed. Set the exploitation term to zero for that selection only. This asks whether including the backed-up value changed which move the search visited next. It does not impose a new model or simulate the downstream consequences of changing later visits.
+
+Let $v$ be the network estimate at the root and $q$ the first returned value, signed for the root player. After one traversal, the parent estimate is $(v+q)/2$. The [parent-and-sibling transform](https://github.com/google-deepmind/mctx/blob/6c8e6b744fd87d4b1f478cee37284da5ff17c698/mctx/_src/qtransforms.py#L53-L84) gives unseen actions zero. It gives the first action zero if $q\le v$, and one if $q-v$ is at least twice the normalization floor. The code preserves the small intermediate range. The exploration term is proportional to the perturbed prior, divided by two for the visited action and by one for the others.
+
+If the backed-up score is decisive, the actual second traversal should repeat the first substantially more often than the value-free choice on the concentrated roots. Similar repeat rates would favor the alternative that the prior and visit penalty suffice. Count paired changes in both directions. Verify the factual choice by replaying the tree with two traversals, then check every full-budget search against its saved decision. Use all available early positions from the timing and main post-trained development runs. No new network calls or game outcomes are needed.
