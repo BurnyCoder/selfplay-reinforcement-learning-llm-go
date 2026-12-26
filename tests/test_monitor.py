@@ -10,6 +10,21 @@ import pytest
 from go_study.monitor import server
 
 
+def test_monitor_reports_real_errors_but_tolerates_disconnected_tabs(tmp_path,capsys):
+    """Simulate a closed keep-alive socket and a real handler failure at the server boundary."""
+    with server(0,tmp_path/"view.json") as app:
+        for failure in (ConnectionResetError(),ConnectionAbortedError(),BrokenPipeError(),ValueError("broken row")):
+            try:
+                raise failure
+            except Exception:
+                app.handle_error(None,("127.0.0.1",8875))
+            output = capsys.readouterr().err
+            if isinstance(failure,ValueError):
+                assert "broken row" in output
+            else:
+                assert not output
+
+
 def test_live_and_no_private_exports(tmp_path):
     file = tmp_path/"live.json"
     file.write_text('{"run_id":"scripted"}',encoding="utf-8")

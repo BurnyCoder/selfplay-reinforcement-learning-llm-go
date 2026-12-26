@@ -119,3 +119,13 @@ def test_published_view_uses_only_recorded_data(tmp_path):
             expect(page.locator("#stream")).to_have_text("Published records")
             expect(page.locator("#telemetry")).to_be_hidden()
             assert not page.evaluate("performance.getEntriesByType('resource').some(r=>r.name.endsWith('live.json'))")
+        # A block change should replace all denominators, including the actual full-budget baseline.
+        example = next(r["search_diagnostics"] for r in read_json(ROOT/"docs/data/study.json")["runs"]
+                       if r.get("search_diagnostics",{}).get("early"))
+        page.locator("#searchRun").select_option(example["run_id"])
+        for i,b in enumerate(example["early"]["blocks"]):
+            page.locator("#searchBlock").select_option(str(b["block"]))
+            pairs = page.locator("#searchBars progress").evaluate_all("els=>els.map(e=>[e.value,e.max])")
+            counts = [b["repeat"],b["neutral"],example["blocks"][i]["opening"]["same_target"]]
+            assert pairs==[[n,b["decisions"]] for n in counts]
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
