@@ -4,6 +4,8 @@ import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
+from .progress import snapshot
+from .records import encoded, read_json
 from .registry import LOGS, ROOT
 
 SITE = ROOT/"docs"
@@ -34,7 +36,11 @@ def server(port,live):
                 self.send_error(403)
                 return
             if key == "/live.json":
-                body = live.read_bytes() if live.exists() else b"{}"
+                row = read_json(live) if live.exists() else {}
+                # Calculate on request so a monitor upgrade never changes a running trainer.
+                if row.get("starting",{}).get("phase")=="training" and row.get("resources"):
+                    row["progress"] = snapshot(row)
+                body = encoded(row).encode("utf-8")
                 content = "application/json"
             elif key in allowed:
                 body = allowed[key].read_bytes()
