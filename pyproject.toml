@@ -25,7 +25,14 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.12", "playwright>=1.54", "pymupdf>=1.26"]
+dev = [
+    "pytest>=8",
+    "ruff>=0.12",
+    "playwright>=1.54",
+    "pymupdf>=1.26",
+    "reportlab>=4.4",
+    "pypdf>=6.0",
+]
 reference = ["mctx==0.0.71", "jax>=0.7"]
 
 # See https://docs.astral.sh/uv/guides/integration/pytorch/

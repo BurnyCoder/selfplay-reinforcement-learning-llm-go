@@ -45,7 +45,7 @@ def load_decoder(job, device, log):
         for file in files:
             log.emit("loading", stage="text weights", file=file)
             with safe_open(folder/file, framework="pt", device="cpu") as source:
-                weights.update({k[len(prefix):]: source.get_tensor(k) for k in source.keys()
+                weights.update({k[len(prefix):]: source.get_tensor(k) for k in source.keys()  # noqa: SIM118 - safetensors.safe_open uses keys()
                                 if k.startswith(prefix)})
         text.load_state_dict(weights, strict=True, assign=True)
         del weights
@@ -138,7 +138,7 @@ class Player(nn.Module):
             weights = [p for k, p in self.learnable().items() if k.startswith("text.") == (label == "text")]
             if weights:
                 groups.append({"name": label, "params": weights, "lr": rate})
-        kwargs = dict(betas=tuple(TRAIN["adam_betas"]), eps=TRAIN["epsilon"], weight_decay=TRAIN["weight_decay"])
+        kwargs = {"betas":tuple(TRAIN["adam_betas"]),"eps":TRAIN["epsilon"],"weight_decay":TRAIN["weight_decay"]}
         if self.job.update == "full":
             from bitsandbytes.optim import AdamW8bit, PagedAdamW8bit
 

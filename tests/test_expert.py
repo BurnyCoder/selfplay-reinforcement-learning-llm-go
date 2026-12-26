@@ -42,8 +42,9 @@ def test_full_history_and_distinct_edge_counts():
 
 class Teacher:
     role = "teacher"
-    identity = {"network":"fake"}
-    calls = 0
+    def __init__(self):
+        self.identity = {"network":"fake"}
+        self.calls = 0
 
     def batch(self, states, visits, seeds):
         self.calls += len(states)

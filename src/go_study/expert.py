@@ -4,7 +4,7 @@ from itertools import batched
 
 import numpy as np
 
-from .go import State, replay
+from .go import State
 from .records import read_json, read_lines, write_json, write_lines
 from .registry import DATA, DESIGN, digest, jobs, stable_seed
 from .rollout import finish, samples, select_games
