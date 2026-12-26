@@ -119,6 +119,8 @@ uv run --no-sync go-study check --folder .runtime/check
 uv run --no-sync go-study replay .runtime/check/results/blocks/01.jsonl.zst
 ```
 
+For any released ID in the [experiment index](reports/experiments/experiments.md), use `uv run --no-sync go-study play RUN_ID --moves D4 E4` to [load its public weights and search a position](docs/reproduce.md#restore-a-published-player). Omit `--moves` to reproduce the published empty-board example.
+
 Regenerate tables, evidence-based diagrams, animation and manuscript from the checked-in records with `uv run --no-sync go-study report`. [Reproduction and publication guide](docs/reproduce.md).
 
 The [timing and implementation checks](reports/amendments.md) use separate development games to set the budget and verify that any inference acceleration preserves search. The rehearsal uses scripted moves and mock updates. Real runs use the [Qwen text decoder](src/go_study/model.py), [two search algorithms](src/go_study/search.py), [self-play updates](src/go_study/training.py), [separate expert interventions](src/go_study/expert.py) and [paired evaluations](src/go_study/evaluation.py). Detailed logs stay local. Public game records and model exports follow verification.

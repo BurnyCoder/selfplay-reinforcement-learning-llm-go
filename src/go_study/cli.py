@@ -36,6 +36,10 @@ def main(argv=None):
     evaluate = sub.add_parser("evaluate",help="Run or resume a published model's paired games")
     evaluate.add_argument("run",type=run_id)
     evaluate.add_argument("--backend",choices=["cuda","eigen"],default="cuda")
+    play = sub.add_parser("play",help="Restore a public player and search a legal move history")
+    play.add_argument("run",type=run_id)
+    play.add_argument("--checkpoint",choices=("start","first","final"),default="final")
+    play.add_argument("--moves",nargs="*",default=[],metavar="POINT")
     replay = sub.add_parser("replay",help="Independently replay one saved game")
     replay.add_argument("file",type=Path)
     replay.add_argument("--index",type=int,default=0)
@@ -126,7 +130,11 @@ def main(argv=None):
     guard = ROOT/".runtime"/"gpu.lock"
     guard.parent.mkdir(exist_ok=True)
     with FileLock(guard,timeout=0):
-        if args.command=="throughput":
+        if args.command=="play":
+            from .public_player import play as decide
+
+            decide(args.run,args.checkpoint,args.moves)
+        elif args.command=="throughput":
             from .throughput import benchmark
 
             benchmark(args.run)

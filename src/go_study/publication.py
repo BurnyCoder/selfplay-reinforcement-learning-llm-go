@@ -209,6 +209,7 @@ Study claims concern the fixed opponent panel, not human ranks or unaided knowle
 
 def model_files(run,data,revision):
     """Group seeds under the same starting checkpoint and arm, retaining all original exports."""
+    from .public_player import repository
     from .training import Workspace
 
     record = read_json(RESULTS/"runs"/f"{run}.json")
@@ -216,7 +217,7 @@ def model_files(run,data,revision):
     item = next(x for x in data["runs"] if x["id"]==run)
     start,arm = job["start"],job["arm"]
     kind = "dev" if not job["band"] else "study"
-    repo = f"{DESIGN['hub']}-{kind}-{start}-{arm.lower()}"
+    repo = repository(job)
     source = snapshot(start)
     space = Workspace(LOCAL/run,DATA/"runs"/run)
     files = {f"{run}/"+k:space.raw/k for k in ("model.json","config.json","reload.json","training.json")}
@@ -260,6 +261,15 @@ datasets:
 ## Export format and limitations
 
 Run folders hold custom text-player tensors. Released LoRA and heads-only variants require the indicated frozen original. Full updates and random starts include all text parameters. The original vision model is not used. Restore with [the pinned player]({GIT}/blob/{revision}/src/go_study/model.py) and the [setup guide]({GIT}/blob/{revision}/docs/reproduce.md). See the included Apache license. Game rewards or a successful reload do not establish strength.
+
+## Try the released player
+
+With the [checkout and CUDA environment]({GIT}/blob/{revision}/docs/reproduce.md#restore-a-published-player), run the following to verify the final checkpoint and reproduce the empty-board search. No maintainer credentials or optimizer files are required.
+
+```powershell
+uv run --no-sync go-study play {run}
+uv run --no-sync go-study play {run} --moves D4 E4
+```
 
 ## Example from {item['id']}
 
