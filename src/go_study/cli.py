@@ -35,7 +35,14 @@ def main(argv=None):
     replay = sub.add_parser("replay",help="Independently replay one saved game")
     replay.add_argument("file",type=Path)
     replay.add_argument("--index",type=int,default=0)
+    freeze = sub.add_parser("freeze",help="Verify all raw records for one run and freeze a public summary")
+    freeze.add_argument("run",type=run_id)
     args = parser.parse_args(argv)
+    if args.command=="freeze":
+        from .evidence import freeze
+
+        freeze(args.run)
+        return
     if args.command == "plan":
         print(json.dumps(overview(), indent=2))
         return
