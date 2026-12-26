@@ -1,0 +1,46 @@
+# Reproducing the Go study
+
+[Research design](../reports/preregistration.md) · [Study settings](../protocol/study.toml) · [Job register](../protocol/jobs.csv) · [Run order](../reports/amendments.md)
+
+The first player is post-trained Qwen3.5-0.8B with two new Go heads. Reinforcement learning uses 16-simulation Monte Carlo tree search for both colors in every self-play game. A complete game provides all rewards. We evaluate first with search, then without it. Base starts independently from its own published weights.
+
+## Local setup
+
+The execution target is 64-bit Windows with Python 3.12, an NVIDIA GPU with bfloat16 support, an appropriate CUDA driver, [uv](https://docs.astral.sh/uv/getting-started/installation/), Git and a 64-bit GCC with [128-bit integers](https://gcc.gnu.org/onlinedocs/gcc/_005f_005fint128.html). The classical search opponent compiles on first use. Put `g++` on PATH. The Python referee, scripted rehearsal and reanalysis run without model weights. [Typst](https://typst.app/open-source/) compiles the paper.
+
+```powershell
+git clone https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go.git
+Set-Location selfplay-reinforcement-learning-llm-go
+Copy-Item .env.example .env
+uv sync --frozen --group reference
+uv run --no-sync go-study plan
+uv run --no-sync go-study check --folder .runtime/check
+uv run --no-sync go-study replay .runtime/check/results/blocks/01.jsonl.zst
+uv run --no-sync python -m pytest -q
+```
+
+Edit `.env` to point to writable local cache, data and log directories. Keep all recovery files and logs out of git. A new `check` folder produces a fresh rehearsal. It plays scripted moves, checks two training blocks with a counter in place of weight updates and exercises evaluation against a passing fixture. These games carry no evidence of model ability. The optional tokenizer check requires the files below. The reference group enables the [Mctx](https://github.com/google-deepmind/mctx) comparison. Use `--no-sync` after the frozen sync to keep that group.
+
+## Inputs and run order
+
+`uv run --no-sync go-study fetch` downloads the two pinned original checkpoints to `GO_HUB_CACHE` and the [pinned KataGo assets](../protocol/engine.toml) to `GO_KATAGO`. It runs no network. The experiment uses actual full move histories, [Tromp–Taylor rules](https://tromp.github.io/go.html) and an independent score check with [sgfmill](https://mjw.woodcraft.me.uk/sgfmill/doc/1.1.1/boards.html). The teacher and evaluation networks are separate. The [engine settings](../protocol/analysis.cfg) disable symmetry pruning, random symmetries and root noise and retain pre-root history. KataGo search has internal sources of randomness that the [analysis API](https://github.com/lightvector/KataGo/blob/v1.19.0/docs/Analysis_Engine.md) does not seed per query. We retain its responses.
+
+The following commands are the study maintainer's sequence. Each new model phase checks a verified public release. Keep model work out of the scripted check. A clean clone contains no maintainer credentials or receipt.
+
+| Command after `uv run --no-sync go-study` | Meaning |
+|---|---|
+| `pilot time` | Warm up post-trained A with MCTS. Time three groups of 16 games and their updates on 9×9. Repeat on 7×7 only when required. |
+| `pilot main` | After releasing the timing model, train a new post-trained A player on the selected board for 16 blocks. |
+| `resume RUN_ID` | Continue an interrupted training run from its last verified local snapshot. |
+| `evaluate RUN_ID` | After the training release, compare start and finish with search, then direct play. Repeat the command to resume an interrupted evaluation. |
+| `pilot base-A` | After the first pilot's evaluation, check one common block starting at the original Base checkpoint. |
+| `pilot post-H` | Check the frozen-backbone control on separate development randomness. Other pure controls use their configuration IDs. |
+| `train` | With the study lock in place, train only the next unreviewed [assignment](../protocol/jobs.csv). |
+
+A game uses zero-based moves, A1 first, increasing up the board, skipping the letter I. Pass is `size²`. Each compressed `results/local/RUN_ID/blocks/NN.jsonl.zst` contains all complete games from one block. The matching selection file lists sample IDs in optimization order. The trainer checks legality, provenance, signs, scores and policy support before use. `matches.jsonl.zst` holds the separate evaluation games. Use `replay FILE --index 0` to recompute the first score. [Source for game records](../src/go_study/rollout.py) and [match records](../src/go_study/evaluation.py).
+
+## Recovery and failure
+
+Time-stamped `logs/RUN_ID/*.jsonl.zst` segments contain full inputs and outputs. A smaller live snapshot at `logs/live.json` feeds only the local monitor. [Recovery](../src/go_study/records.py) writes two alternating local snapshots of optimizer, parameters, game state, progress and random streams. Checksums guard restart. Never load a third-party optimizer snapshot. Retain the failed attempt if recovery is impossible. A cutoff is never scored as a draw.
+
+The effective batch has 64 positions, with smaller groups processed before taking an optimizer step. LoRA changes low-rank matrices inside the language model. Each block consumes fresh games once, then plays again with the updated model. [Training code](../src/go_study/training.py) · [Optimizer](../src/go_study/model.py) · [Loss](../src/go_study/learning.py) · [Search](../src/go_study/search.py) · [Statistical analysis](../src/go_study/analysis.py).

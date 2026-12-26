@@ -53,7 +53,16 @@ Each checkpoint plays both colors against fixed opponents on the same openings. 
 
 ## Read and reproduce the design
 
-Clone this repository and run `python protocol/register.py` with Python 3.11 or newer. This rebuilds [jobs.csv](protocol/jobs.csv) from [study.toml](protocol/study.toml) without loading a model. The pipeline, installation guide and public results will follow the protocol review.
+Clone this repository and run `python protocol/register.py` with Python 3.11 or newer. This rebuilds [jobs.csv](protocol/jobs.csv) from [study.toml](protocol/study.toml) without loading a model. The [installation and reproduction guide](docs/reproduce.md) covers the scripted test, search-guided training, recovery and evaluation. Use [uv](https://docs.astral.sh/uv/) in a local virtual environment.
+
+```powershell
+uv sync --frozen --group reference
+uv run --no-sync go-study plan
+uv run --no-sync go-study check --folder .runtime/check
+uv run --no-sync go-study replay .runtime/check/results/blocks/01.jsonl.zst
+```
+
+The rehearsal uses scripted moves and mock updates. Real runs use the [Qwen text decoder](src/go_study/model.py), [two search algorithms](src/go_study/search.py), [self-play updates](src/go_study/training.py), [separate expert interventions](src/go_study/expert.py) and [paired evaluations](src/go_study/evaluation.py). Detailed logs stay local. Public game records and model exports follow verification.
 
 - [Literature review](reports/literature-review.md) checks studies that train language models to play Go, including a reproducible check of two LoGos releases.
 - [State-of-the-art review](reports/state-of-the-art-review.md) compares small-board Go engines, search budgets, the two Qwen checkpoints and hardware constraints.
