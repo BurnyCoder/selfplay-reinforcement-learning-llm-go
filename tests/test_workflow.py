@@ -54,8 +54,10 @@ def test_public_commands(tmp_path,capsys):
 
 
 def test_training_path_forbids_direct_decisions():
-    from go_study.training import Spec
     from dataclasses import replace
+
+    from go_study.training import Spec
+
     fake = replace(development("post","A",0,"invalid"), search="direct")
     with pytest.raises(ValueError):
         Spec(fake,9,64)

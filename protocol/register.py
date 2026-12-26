@@ -6,6 +6,7 @@ the study in response to observed scores. See reports/preregistration.md.
 import csv
 import io
 import tomllib
+from itertools import pairwise
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -23,7 +24,7 @@ def schedule(design):
     games = len(ev["lengths"]) * ev["per_length"] * 2
     number = 0
     bands = (0, design["initial"], design["common"], len(design["seeds"]))
-    for band, (lo, hi) in enumerate(zip(bands, bands[1:]), 1):
+    for band, (lo, hi) in enumerate(pairwise(bands), 1):
         for source in ("pure", "relabel", "imitate"):
             for index in range(lo, hi):
                 for name in design[source]:

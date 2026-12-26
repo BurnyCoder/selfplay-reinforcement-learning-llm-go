@@ -22,7 +22,7 @@ def test_evaluate_search_first_and_keep_exact_pairings():
     games = matches(spec, "start")
     assert len(games) == 768 and len(matches(spec, "first")) == 256
     assert games == matches(replace(spec, job=jobs()[1]), "final")
-    assert set(tuple(g["opening"]) for g in games) == set(bank(9)[0])
+    assert {tuple(g["opening"]) for g in games} == set(bank(9)[0])
     assert len({g["match_seed"] for g in games}) == 768
     assert sum(len(matches(spec, c)) for _, c in stages(first)) == first.games
     assert all(len(stages(job)) == 4 + bool(job.interim_games) for job in jobs())

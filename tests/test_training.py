@@ -6,7 +6,7 @@ import pytest
 
 from go_study.calibration import budget, development
 from go_study.records import read_json, read_lines
-from go_study.scripted import Scripted, Quiet
+from go_study.scripted import Quiet, Scripted
 from go_study.training import Runner, Spec, Workspace, samples
 
 

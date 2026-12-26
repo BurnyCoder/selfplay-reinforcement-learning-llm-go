@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from go_study.records import Journal, Snapshots, read_json, write_json, read_lines, write_lines
+from go_study.records import Journal, Snapshots, read_json, read_lines, write_json, write_lines
 
 
 def test_record_roundtrip_and_logging(tmp_path, capsys):
