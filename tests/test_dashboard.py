@@ -6,7 +6,7 @@ https://playwright.dev/python/docs/test-assertions
 import re
 import threading
 from contextlib import contextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from playwright.sync_api import Error, expect, sync_playwright
@@ -40,7 +40,7 @@ def viewer(live):
 
 def observation(age=0):
     """A model decision before a training update. The timestamp controls the stale indicator."""
-    stamp = (datetime.now(timezone.utc)-timedelta(seconds=age)).isoformat()
+    stamp = (datetime.now(UTC)-timedelta(seconds=age)).isoformat()
     job = {"run_id":"dev-fixture","search":"puct","start":"post","arm":"A","band":0}
     spec = {"blocks":16,"volume":3072,"trials":16,"parallel":16,"job":job}
     return {"at":stamp,"run_id":job["run_id"],"starting":{"settings":spec,"phase":"training"},
