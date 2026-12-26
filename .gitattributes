@@ -1,0 +1,10 @@
+# Keep the signed-off register and published digests reproducible on Windows.
+* text=auto eol=lf
+*.png binary
+*.gif binary
+*.webp binary
+*.pdf binary
+*.gz binary
+*.safetensors binary
+*.mp4 binary
+*.woff2 binary

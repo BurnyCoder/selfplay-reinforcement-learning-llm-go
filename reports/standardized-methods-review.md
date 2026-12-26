@@ -222,7 +222,7 @@ The 20 configurations comprise six LoRA conditions per checkpoint, two frozen-ba
 
 | Order | What must finish | Count |
 |---|---|---:|
-| First three seeds | One Base A first, then the rest of the 36 pure runs, then 12 relabeling and 12 imitation runs. Finish evaluation, release and review for all configurations before a fourth seed. | 60 |
+| First three seeds | Post-trained A first and Base A second, then the rest of the 36 pure runs, then 12 relabeling and 12 imitation runs. Finish evaluation, release and review for all configurations before a fourth seed. | 60 |
 | Deferred replication | For seeds 4–8, finish the 60 pure runs before the 20 relabeling and 20 imitation runs. | 100 |
 | Last | Seeds 9–18 for standard A from each released checkpoint. | 20 |
 

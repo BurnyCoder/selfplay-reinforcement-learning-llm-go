@@ -1,0 +1,63 @@
+# Can Qwen learn Go by playing itself?
+
+A language model can try several moves before choosing one. Does it learn enough from those trials to play better **when we turn search off**? This study teaches two small Qwen models by letting them play both sides of a Go board. A rules engine supplies legal moves. No expert provides a move or a score during the pure self-play runs.
+
+We will try [post-trained Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) first and [Qwen3.5-0.8B-Base](https://huggingface.co/Qwen/Qwen3.5-0.8B-Base) second. The preregistered primary test concerns Base. We will also measure the benefit of search, compare with the same network starting from random weights and test two ways of learning from an expert.
+
+**Registration stage.** No project model has played a game. The two entries in the [public collection](https://huggingface.co/collections/BurnyCoder/learning-go-through-self-play-and-mcts-with-qwen-6b302d537f2cb348ec982765) are the original Qwen releases. All study scores are pending.
+
+[Protocol](reports/preregistration.md) · [Plan](reports/plan.md) · [Run matrix](reports/runs.md) · [Progress](reports/progress.md) · [Amendments](reports/amendments.md)
+
+## What changes during learning?
+
+```mermaid
+flowchart LR
+  R[Go rules and history] -->|Legal choices| M[Masked move probabilities]
+  R -->|Text board| Q[Qwen3.5 text decoder]
+  Q -->|Go head or selected vocabulary rows| M
+  Q --> V[Expected outcome]
+  M --> S[Search 16 continuations]
+  V --> S
+  S -->|Play both colors| R
+  S -->|Desired moves| U[Update on complete games]
+  R -->|Final outcome| U
+  U --> Q
+  M -->|Best legal move| E[Direct play against fixed bots]
+```
+
+At a position with 81 intersections, a player can place a stone or pass. For instance, if standard search visits D5 eight times in 16 attempts, the move gets half the training probability. If Black eventually wins, each Black position gets a value target of +1 and each White position gets −1. This is an illustration of [AlphaZero's training objective](https://arxiv.org/pdf/1712.01815#page=3).
+
+The main player learns small changes to its text model through [low-rank adaptation](https://arxiv.org/pdf/2106.09685v2#page=4), plus separate move and value outputs. A second design scores existing vocabulary tokens assigned to moves. Only legal actions enter either distribution. The rules engine means that success would establish playing ability with a referee. It cannot establish independent rule knowledge.
+
+## Planned comparisons
+
+| Arm | First training block | What learns | Search | Runs | Score |
+|---|---|---|---|---:|---|
+| A | Own games | Adapters and Go heads | Standard | 36 | Pending |
+| B | Own games | Adapters and value, token moves | Standard | 16 | Pending |
+| H | Own games | Go heads only | Standard | 16 | Pending |
+| Random A | Own games | Adapters and Go heads on random weights | Standard | 8 | Pending |
+| G | Own games | As A | [Gumbel](https://openreview.net/forum?id=bERaNdoegnO) | 16 | Pending |
+| X | Own games | All text weights and Go heads, including random starts | Standard | 24 | Pending |
+| C and D | Expert recommendations on the same positions as A and B | As A and B | Standard | 32 | Pending |
+| E and F | Complete expert games | As A and B | Standard | 32 | Pending |
+
+All later blocks use the player's own games. We will finish three seeds per configuration before replicating anything further. The [ordered register](protocol/jobs.csv) lists every assignment. There are 60 initial and 120 later runs, plus separate pilot work. The model sees 9×9 boards unless a timing-only rule selects 7×7 before examining scores.
+
+Each checkpoint plays both colors against fixed opponents on the same openings. A win is worth one point and a draw half. A seed counts as a success if the direct player's match score against the tactical bot and classical tree search rises at least five percentage points. At least 13 of 18 Base A seeds must succeed in the [single confirmatory test](reports/preregistration.md#decision-and-uncertainty). We will show the starting scores, final scores and differences separately.
+
+## Read and reproduce the design
+
+Clone this repository and run `python protocol/register.py` with Python 3.11 or newer. This rebuilds [jobs.csv](protocol/jobs.csv) from [study.toml](protocol/study.toml) without loading a model. The pipeline, installation guide and public results will follow the protocol review.
+
+- [Literature review](reports/literature-review.md) checks studies that train language models to play Go, including a reproducible check of two LoGos releases.
+- [State-of-the-art review](reports/state-of-the-art-review.md) compares small-board Go engines, search budgets, the two Qwen checkpoints and hardware constraints.
+- [Methods review](reports/standardized-methods-review.md) explains the rules, searches, model updates, expert isolation and statistical calculations.
+
+## Next milestones
+
+- [x] Review literature and release the study design.
+- [ ] Audit the design and publish the implementation, tests, live monitor, site and manuscript before inference.
+- [ ] Measure post-trained Qwen first, then check Base and freeze the common budget.
+- [ ] Evaluate and publish all first-band runs before deferred replications.
+- [ ] Rebuild the final analysis from game histories and audit the public models.
