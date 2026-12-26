@@ -45,3 +45,22 @@ def test_same_action_does_not_excuse_changed_value():
     verify(outputs,outputs)
     with pytest.raises(ValueError):
         verify(outputs,(outputs[0],values+1e-6))
+
+
+def test_report_repeats_decision_and_distinguishes_failure():
+    """Only matched timings support an estimate. A failed trial stays in the record."""
+    from go_study.ledger import runtime_table
+
+    case = record()
+    case["decision"] = decision(case)
+    table = runtime_table(case)
+    assert "500.00" in table and "350.00" in table and "1.43×" in table
+    assert "enabled" in table and "520" in table
+    case["decision"]["enable"] = False
+    with pytest.raises(ValueError):
+        runtime_table(case)
+    failed = {"failure":"RuntimeError","measurements":[]}
+    failed["decision"] = decision(failed)
+    text = runtime_table(failed)
+    assert "RuntimeError" in text and "disabled" in text and "×" not in text
+    assert runtime_table(None)==""
