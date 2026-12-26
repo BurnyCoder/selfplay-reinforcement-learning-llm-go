@@ -26,6 +26,8 @@ def main(argv=None):
     check.add_argument("--folder",type=Path,default=ROOT/".runtime"/f"scripted-{time.time_ns()}")
     pilot = sub.add_parser("pilot",help="Run post-trained A calibration, the pilot or a later control")
     pilot.add_argument("stage",help="time, main or a control such as base-A")
+    speed = sub.add_parser("throughput",help="Verify CUDA graph replay on the selected released timing model")
+    speed.add_argument("run",type=run_id)
     sub.add_parser("train",help="Train the next registered job after the protocol lock")
     pause = sub.add_parser("pause",help="Save and exit the named active training or evaluation worker")
     pause.add_argument("run",type=run_id)
@@ -124,7 +126,11 @@ def main(argv=None):
     guard = ROOT/".runtime"/"gpu.lock"
     guard.parent.mkdir(exist_ok=True)
     with FileLock(guard,timeout=0):
-        if args.command=="pilot":
+        if args.command=="throughput":
+            from .throughput import benchmark
+
+            benchmark(args.run)
+        elif args.command=="pilot":
             phases.train(phases.pilot_spec(args.stage))
         elif args.command=="train":
             phases.train(phases.study_spec())

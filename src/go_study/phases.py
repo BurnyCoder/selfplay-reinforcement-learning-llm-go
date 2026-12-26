@@ -16,6 +16,7 @@ from .katago import Engine
 from .records import Journal, now, read_json, read_lines, write_json
 from .registry import DATA, DESIGN, RESULTS, ROOT, Job, digest, jobs, next_job, stable_seed
 from .search import choose
+from .throughput import selection
 from .training import Runner, Spec, Workspace
 
 RECEIPT = DATA/"releases"/"latest.json"
@@ -130,6 +131,7 @@ def metadata(spec,player,revision):
             "packages":{name:version(name) for name in ("torch","transformers","peft","tokenizers",
                                                         "bitsandbytes","numpy","sgfmill","safetensors")},
             "gpu":torch.cuda.get_device_name(), "cuda":torch.version.cuda, "dtype":"bfloat16",
+            "inference_graphs":player.graphs is not None,
             "parameters":sum(p.numel() for p in player.parameters()),
             "trainable":{k:p.numel() for k,p in player.learnable().items()},
             "checkpoint":DESIGN.get(spec.job.start,{"id":"random-text","architecture":DESIGN["base"]}),
@@ -177,6 +179,11 @@ def train(spec,resume=False):
     with Journal(spec.job.run_id) as log:
         log.emit("starting",phase="training",settings=asdict(spec),revision=record["github"])
         player = Player(spec.job,spec.size,log)
+        enabled = selection(spec)
+        if resume and read_json(space.raw/"model.json").get("inference_graphs",False)!=enabled:
+            raise ValueError("Changed inference backend during recovery")
+        if enabled:
+            player.graphs = player.new_graphs(spec.parallel)
         if not resume:
             write_json(space.raw/"model.json",metadata(spec,player,record["github"]))
         if not spec.volume:
@@ -235,5 +242,7 @@ def evaluate(spec,backend="cuda"):
     with Journal(job.run_id+"-evaluation") as log:
         log.emit("starting",phase="evaluation",settings=asdict(spec))
         player = Player(job,spec.size,log)
+        if read_json(space.raw/"model.json").get("inference_graphs",False):
+            player.graphs = player.new_graphs(spec.parallel)
         with Opponents(Engine("evaluation",spec.size,log,backend)) as bots:
             Evaluator(spec,player,bots,log,space).run()

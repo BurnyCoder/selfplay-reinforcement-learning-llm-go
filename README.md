@@ -121,7 +121,7 @@ uv run --no-sync go-study replay .runtime/check/results/blocks/01.jsonl.zst
 
 Regenerate tables, evidence-based diagrams, animation and manuscript from the checked-in records with `uv run --no-sync go-study report`. [Reproduction and publication guide](docs/reproduce.md).
 
-The rehearsal uses scripted moves and mock updates. Real runs use the [Qwen text decoder](src/go_study/model.py), [two search algorithms](src/go_study/search.py), [self-play updates](src/go_study/training.py), [separate expert interventions](src/go_study/expert.py) and [paired evaluations](src/go_study/evaluation.py). Detailed logs stay local. Public game records and model exports follow verification.
+The [timing and implementation checks](reports/amendments.md) use separate development games to set the budget and verify that any inference acceleration preserves search. The rehearsal uses scripted moves and mock updates. Real runs use the [Qwen text decoder](src/go_study/model.py), [two search algorithms](src/go_study/search.py), [self-play updates](src/go_study/training.py), [separate expert interventions](src/go_study/expert.py) and [paired evaluations](src/go_study/evaluation.py). Detailed logs stay local. Public game records and model exports follow verification.
 
 - [Literature review](reports/literature-review.md) checks studies that train language models to play Go, including a reproducible check of two LoGos releases.
 - [State-of-the-art review](reports/state-of-the-art-review.md) compares small-board Go engines, search budgets, the two Qwen checkpoints and hardware constraints.
