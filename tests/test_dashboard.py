@@ -110,6 +110,8 @@ def test_published_view_uses_only_recorded_data(tmp_path):
         for width in (390,1440):
             pixels = capture(page,frozen,width)
             assert pixels.startswith(b"\x89PNG") and len(pixels)>10000
+            if width==390:
+                assert page.locator("#detail").evaluate("el=>el.scrollHeight<=el.clientHeight")
             expect(page.locator("#stream")).to_have_text("Published records")
             expect(page.locator("#telemetry")).to_be_hidden()
             assert not page.evaluate("performance.getEntriesByType('resource').some(r=>r.name.endsWith('live.json'))")
