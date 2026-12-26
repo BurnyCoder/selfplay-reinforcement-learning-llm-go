@@ -92,6 +92,13 @@ def decode(s, request, reply):
             "support":total, "query":request, "response":reply}
 
 
+def runtime_dirs(root):
+    """The Windows loader searches each PATH entry, without descending into x86_64.
+    https://learn.microsoft.com/en-us/windows/win32/dlls/dynamic-link-library-search-order
+    """
+    return sorted({str(dll.parent) for dll in Path(root).rglob("*.dll") if dll.is_file()})
+
+
 class Engine:
     """Identify replies by query ID since concurrent positions can finish out of order."""
 
@@ -111,7 +118,7 @@ class Engine:
     def start(self):
         """Use CUDA DLLs from the pinned torch environment. Retain stderr in the local journal folder."""
         exe, network = executable(self.backend), asset(self.net)
-        bins = [str(path) for path in (Path(sys.prefix)/"Lib/site-packages/nvidia").rglob("bin")]
+        bins = runtime_dirs(Path(sys.prefix)/"Lib/site-packages/nvidia")
         env = dict(os.environ,PATH=os.pathsep.join([*bins,os.environ["PATH"]]))
         self.log.emit("loading", stage="KataGo "+self.role, identity=self.identity)
         self.stderr = (self.log.folder/f"{self.log.stamp}-{self.role}.log").open("a",encoding="utf-8")
