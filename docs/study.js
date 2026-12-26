@@ -13,7 +13,8 @@ const cols = "ABCDEFGHJ";
 const point = (a,n) => a === n*n ? "pass" : cols[a%n] + (1+Math.floor(a/n));
 const num = (x,k=2) => Number.isFinite(x) ? x.toFixed(k) : "—";
 const sign = (x,k=2) => Number.isFinite(x) ? (x>0?"+":"") + num(x,k) : "Pending";
-const privateView = ["localhost","127.0.0.1"].includes(location.hostname);
+const privateView = ["localhost","127.0.0.1"].includes(location.hostname) &&
+  new URLSearchParams(location.search).get("view")!=="published";
 let data, index = 0, mode = "visits", heat = false, timer, live, following = false;
 let currentFrame, lastMoveTime, lastStamp, localState="Snapshot";
 
@@ -275,11 +276,12 @@ function showProgress(row) {
   put("operation","Block "+block+" / "+cfg.blocks+" · "+count(updates)+(target?" / "+count(target):"")+" updates");
   track(updates,target);
   const collected=row.collected?.block===block?row.collected.positions:0;
-  const positions=cfg.volume?count(collected)+" collected · "+count(cfg.volume)+" selected per block":"Timing group";
+  const positions=cfg.volume?count(collected)+" positions from finished batches · "+count(cfg.volume)+" selected per block":"Timing group";
   const active=row.move?.block===block?row.move.active:0;
   const step=row.update?.block===block || row.checkpoint?.phase==="learn";
   const doing=row.complete?"Updates complete":step?"Fitting policy and value":active?active+" games active":"Preparing games";
-  put("phaseDetail",doing+" · "+positions+" · "+cfg.job.search.toUpperCase()+" · "+cfg.trials+" simulations per move");
+  const activity=localState==="Live"||row.complete?doing:"Last recorded stage · "+doing;
+  put("phaseDetail",activity+" · "+positions+" · "+cfg.job.search.toUpperCase()+" · "+cfg.trials+" simulations per move");
 }
 
 /* Never request live.json on the public web. The terminal and archived log keep the complete event stream. */
@@ -300,6 +302,8 @@ async function poll(){
     }
     live=next;lastStamp=live.at;
     el("telemetry").hidden=false;
+    // A public snapshot can refer to an older run. The local view has a fresher journal.
+    el("observation").hidden=true;
     showProgress(live);
     const u=live.resources || {}, readings=el("machine");
     readings.replaceChildren();
