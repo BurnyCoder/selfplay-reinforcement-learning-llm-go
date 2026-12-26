@@ -37,6 +37,7 @@ def main(argv=None):
     replay.add_argument("--index",type=int,default=0)
     freeze = sub.add_parser("freeze",help="Verify all raw records for one run and freeze a public summary")
     freeze.add_argument("run",type=run_id)
+    sub.add_parser("status",help="Save an outcome-free progress snapshot from the current journal")
     sub.add_parser("report",help="Rebuild the public manuscript, site evidence, figures and tables")
     sub.add_parser("serve",help="Serve the live dashboard on the local loopback port")
     release = sub.add_parser("publish",help="Upload and verify public records from the merged commit")
@@ -52,6 +53,11 @@ def main(argv=None):
         from .monitor import serve
 
         serve()
+        return
+    if args.command=="status":
+        from .progress import capture, status_text
+
+        print(status_text(capture()))
         return
     if args.command=="report":
         from .reports import build

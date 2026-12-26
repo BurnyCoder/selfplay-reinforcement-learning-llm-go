@@ -190,6 +190,10 @@ function populate(){
   put("completed",c.evaluated);put("denominator","/ "+c.jobs);
   el("progress").max=c.jobs;el("progress").value=c.evaluated;
   put("progressNote",c.development+" development runs trained. These are counted separately.");
+  if(data.snapshot) {
+    put("observation","Last recorded snapshot · "+data.snapshot);
+    el("observation").hidden=false;
+  }
   put("decision","Base A · "+d.successes+" successful seeds out of "+d.observed+" evaluated. Primary result "+d.verdict+"."+
     (d.interval?" Exact 95% interval "+d.interval.map(x=>num(x,3)).join(" to ")+". One-sided p = "+num(d.p,6)+".":""));
   for(const r of data.runs.slice().reverse()){

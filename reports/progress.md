@@ -14,6 +14,18 @@ Local compute only. No training charges yet.
 
 [Live run instructions](../docs/reproduce.md) · [Frozen evidence](../results/study.json) · [Experiment history](experiments/experiments.md)
 
+## Operating history
+
+[Recorded snapshots](../results/progress.json) · [Capture and estimates](../src/go_study/progress.py) · [Local monitor](../docs/reproduce.md#local-dashboard)
+
+These are dated observations of the worker. They exclude scores, targets and game outcomes. An update is a parameter optimization step. A block ends when all selected positions have been used. Compare the block counts to the [registered timing and training schedule](preregistration.md#pilot-and-final-lock).
+
+<!-- begin history -->
+No snapshots yet.
+<!-- end history -->
+
+Elapsed time, estimated watt-hours and peak device memory refer to the current process interval and reset on restart. Do not sum successive readings. [NVML](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceQueries.html) samples the whole GPU. [psutil](https://psutil.readthedocs.io/stable/) measures CPU and RAM across the host. Electricity prices and non-GPU energy are unavailable. Model scores enter the report only after the raw games pass verification.
+
 ## 26 December 2026 · Rehearsal
 
 Completed the [independent runtime review](reviews/02-runtime.md) and [model-free checks](../results/rehearsal.json). A faulty UCT chain traversal stalled the initial test. The regression and comparison with the Python referee passed after the repair. Next is a public preflight release before the first MCTS decision by post-trained Qwen.

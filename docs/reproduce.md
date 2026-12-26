@@ -43,6 +43,8 @@ A game uses zero-based moves, A1 first, increasing up the board, skipping the le
 
 Run `uv run --no-sync go-study serve` in a second terminal and visit [the loopback monitor](http://127.0.0.1:8875/). It reads the latest journal every few seconds. Switch between saved and live games, inspect the move probabilities and prompt, and expand the log to see raw model output. In each game the board precedes the marked action. The latest prediction batch can be a deeper search leaf. Its prompt may differ from the displayed root. The [public site](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/) uses only released evidence.
 
+To preserve a dated snapshot during a run, use `uv run --no-sync go-study status` followed by `uv run --no-sync go-study report`. The [operating log](../reports/progress.md#operating-history) retains only allowlisted counts and hardware readings. The [three timing groups](../reports/preregistration.md#pilot-and-final-lock) determine whether to keep 9×9 and set the fixed number of positions per block. For duration estimates only, [repeat each observed group](../src/go_study/progress.py) enough times to fill a block, rounding the number of groups up. The time for a single group per block applies only to the initial board decision.
+
 ## Rebuild and publish evidence
 
 `uv run --no-sync go-study report` regenerates the human-readable ledger, comparison tables, figures, animation, [manuscript](../reports/paper.pdf) and static site data. Inputs are the [scripted record](../results/rehearsal.json), checked records under `results/runs/` when available, and frozen settings. The dashboard screenshots preserve the initial preflight state. No model is loaded. Install the development group for reporting.
