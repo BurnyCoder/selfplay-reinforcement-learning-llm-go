@@ -18,18 +18,18 @@ def runtime_table(data):
     if result!=data["decision"]:
         raise ValueError("The published execution choice disagrees with the measurements")
     lines = ["## Inference execution check","",
-             "[Prospective rule](amendments.md) · [Measurements](../results/runtime.json) · "
-             "[Implementation](../src/go_study/throughput.py)",""]
+             ("[Prospective rule](amendments.md) · [Measurements](../results/runtime.json) · "
+             "[Implementation](../src/go_study/throughput.py)"),""]
     if data.get("failure"):
-        return "\n".join(lines+[f"CUDA graph replay disabled. The comparison stopped with `{data['failure']}`. "
-                                "There is no valid speed estimate. The pilot uses ordinary execution."])
+        return "\n".join(lines+[(f"CUDA graph replay disabled. The comparison stopped with `{data['failure']}`. "
+                                "There is no valid speed estimate. The pilot uses ordinary execution.")])
     lines += ["| Positions per call | Ordinary median (ms) | Graph median (ms) |","|---:|---:|---:|"]
     for row in data["measurements"]:
         lines.append(f"| {row['batch']} | {1000*median(row['eager']):.2f} | {1000*median(row['graph']):.2f} |")
     state = "enabled" if result["enable"] else "disabled"
-    lines += ["",f"Ratio of summed medians {result['speedup']:.2f}×. Extra reserved GPU memory "
+    lines += ["",(f"Ratio of summed medians {result['speedup']:.2f}×. Extra reserved GPU memory "
               f"{data['reserved_extra_mib']:.1f} MiB. CUDA graph replay {state} for the post-trained pilot. "
-              "The measurements exclude initial graph capture and gradient updates."]
+              "The measurements exclude initial graph capture and gradient updates.")]
     return "\n".join(lines)
 
 
