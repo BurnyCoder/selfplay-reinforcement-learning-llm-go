@@ -38,7 +38,13 @@ def main(argv=None):
     freeze = sub.add_parser("freeze",help="Verify all raw records for one run and freeze a public summary")
     freeze.add_argument("run",type=run_id)
     sub.add_parser("report",help="Rebuild the public manuscript, site evidence, figures and tables")
+    sub.add_parser("serve",help="Serve the live dashboard on the local loopback port")
     args = parser.parse_args(argv)
+    if args.command=="serve":
+        from .monitor import serve
+
+        serve()
+        return
     if args.command=="report":
         from .reports import build
 

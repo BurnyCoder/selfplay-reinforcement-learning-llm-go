@@ -1,0 +1,254 @@
+/* One read-only explorer for the static release and the optional loopback journal.
+   All model strings go through textContent. Board data comes from the Python referee. */
+"use strict";
+const el = id => document.getElementById(id);
+const put = (id, value) => { el(id).textContent = value; };
+const make = (tag, text, cls) => {
+  const x = document.createElement(tag);
+  if (text !== undefined) x.textContent = text;
+  if (cls) x.className = cls;
+  return x;
+};
+const cols = "ABCDEFGHJ";
+const point = (a,n) => a === n*n ? "pass" : cols[a%n] + (1+Math.floor(a/n));
+const num = (x,k=2) => Number.isFinite(x) ? x.toFixed(k) : "—";
+const sign = (x,k=2) => Number.isFinite(x) ? (x>0?"+":"") + num(x,k) : "Pending";
+const privateView = ["localhost","127.0.0.1"].includes(location.hostname);
+let data, index = 0, mode = "visits", heat = false, timer, live, following = false;
+let currentFrame, lastMoveTime, lastStamp;
+
+/* The board uses SVG coordinates in display order, while point zero is A1 at bottom left. */
+function draw(frame) {
+  const n = frame.board.length, step = 400/(n-1);
+  const x = i => 49+step*i, y = j => 44+step*j;
+  const svg = [`<svg viewBox="0 0 495 495" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${n} by ${n} Go board">
+  <defs>
+   <linearGradient id="wood" x2="0.85" y2="1"><stop stop-color="#f6d69d"/><stop offset="1" stop-color="#dfa769"/></linearGradient>
+   <radialGradient id="black" cx=".35" cy=".2" r=".8"><stop stop-color="#495554"/><stop offset=".52" stop-color="#202928"/><stop offset="1" stop-color="#0b1415"/></radialGradient>
+   <radialGradient id="white" cx=".3" cy=".24" r=".85"><stop stop-color="white"/><stop offset=".72" stop-color="#fffcf1"/><stop offset="1" stop-color="#d5cdba"/></radialGradient>
+   <pattern id="grain" width="73" height="27" patternUnits="userSpaceOnUse"><path d="M0 5 Q15 2 45 4 T73 5 M0 17 Q30 21 73 17" stroke="#99622b" opacity=".12" fill="none"/></pattern>
+  </defs><rect x="1" y="6" width="493" height="488" rx="14" fill="#94602d"/><rect x="1" y="1" width="493" height="487" rx="14" fill="url(#wood)"/>
+  <rect x="1" y="1" width="493" height="487" rx="14" fill="url(#grain)"/>`];
+  for(let i=0;i<n;i++) {
+    svg.push(`<path d="M${x(i)} 44v400M49 ${y(i)}h400" stroke="#795429" stroke-width="1.5"/>
+      <g text-anchor="middle" fill="#603d1c" font-family="Arial" font-size="16"><text x="18" y="${y(i)+6}">${n-i}</text><text x="${x(i)}" y="480">${cols[i]}</text></g>`);
+  }
+  for(const [a,b] of [[2,2],[2,n-3],[n-3,2],[n-3,n-3],[(n-1)/2,(n-1)/2]])
+    svg.push(`<circle cx="${x(a)}" cy="${y(b)}" r="4.3" fill="#553916"/>`);
+  const counts = frame.visits || [], max = Math.max(...counts,1);
+  frame.board.forEach((row,j)=>[...row].forEach((stone,i)=>{
+    const a = i+(n-j-1)*n, cx=x(i), cy=y(j), r=step*.444;
+    if(stone!==".") {
+      svg.push(`<circle cx="${cx+1}" cy="${cy+2.7}" r="${r}" fill="#573713" opacity=".45"/>
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#${stone==="X"?"black":"white"})"><title>${point(a,n)} · ${stone==="X"?"Black":"White"}</title></circle>`);
+    } else if(heat && counts[a]) {
+      svg.push(`<circle cx="${cx}" cy="${cy}" r="${r*.9}" fill="#075a45" fill-opacity="${.55+.45*counts[a]/max}"/>
+        <text x="${cx}" y="${cy+6}" fill="white" font-size="17" font-weight="bold" text-anchor="middle">${Number(counts[a])}</text>`);
+    }
+    if(a===frame.move) svg.push(`<circle cx="${cx}" cy="${cy}" r="${r*.88}" fill="${heat?"none":"#62edb9"}" stroke="#053e32" stroke-width="4"/>`);
+  }));
+  el("board").innerHTML=svg.join("")+"</svg>";
+}
+
+function describe() {
+  const f=currentFrame, box=el("detail"), n=f.board.length;
+  box.replaceChildren();
+  if(mode==="input"){
+    box.append(make("pre",f.prompt || (f.action==="End"?"Terminal board. No prompt.":f.board.join("\n"))));
+    return;
+  }
+  const numbers = f[mode];
+  const total = numbers?.reduce((a,b)=>a+b,0) || 0;
+  if(!total){
+    box.append(make("p",f.action==="End"?"The last two actions were passes. No search runs on a finished board.":
+        mode==="visits"?"No tree visits at this decision.":"No policy output at this decision."));
+    return;
+  }
+  // All bars show a share of the entire distribution, including pass.
+  const sorted = numbers.map((v,i)=>[i,v]).filter(d=>d[1]>0).sort((a,b)=>b[1]-a[1]);
+  for(const [a,v] of sorted) {
+    const row=make("div",undefined,"row"+(f.move===a?" chosen":""));
+    const track=make("span",undefined,"track"), fill=make("span",undefined,"fill");
+    fill.style.width = (100*v/total)+"%";
+    track.append(fill);
+    row.append(make("span",point(a,n)),track,make("span",mode==="visits"?v+"/"+total:num(v*100,1)+"%"));
+    row.title=(a===f.move?"Played · ":"")+point(a,n)+" · "+v;
+    box.append(row);
+  }
+  box.scrollTop=0;
+}
+
+function render(){
+  const ex=data.example;
+  const moving=following && live?.move;
+  const f=moving ? {...live.move, move:live.move.last, prompt:live.move.prompt} : ex.states[index];
+  currentFrame=f;
+  const end=f.action==="End";
+  const scripted=!moving && ex.kind==="scripted";
+  put("label",moving?"Live · "+live.run_id:ex.label);
+  put("context",moving ? (f.checkpoint||"Self-play")+" · Move "+f.ply : end?"Two passes · final score":f.board.length+"×"+f.board.length+" Go · Move "+(index+1));
+  put("move",end ? ex.margin===0?"Draw":(ex.margin>0?"Black":"White")+" wins by "+Math.abs(ex.margin) :
+      (f.turn===1?"Black":"White")+(f.action==="pass"?" passes":" plays "+f.action));
+  put("description",end ? "The referee counts stones and surrounded points, then adds komi for White." :
+      f.action==="pass"?"Pass is a legal action. A second consecutive pass ends the game." :
+      "The ring marks the next move. Compare the search visits with the policy before search.");
+  const simulations=f.visits?.reduce((a,b)=>a+b,0);
+  put("budget",simulations??"—");
+  put("value",Number.isFinite(f.value)?sign(f.value,3):"—");
+  put("reward",Number.isFinite(f.reward)?sign(f.reward,0):"—");
+  put("source",moving?"Live board before the action. The outcome is unknown until both players pass.":
+      scripted?"Scripted check only. No Qwen weights were used. The reward is shown after replay.":"From a saved game. Rewards are shown retrospectively. The player received no future outcome.");
+  put("number",moving?"Live":index+" / "+(ex.states.length-1));
+  el("turn").value=index;
+  for(const id of ["back","next","play","turn"]) el(id).disabled=!!moving;
+  el("back").disabled=!!moving||index===0;
+  el("next").disabled=!!moving||index>=ex.states.length-1;
+  el("heat").disabled=!simulations;
+  el("follow").hidden=!live?.move;
+  put("follow",moving?"Saved game":"Show live");
+  draw(f);describe();
+}
+
+function pause(){
+  clearInterval(timer);timer=null;
+  put("play","▶");el("play").setAttribute("aria-label","Play replay");
+}
+function seek(i){
+  pause(); index=Math.max(0,Math.min(i,data.example.states.length-1));render();
+}
+function controls(){
+  el("turn").max=data.example.states.length-1;
+  el("turn").oninput=e=>seek(Number(e.target.value));
+  el("back").onclick=()=>seek(index-1);
+  el("next").onclick=()=>seek(index+1);
+  el("play").onclick=()=>{
+    if(timer){pause();return;}
+    if(index===data.example.states.length-1)seek(0);
+    put("play","Ⅱ");el("play").setAttribute("aria-label","Pause replay");
+    timer=setInterval(()=>{index++;render();if(index===data.example.states.length-1)pause();},850);
+  };
+  el("heat").onclick=()=>{heat=!heat;el("heat").setAttribute("aria-pressed",String(heat));draw(currentFrame);};
+  el("follow").onclick=()=>{pause();following=!following;render();};
+  for(const view of document.querySelectorAll(".view")) view.onclick=()=>{
+    mode=view.dataset.mode;
+    for(const v of document.querySelectorAll(".view")) v.setAttribute("aria-pressed",String(v===view));
+    describe();
+  };
+  el("filter").onchange=table;
+  el("run").onchange=plot;
+  el("metric").onchange=plot;
+}
+
+function table(){
+  const choice=el("filter").value;
+  const rows=el("matrix");rows.replaceChildren();
+  for(const a of data.arms.filter(a=>!choice||a.start===choice)){
+    const tr=make("tr");
+    for(const v of [a.start==="post"?"Post-trained":a.start==="base"?"Base":"Random",a.arm,a.label,a.evaluated+" / "+a.jobs])
+      tr.append(make("td",v));
+    for(const x of [a.puct,a.direct])
+      tr.append(make("td",x==null?"Pending":sign(x)+" pp",x>0?"gain":x<0?"loss":""));
+    rows.append(tr);
+  }
+}
+
+function plot(){
+  const k=el("metric").value, box=el("plot"), value=el("run").value;
+  const active=value==="live";
+  const record=active ? live : data.runs.find(x=>x.id===value);
+  const byBlock=["mean_reward","mean_length","mean_visited"].includes(k);
+  const observations=record?.[byBlock?"blocks":active?"curve":"metrics"] || [];
+  const pairs=observations.filter(r=>Number.isFinite(r[k])).map(r=>[byBlock?r.block:r.step,r[k]]);
+  box.replaceChildren();
+  if(!pairs.length){
+    const empty=make("div",undefined,"empty");
+    empty.append(make("b",active?"Awaiting the first measurement":"No observations yet"),
+      make("span",active?"This metric will appear after the next completed step.":"The scripted rehearsal has no learned parameters."));
+    box.append(empty);put("readout","");return;
+  }
+  const ys=pairs.map(p=>p[1]), lo=k==="mean_reward"?-1:Math.min(0,...ys),hi=k==="mean_reward"||k==="top1"?1:Math.max(...ys,0.01);
+  const x=i=>84+865*(i-pairs[0][0])/Math.max(1,pairs.at(-1)[0]-pairs[0][0]);
+  const y=v=>234-207*(v-lo)/(hi-lo);
+  const lines=[`<svg viewBox="0 0 1000 280" role="img" aria-label="${k} by ${byBlock?"block":"update"}">`];
+  for(let i=0;i<=4;i++){
+    const v=lo+(hi-lo)*i/4;
+    lines.push(`<path d="M84 ${y(v)}h865" stroke="#d4ded2"/><text x="74" y="${y(v)+5}" text-anchor="end" fill="#445f59">${num(v)}</text>`);
+  }
+  lines.push(`<polyline fill="none" stroke="#006c56" stroke-width="3" points="${pairs.map(([i,v])=>x(i)+","+y(v)).join(" ")}"/>`);
+  for(const [i,v] of pairs)
+    lines.push(`<circle cx="${x(i)}" cy="${y(v)}" r="${pairs.length<100?4:1.6}" fill="#006c56"><title>${i} · ${num(v,5)}</title></circle>`);
+  for(const i of new Set([pairs[0][0],pairs.at(-1)[0]]))
+    lines.push(`<text x="${x(i)}" y="262" text-anchor="middle" fill="#445f59">${i}</text>`);
+  box.innerHTML=lines.join("")+"</svg>";
+  put("readout",(byBlock?"Block ":"Update ")+pairs.at(-1)[0]+" · Latest "+num(ys.at(-1),4)+
+    (k==="top1"?" · Agreement with the target’s top move. This is a training metric.":
+      k==="mean_reward"?" · Signed outcomes across selected positions, which include both sides.":" · Training diagnostics alone cannot establish stronger play."));
+}
+
+function populate(){
+  const c=data.counts,d=data.assessment.decisions["base-A"];
+  put("completed",c.evaluated);put("denominator","/ "+c.jobs);
+  el("progress").max=c.jobs;el("progress").value=c.evaluated;
+  put("progressNote",c.development+" development runs trained. These are counted separately.");
+  put("decision","Base A · "+d.successes+" successful seeds out of "+d.observed+" evaluated. Primary result "+d.verdict+"."+
+    (d.interval?" Exact 95% interval "+d.interval.map(x=>num(x,3)).join(" to ")+". One-sided p = "+num(d.p,6)+".":""));
+  for(const r of data.runs.slice().reverse()){
+    el("run").add(new Option(r.id,r.id));
+    if(r.kind==="timing") continue;
+    const div=make("details"), title=r.id+" · "+r.kind;
+    div.append(make("summary",title));
+    for(const m of ["puct","direct"]){
+      const g=r.evaluation?.gains[m]?.primary;
+      div.append(make("p",(m==="puct"?"With search":"Direct play")+" · "+
+        (g?num(g.start)+"% to "+num(g.final)+"% ("+sign(g.delta)+" pp)":"Pending")));
+    }
+    el("dev").append(div);
+  }
+  if(!data.runs.length) el("run").add(new Option("Awaiting Qwen",""));
+  index=Math.max(0,Math.floor(data.example.states.length/2)-1);
+  controls();render();plot();table();
+}
+
+/* Never request live.json on the public web. The terminal and archived log keep the complete event stream. */
+async function poll(){
+  try{
+    const reply=await fetch("live.json",{cache:"no-store"});
+    if(!reply.ok)throw Error();
+    const next=await reply.json();
+    if(!next.run_id){put("stream","Waiting for local training");return;}
+    const age=(Date.now()-Date.parse(next.at))/1000;
+    put("stream",next.error?"Stopped with error":next.verified||next.complete?"Last completed run":age>75?"Last saved snapshot":"Local · live");
+    if(next.at===lastStamp)return;
+    if(!live){
+      el("run").add(new Option("Local monitor","live"),0);el("run").value="live";
+      following=true;pause();
+    }
+    live=next;lastStamp=live.at;
+    el("telemetry").hidden=false;
+    const u=live.resources || {}, readings=el("machine");
+    readings.replaceChildren();
+    const stats=[["Block",live.move?.block??live.update?.block],["Updates",live.update?.step],
+      ["Top agreement",live.update?num(100*live.update.top1,1)+"%":null],
+      ["GPU",num(u.gpu_percent,0)+"%"],["VRAM",num(u.vram_mib/1024,2)+" GiB"],
+      ["System CPU",num(u.cpu_percent,1)+"%"],["System RAM",num(u.ram_gib,1)+" GiB"],
+      ["GPU energy",num(u.gpu_wh,2)+" Wh"],["GPU cost",u.gpu_energy_cost!=null?num(u.gpu_energy_cost,3)+" "+u.currency:"No tariff"],
+      ["Log disk free",num(u.logs_free_gib,1)+" GiB"],["Data disk free",num(u.data_free_gib,1)+" GiB"]];
+    if(live.matches)stats.push(["Matches",live.matches.completed+" / "+live.matches.scheduled]);
+    for(const [k,v] of stats){
+      const item=make("div");item.append(make("small",k),make("strong",v??"—"));readings.append(item);
+    }
+    put("events",JSON.stringify({run:live.run_id,at:live.at,loading:live.loading,error:live.error,
+      prediction:live.prediction,training:live.train_batch,recent:live.events},null,2));
+    if(live.move?.at!==lastMoveTime){render(); lastMoveTime=live.move?.at;}
+    plot();
+  }catch{put("stream","Local stream unavailable");}
+}
+fetch("data/study.json",{cache:"no-cache"}).then(response=>{
+  if(!response.ok)throw Error("Evidence unavailable");
+  return response.json();
+}).then(value=>{
+  data=value;populate();
+  if(privateView){poll();setInterval(poll,2300);}
+}).catch(()=>{
+  el("error").hidden=false;put("error","Could not load the study records. Reload the page or open the linked research paper.");
+});

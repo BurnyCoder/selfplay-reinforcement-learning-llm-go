@@ -183,7 +183,11 @@ class Runner:
         stats["seconds"] += time.monotonic()-self.timer
         self.timer = time.monotonic()
         write_json(self.space.raw/f"timing-{b:02d}.json", stats)
-        self.log.emit("block", **stats, total_blocks=spec.blocks)
+        self.log.emit("block", **stats, total_blocks=spec.blocks,
+                      mean_length=stats["positions"]/len(games),
+                      mean_reward=sum(row["outcome"] for row in rows)/len(rows) if rows else None,
+                      mean_visited=(sum(sum(x>0 for x in d["visits"]) for g in games for d in g["decisions"])
+                                    /stats["positions"] if source=="pure" else None))
         self.hook("block")
 
     def run(self):

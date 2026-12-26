@@ -18,7 +18,17 @@ The first model-free test suite passed 63 checks. The example game uses a script
 
 [Protocol](reports/preregistration.md) · [Plan](reports/plan.md) · [Run matrix](reports/runs.md) · [Progress](reports/progress.md) · [Amendments](reports/amendments.md)
 
+[![Overview of self-play reinforcement learning, evaluation order and current study completion](docs/assets/share.png)](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/)
+
+### Watch a game
+
+![Recorded board, next move and actual root visits at every turn](docs/assets/game.gif)
+
+The ring marks the move that was played. A capture removes stones from the next board. The label distinguishes the [scripted example](results/rehearsal.json) from Qwen runs. Explore every position in the [interactive replay](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/). [Full-size conference poster](docs/assets/poster.png).
+
 ## What changes during learning?
+
+![Qwen, the Go referee, tree search, game outcomes, parameter updates and frozen-player matches](docs/assets/architecture.png)
 
 ```mermaid
 flowchart LR

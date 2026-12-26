@@ -6,7 +6,7 @@ The first player is post-trained Qwen3.5-0.8B with two new Go heads. Reinforceme
 
 ## Local setup
 
-The execution target is 64-bit Windows with Python 3.12, an NVIDIA GPU with bfloat16 support, an appropriate CUDA driver, [uv](https://docs.astral.sh/uv/getting-started/installation/), Git and a 64-bit GCC with [128-bit integers](https://gcc.gnu.org/onlinedocs/gcc/_005f_005fint128.html). The classical search opponent compiles on first use. Put `g++` on PATH. The Python referee, scripted rehearsal and reanalysis run without model weights. [Typst](https://typst.app/open-source/) compiles the paper.
+The execution target is 64-bit Windows with Python 3.12, an NVIDIA GPU with bfloat16 support, an appropriate CUDA driver, [uv](https://docs.astral.sh/uv/getting-started/installation/), Git and a 64-bit GCC with [128-bit integers](https://gcc.gnu.org/onlinedocs/gcc/_005f_005fint128.html). The classical search opponent compiles on first use. Put `g++` on PATH. The Python referee, scripted rehearsal and reanalysis run without model weights. [ReportLab](https://docs.reportlab.com/reportlab/userguide/) builds the paper with fonts shipped in the frozen development environment.
 
 ```powershell
 git clone https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go.git
@@ -38,6 +38,10 @@ The following commands are the study maintainer's sequence. Each new model phase
 | `train` | With the study lock in place, train only the next unreviewed [assignment](../protocol/jobs.csv). |
 
 A game uses zero-based moves, A1 first, increasing up the board, skipping the letter I. Pass is `size²`. Each compressed `results/local/RUN_ID/blocks/NN.jsonl.zst` contains all complete games from one block. The matching selection file lists sample IDs in optimization order. The trainer checks legality, provenance, signs, scores and policy support before use. `matches.jsonl.zst` holds the separate evaluation games. Use `replay FILE --index 0` to recompute the first score. [Source for game records](../src/go_study/rollout.py) and [match records](../src/go_study/evaluation.py).
+
+## Local dashboard
+
+Run `uv run --no-sync go-study serve` in a second terminal and visit [the loopback monitor](http://127.0.0.1:8875/). It reads the latest journal every few seconds. Switch between saved and live games, inspect the move probabilities and prompt, and expand the log to see raw model output. In each game the board precedes the marked action. The latest prediction batch can be a deeper search leaf. Its prompt may differ from the displayed root. The [public site](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/) uses only released evidence.
 
 ## Recovery and failure
 
