@@ -1,0 +1,296 @@
+"""One evidence path for all published tables, figures, pilot notes, site and manuscript."""
+from dataclasses import asdict
+from statistics import mean
+
+from .analysis import study
+from .evidence import frames
+from .records import read_json, write_json
+from .registry import DESIGN, RESULTS, ROOT, jobs, overview
+
+REPORTS = ROOT/"reports"
+DOCS = ROOT/"docs"
+GIT = "https://github.com/"+DESIGN["github"]
+SITE = "https://burnycoder.github.io/"+DESIGN["github"].split("/")[-1]+"/"
+HUB = "https://huggingface.co/datasets/"+DESIGN["hub"]
+COLLECTION = "https://huggingface.co/collections/"+DESIGN["collection"]
+LABELS = {"A":"Self-play","B":"Token moves","C":"Relabel A","D":"Relabel B","E":"Imitate, head",
+          "F":"Imitate, tokens","G":"Gumbel","H":"Heads only","X":"Full training"}
+
+
+def replace_section(text,key,content):
+    """Update an explicit region and preserve all surrounding user edits."""
+    a,b = f"<!-- begin {key} -->",f"<!-- end {key} -->"
+    if text.count(a)!=1 or text.count(b)!=1 or text.index(a)>=text.index(b):
+        raise ValueError(f"Missing or duplicated section {key}")
+    return text.split(a)[0]+a+"\n"+content.strip()+"\n"+b+text.split(b)[1]
+
+
+def save(path,text):
+    path.parent.mkdir(parents=True,exist_ok=True)
+    path.write_text(text.strip()+"\n",encoding="utf-8",newline="\n")
+
+
+def update(path,key,text):
+    save(path,replace_section(path.read_text(encoding="utf-8"),key,text))
+
+
+def collect(records):
+    """Validate identities against the original register before computing any study statistic."""
+    fixture = read_json(RESULTS/"rehearsal.json")
+    rows = jobs()
+    expected = {j.run_id:j for j in rows}
+    counts = overview()
+    observed, evaluated, all_runs, seen = {},{},[],set()
+    example = {"kind":"scripted","label":fixture["label"],**frames(fixture["game"])}
+    stamp = fixture["at"]
+    for raw in records:
+        if raw.get("kind")=="scripted" or "training" not in raw:
+            raise ValueError("An engineering fixture cannot enter the study")
+        cfg,train,ev = raw["config"],raw["training"],raw.get("evaluation")
+        job = cfg["job"]
+        run = job["run_id"]
+        dev = job["band"]==0
+        if (run in seen or train["run_id"]!=run or not raw["reload"]["matched"]
+                or (dev and (job["seed"] not in DESIGN["development"] or not run.startswith("dev-")))
+                or (not dev and (run not in expected or asdict(expected[run])!=job))):
+            raise ValueError("Unexpected or duplicate training evidence")
+        seen.add(run)
+        if not dev:
+            observed[run] = train
+            if ev:
+                evaluated[run] = ev
+        kind = "study" if not dev else ("timing" if not cfg["volume"] else "development")
+        stamp = (ev or train)["completed_at"]
+        item = {"id":run,"kind":kind,"start":job["start"],"arm":job["arm"],"seed":job["seed"],
+                "source":job["block_one"],"search":job["search"],"size":cfg["size"],"t":train["seconds"],
+                "games":sum(x["games"] for x in train["blocks"]),"examples":train["examples"],
+                "updates":train["updates"],"blocks":train["blocks"],"metrics":train["metrics"],
+                "resources":train.get("resources",{}),"evaluation":ev,"calibration":raw.get("calibration"),
+                "teacher":raw.get("teacher"),"at":stamp,"model":raw["model"]["checkpoint"]["id"]}
+        all_runs.append(item)
+        example = {"kind":kind,"label":run,**frames(raw["example"])}
+    groups = []
+    for name in DESIGN["pure"]+DESIGN["relabel"]+DESIGN["imitate"]:
+        start,arm = name.split("-")
+        ids = [r.run_id for r in rows if r.start==start and r.arm==arm]
+        linked = [evaluated[k] for k in ids if k in evaluated]
+        effect = {m:mean(x["gains"][m]["primary"]["delta"] for x in linked) if linked else None
+                  for m in ("puct","direct")}
+        groups.append({"id":name,"start":start,"arm":arm,"label":LABELS[arm],"jobs":len(ids),
+                       "trained":sum(i in observed for i in ids),"evaluated":len(linked),**effect})
+    counts.update(trained=len(observed),evaluated=len(evaluated),
+                  initial=sum(r.band==1 and r.run_id in evaluated for r in rows),
+                  later=sum(r.band>1 and r.run_id in evaluated for r in rows),
+                  releases=len(observed)+len(evaluated),development=len(all_runs)-len(observed),
+                  played=sum(e["executed"] for e in evaluated.values()))
+    return {"at":stamp,"counts":counts,"runs":all_runs,"arms":groups,"example":example,
+            "checks":{k:fixture["tests"][k] for k in ("passed","seconds")},
+            "assessment":study(evaluated),"simulations":DESIGN["search"]["simulations"],
+            "boards":DESIGN["calibration"]["boards"],"threshold":DESIGN["evaluation"]["threshold_pp"]}
+
+
+def fmt(x,digits=2):
+    return "Pending" if x is None else f"{x:+.{digits}f}"
+
+
+def scores(row,mode):
+    if not row.get("evaluation"):
+        return "Timing only" if row["kind"]=="timing" else "Pending"
+    result = row["evaluation"]["gains"][mode]["primary"]
+    return f"{result['start']:.2f}% → {result['final']:.2f}% ({fmt(result['delta'])} pp)"
+
+
+def progress(data):
+    c = data["counts"]
+    first = c["bands"][0]
+    later = c["jobs"]-first
+    return (f"**{c['evaluated']}/{c['jobs']} study runs evaluated** · {c['initial']}/{first} initial · "
+            f"{c['later']}/{later} deferred · {c['trained']} study models trained · "
+            f"{c['jobs']-c['evaluated']} evaluations outstanding · {c['development']} development runs trained.")
+
+
+def findings(data):
+    """Do not substitute timing or training diagnostics for held-out gains."""
+    c = data["counts"]
+    if not data["runs"]:
+        return (f"The first model-free test suite passed {data['checks']['passed']} checks. "
+                "The example game uses a scripted player. Qwen has no measured score yet.")
+    last = data["runs"][-1]
+    result = (f"Latest record **{last['id']}**. It completed {last['games']:,} games and "
+              f"{last['updates']:,} optimizer updates in {last['t']/60:.1f} minutes of recorded block time. ")
+    if last["kind"]=="timing":
+        choice = last["calibration"]["choice"]
+        decision = (f"The timing rule selects {choice[0]}×{choice[0]} and {choice[1]:,} positions per block."
+                    if choice else "The registered timing rule calls for a 7×7 repeat.")
+        return result+decision+" This measures throughput only."
+    if last["evaluation"]:
+        result += f"Primary pair with search {scores(last,'puct')}. Direct play {scores(last,'direct')}. "
+    else:
+        result += "Match evaluation is pending. "
+    if last["kind"]!="study":
+        result += "This is development evidence only."
+    elif c["evaluated"]:
+        d = data["assessment"]["decisions"]["base-A"]
+        result += f"Base A successes so far {d['successes']}/{d['observed']}. Verdict {d['verdict']}."
+    return result
+
+
+def arm_table(data):
+    lines = ["| Starting weights | Arm | Intervention | Trained | Evaluated | Search Δ | Direct Δ |",
+             "|---|---|---|---:|---:|---:|---:|"]
+    for a in data["arms"]:
+        lines.append(f"| {a['start'].title()} | {a['arm']} | {a['label']} | {a['trained']}/{a['jobs']} | "
+                     f"{a['evaluated']}/{a['jobs']} | {fmt(a['puct'])} | {fmt(a['direct'])} |")
+    return "\n".join(lines)
+
+
+def run_table(data,link=False):
+    lines = ["| Run | Type | Board | Games | Updates | Minutes | Search | Direct |",
+             "|---|---|---:|---:|---:|---:|---|---|"]
+    for r in data["runs"]:
+        name = f"[{r['id']}]({r['id']}/experiment.md)" if link else r["id"]
+        lines.append(f"| {name} | {r['kind']} | {r['size']}×{r['size']} | {r['games']:,} | "
+                     f"{r['updates']:,} | {r['t']/60:.1f} | {scores(r,'puct')} | {scores(r,'direct')} |")
+    if not data["runs"]:
+        lines.append("| Post-trained A | First timing run | 9×9 | Pending | Pending | Pending | Pending | Pending |")
+    return "\n".join(lines)
+
+
+def resources(row):
+    info = row["resources"]
+    peaks = info.get("peaks",{})
+    keys = [("gpu_percent","GPU %"),("vram_mib","VRAM MiB"),("cpu_percent","CPU %"),
+            ("ram_gib","system RAM GiB"),("rss_gib","process GiB"),("gpu_w","GPU W")]
+    peak = ", ".join(f"{label} {peaks.get(k,'unavailable')}" for k,label in keys)
+    cost = (f"{info['gpu_energy_cost']:.4f} {info.get('currency','')}" if "gpu_energy_cost" in info
+            else "unknown without a tariff")
+    return (f"Sampled peaks for {row['id']} on the local GPU process interval include {peak}. "
+            f"Estimated whole-GPU energy {info.get('gpu_wh','unavailable')} Wh. Electricity cost {cost}. "
+            "These readings include other GPU use and exclude CPU energy. No cloud job was billed.")
+
+
+def forecast(data):
+    """Separate measured timing from a deliberately conditional extrapolation."""
+    completed = data["runs"]
+    if not completed:
+        return ("No measured speed yet. The pilot target is 12 hours. The one-week study target may extend. "
+                "We will check the first run as soon as the first move and first update arrive.")
+    timing = [r for r in completed if r.get("calibration")]
+    if not timing or not timing[-1]["calibration"]["choice"]:
+        return "The board and fixed volume require the next timing group. No full-study estimate yet."
+    main = [r for r in completed if len(r["blocks"])==DESIGN["training"]["blocks"]]
+    if main:
+        rate = mean(r["t"] for r in main)/3600
+        basis = "mean recorded time per complete training run"
+    else:
+        size,volume = timing[-1]["calibration"]["choice"]
+        b = timing[-1]["blocks"]
+        rate = max(x["seconds"] for x in b)*DESIGN["training"]["blocks"]/3600
+        basis = (f"slowest group repeated once per block on {size}×{size}. A block needs {volume:,} positions "
+                 "and may require several groups")
+    c = data["counts"]
+    return (f"Conditional training projection is {rate:.2f} h per model and "
+            f"{rate*(c['jobs']-c['trained']):,.1f} h for untrained assignments using the {basis}. "
+            "This excludes evaluations, teacher generation, uploads and interruptions. Other architectures "
+            "can have different costs. Check each block and after interruptions.")
+
+
+def study_text(data):
+    """The same human-readable status appears above all comparison tables."""
+    return progress(data)+"\n\n"+findings(data)
+
+
+def experiment(row):
+    """Retain a complete per-run trail with numeric settings and direct links to primary evidence."""
+    rid,kind = row["id"],row["kind"]
+    path = REPORTS/"experiments"/rid
+    folder = f"../../../results/runs/{rid}.json"
+    notes = []
+    blocks = row["blocks"]
+    notes.extend([f"Block {b['block']} used {b['games']} games, {b['positions']:,} positions, "
+                  f"{b['examples']:,} optimizer examples and {b['seconds']:.2f} s."
+                  for b in blocks])
+    interpretation = ("This is a board-selection timing exercise, with no playing-strength test."
+                      if kind=="timing" else "Only paired matches can establish a change in measured playing strength.")
+    learned = f"{interpretation} Searched play {scores(row,'puct')}. Direct play {scores(row,'direct')}."
+    if row["metrics"]:
+        a,b = row["metrics"][0],row["metrics"][-1]
+        learned += (f" First and last minibatch losses were {a['loss']:.4f} and {b['loss']:.4f}. "
+                    "These batches differ. They cannot isolate the effect of learning.")
+    save(path/"experiment.md",f"""# {rid}
+
+[{kind.title()} record]({folder}) · [Settings](../../../protocol/study.toml) · [Learning notes](learnings.md)
+
+Start {row['model']}, arm {row['arm']}, seed {row['seed']}, {row['size']}×{row['size']} Go. First block source {row['source']}. Training search {row['search']}. See [the registered comparison](../../preregistration.md) for hyperparameters and rationale. Total training time in recorded blocks was {row['t']/60:.2f} minutes.
+
+{resources(row)}
+
+{learned}
+
+## Training blocks
+
+"""+"\n\n".join(notes))
+    save(path/"learnings.md",f"""# Observations from {rid}
+
+{learned}
+
+[Record and measurements]({folder}) · [Experiment](experiment.md) · [Methods](../../standardized-methods-review.md)
+""")
+
+
+def render_reports(data):
+    c = data["counts"]
+    main = study_text(data)
+    run = run_table(data)
+    comparison = arm_table(data)
+    report = REPORTS/"experiments"
+    update(ROOT/"README.md","status",main)
+    update(ROOT/"README.md","scores",comparison)
+    update(REPORTS/"runs.md","status",main+"\n\n"+run+"\n\n"+forecast(data))
+    update(REPORTS/"progress.md","status",main+"\n\n"+forecast(data)+"\n\n"
+           + (resources(data["runs"][-1]) if data["runs"] else "Local compute only. No training charges yet."))
+    save(REPORTS/"summary.md",f"""# Study summary
+
+{main}
+
+Post-trained Qwen starts with search-guided reinforcement learning. A rule engine supplies legal moves. Training fits the search visits and signed final outcomes. We evaluate with search first, then test direct play. Base starts independently. [Methods](standardized-methods-review.md) · [Order](amendments.md) · [Evidence](../results/study.json) · [Scripted check](../results/rehearsal.json)
+
+{run}
+
+{forecast(data)}
+
+## Matched model comparisons
+
+Mean changes are percentage points on the fixed tactical and classical MCTS panel. Each row aggregates only evaluated study seeds. [Protocol](preregistration.md) · [Raw records]({HUB})
+
+{comparison}
+""")
+    save(report/"experiments.md",f"""# Experiment index
+
+{main}
+
+A game is a full alternating trajectory through two passes. An update fits one effective batch of positions. Points measure wins plus half the draws. A percentage point (pp) is the difference of two scores measured in percent. Search shows how the model plays with a lookahead budget. Direct play tests the learned policy alone. There is no unique ground-truth move. See the [glossary](../../docs/glossary.md), [training schedule](../runs.md), [thresholds](../preregistration.md) and [lessons](learnings.md).
+
+{run_table(data,True)}
+
+## Model families and completion
+
+{comparison}
+
+The initial protocol schedules {c['evaluation_games']:,} study games before reuse. Model-free tests or pilot matches never fill these rows. [Data record](../../results/study.json)
+""")
+    for row in data["runs"]:
+        experiment(row)
+    links = "\n".join(f"- [{r['id']}]({r['id']}/learnings.md) · {r['kind']}" for r in data["runs"])
+    update(report/"learnings.md","runs",links or "No model observations yet.")
+
+
+def build():
+    """Rebuild from the checked-in evidence alone. Never download weights or instantiate a model."""
+    records = sorted((read_json(x) for x in (RESULTS/"runs").glob("*.json")),
+                     key=lambda r:r.get("evaluation",r["training"])["completed_at"])
+    data = collect(records)
+    write_json(RESULTS/"study.json",data)
+    write_json(DOCS/"data"/"study.json",data)
+    render_reports(data)
+    return data
