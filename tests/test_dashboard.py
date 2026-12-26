@@ -16,7 +16,7 @@ from go_study.records import write_json
 
 
 @contextmanager
-def viewer(live):
+def viewer(live, *, public=False):
     """Use a separate loopback port and file so testing never reads the real player's journal."""
     with sync_playwright() as pw, server(0,live) as app:
         try:
@@ -30,7 +30,8 @@ def viewer(live):
         try:
             page = browser.new_page(viewport={"width":390,"height":844})
             page.set_default_timeout(6000)
-            page.goto(f"http://127.0.0.1:{app.server_port}/",wait_until="domcontentloaded",timeout=25000)
+            suffix = "?view=published" if public else ""
+            page.goto(f"http://127.0.0.1:{app.server_port}/"+suffix,wait_until="domcontentloaded",timeout=25000)
             yield page
         finally:
             browser.close()
@@ -93,3 +94,22 @@ def test_local_match_reports_only_the_actual_batch(tmp_path):
         expect(page.locator("#lastBatch")).to_contain_text("uct")
         expect(page.locator("#lastBatch")).to_contain_text("start")
         expect(page.locator("#lastBatch")).to_contain_text("43.8%")
+
+
+def test_published_view_uses_only_recorded_data(tmp_path):
+    """The reproducible screenshots must not reflect the private training stream."""
+    from go_study.records import read_json
+    from go_study.registry import ROOT
+    from go_study.screenshots import capture
+
+    path = tmp_path/"live.json"
+    write_json(path,observation())
+    frozen = read_json(ROOT/"docs/data/study.json")["example"]
+    with viewer(path,public=True) as page:
+        expect(page.locator("#label")).to_have_text(frozen["label"],ignore_case=True)
+        for width in (390,1440):
+            pixels = capture(page,frozen,width)
+            assert pixels.startswith(b"\x89PNG") and len(pixels)>10000
+            expect(page.locator("#stream")).to_have_text("Published records")
+            expect(page.locator("#telemetry")).to_be_hidden()
+            assert not page.evaluate("performance.getEntriesByType('resource').some(r=>r.name.endsWith('live.json'))")
