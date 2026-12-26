@@ -1,0 +1,29 @@
+"""Check the evidence boundary before publishing diagrams, tables or progress claims."""
+import json
+
+import pytest
+
+from go_study.records import read_json
+from go_study.registry import RESULTS
+from go_study.reports import collect, replace_section
+
+
+def test_pending_release_has_no_invented_scores():
+    data = collect([])
+    assert data["counts"]["jobs"]==180 and data["counts"]["evaluated"]==0
+    assert data["assessment"]["decisions"]["base-A"]["p"] is None
+    assert data["runs"]==[] and data["example"]["kind"]=="scripted"
+    assert sum(r["jobs"] for r in data["arms"])==180
+    assert data["example"]["states"][0]["board"][0]=="........."
+    with pytest.raises(ValueError):
+        collect([read_json(RESULTS/"rehearsal.json")])
+    json.dumps(data,allow_nan=False)
+
+
+def test_replace_limited_to_markers():
+    text = "keep\n<!-- begin counts -->\nold\n<!-- end counts -->\ntoo"
+    new = replace_section(text,"counts","new")
+    assert new==text.replace("old","new")
+    assert replace_section(new,"counts","new")==new
+    with pytest.raises(ValueError):
+        replace_section(new,"missing","test")
