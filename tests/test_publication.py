@@ -3,7 +3,14 @@ from types import SimpleNamespace
 
 import pytest
 
-from go_study.publication import allowed, blob_id, transfer
+from go_study.publication import allowed, blob_id, project_files, sensitive, transfer
+
+
+def test_manifest_checks_data_without_matching_detector_source():
+    assert sensitive("-"*5+"BEGIN PRIVATE KEY"+"-"*5)
+    assert sensitive("hf_"+"A"*32)
+    assert not sensitive("PRIVATE KEY"+"-"*5)
+    assert "project/reports/paper.pdf" in project_files()
 
 
 class MockHub:
