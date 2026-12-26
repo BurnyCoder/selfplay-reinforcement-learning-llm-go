@@ -1,18 +1,16 @@
 # Study summary
 
-**0/180 study runs evaluated** · 0/60 initial · 0/120 deferred · 0 study models trained · 180 evaluations outstanding · 0 development runs trained.
+**0/180 study runs evaluated** · 0/60 initial · 0/120 deferred · 0 study models trained · 180 evaluations outstanding · 1 development run trained.
 
-The first model-free test suite passed 63 checks. The example game uses a scripted player. Qwen has no measured score yet.
-
-**Last operational snapshot** · 2026-12-26 22:48:04 UTC · dev-timing9-post-A-01 · 9×9 timing with 16-simulation search, 2/3 blocks saved, 57 optimizer updates · in progress.
+Latest record **dev-timing9-post-A-01**. It completed 48 games and 82 optimizer updates in 43.7 minutes of recorded block time. The timing rule selects 9×9 and 3,072 positions per block. This measures throughput only.
 
 Post-trained Qwen starts with search-guided reinforcement learning. A rule engine supplies legal moves. Training fits the search visits and signed final outcomes. We evaluate with search first, then test direct play. Base starts independently. [Methods](standardized-methods-review.md) · [Order](amendments.md) · [Evidence](../results/study.json) · [Scripted check](../results/rehearsal.json)
 
 | Run | Type | Board | Games | Updates | Minutes | Search | Direct |
 |---|---|---:|---:|---:|---:|---|---|
-| Post-trained A | First timing run | 9×9 | Pending | Pending | Pending | Pending | Pending |
+| dev-timing9-post-A-01 | timing | 9×9 | 48 | 82 | 43.7 | Timing only | Timing only |
 
-No complete timing estimate yet. The pilot target is 12 hours. The one-week study target may extend. Check the first update, each group and the export before starting the pilot.
+Repeating each measured 9×9 group until a block covers 3,072 positions gives 6.87–8.53 h per model and 1,237–1,536 h if every remaining assignment ran at these speeds. These are scenarios, not a confidence interval. They charge a whole final group including surplus updates. Actual game lengths and update costs may vary. Evaluation, releases and downtime are additional. Recheck after each completed block.
 
 ## Matched model comparisons
 

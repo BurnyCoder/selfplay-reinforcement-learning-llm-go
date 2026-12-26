@@ -3,18 +3,20 @@
 ## Latest verified status
 
 <!-- begin status -->
-**0/180 study runs evaluated** · 0/60 initial · 0/120 deferred · 0 study models trained · 180 evaluations outstanding · 0 development runs trained.
+**0/180 study runs evaluated** · 0/60 initial · 0/120 deferred · 0 study models trained · 180 evaluations outstanding · 1 development run trained.
 
-The first model-free test suite passed 63 checks. The example game uses a scripted player. Qwen has no measured score yet.
+Latest record **dev-timing9-post-A-01**. It completed 48 games and 82 optimizer updates in 43.7 minutes of recorded block time. The timing rule selects 9×9 and 3,072 positions per block. This measures throughput only.
 
-**Last operational snapshot** · 2026-12-26 22:48:04 UTC · dev-timing9-post-A-01 · 9×9 timing with 16-simulation search, 2/3 blocks saved, 57 optimizer updates · in progress.
+Repeating each measured 9×9 group until a block covers 3,072 positions gives 6.87–8.53 h per model and 1,237–1,536 h if every remaining assignment ran at these speeds. These are scenarios, not a confidence interval. They charge a whole final group including surplus updates. Actual game lengths and update costs may vary. Evaluation, releases and downtime are additional. Recheck after each completed block.
 
-No complete timing estimate yet. The pilot target is 12 hours. The one-week study target may extend. Check the first update, each group and the export before starting the pilot.
-
-Local GPU only. No cloud charge. Electricity cost requires a tariff.
+Sampled peaks for dev-timing9-post-A-01 on the local GPU process interval include GPU % 100, VRAM MiB 4653.2, CPU % 100.0, system RAM GiB 22.465, process GiB 2.557, GPU W 60.522. Estimated whole-GPU energy 33.7434 Wh. Electricity cost unknown without a tariff. These readings include other GPU use and exclude CPU energy. No cloud job was billed.
 <!-- end status -->
 
 [Live run instructions](../docs/reproduce.md) · [Frozen evidence](../results/study.json) · [Experiment history](experiments/experiments.md)
+
+## 26 December 2026 · Post-trained Qwen timing
+
+The [full test record](../results/checks/timing-tests.json) and [timing review](reviews/dev-timing9-post-A-01.md) cover the first real games. The board and block budget were selected by throughput before inspecting game scores. The next steps are a public checkpoint reload, a [prospective runtime comparison](amendments.md) and a fresh post-trained pilot. Each uses development data. The local worker is checked during long runs, with the most recent snapshots below. No fixed opponent has been used for a strength claim.
 
 ## Operating history
 
@@ -25,6 +27,7 @@ These are dated observations of the worker. They exclude scores, targets and gam
 <!-- begin history -->
 | Observation (UTC) | Elapsed min | GPU % | GPU W | GPU Wh | VRAM MiB | Peak MiB | CPU % | RAM GiB |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2026-12-26 23:01:06 UTC · dev-timing9-post-A-01 · 9×9 timing with 16-simulation search, 3/3 blocks saved, 82 optimizer updates · finished. | 45.1 | 18 | 35.049 | 33.8088 | 2139.1 | 4653.2 | 31.8 | 18.579 |
 | 2026-12-26 22:48:04 UTC · dev-timing9-post-A-01 · 9×9 timing with 16-simulation search, 2/3 blocks saved, 57 optimizer updates · in progress. | 32.0 | 95 | 59.396 | 24.0003 | 4085.1 | 4653.2 | 41.2 | 19.52 |
 | 2026-12-26 22:33:20 UTC · dev-timing9-post-A-01 · 9×9 timing with 16-simulation search, 1/3 blocks saved, 33 optimizer updates · in progress. | 17.3 | 78 | 58.748 | 13.2004 | 4235.4 | 4653.2 | 44.0 | 21.156 |
 | 2026-12-26 22:30:14 UTC · dev-timing9-post-A-01 · 9×9 timing with 16-simulation search, 0/3 blocks saved, 13 optimizer updates · in progress. | 14.2 | 16 | 38.394 | 11.1938 | 4208.8 | 4653.2 | 52.4 | 21.669 |

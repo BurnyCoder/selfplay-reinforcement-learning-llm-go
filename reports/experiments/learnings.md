@@ -10,10 +10,14 @@ An adjacent enemy chain extending beyond a move's immediate neighborhood could s
 
 ## An evaluation consistency gap caught before match play
 
-The original freeze operation rechecked the individual scores, then trusted the stored changes and opening sensitivity calculations. A [deliberately corrupted summary](../tests/test_audit_matches.py) passed that incomplete check. Recomputing both the primary and restricted panels, comparing their changes, and checking the [opponent records](../../docs/audit.md#verify-match-summaries-separately) closed the gap before any Qwen match. This did not change the study metric or any observed result.
+The original freeze operation rechecked the individual scores, then trusted the stored changes and opening sensitivity calculations. A [deliberately corrupted summary](../../tests/test_audit_matches.py) passed that incomplete check. Recomputing both the primary and restricted panels, comparing their changes, and checking the [opponent records](../../docs/audit.md#verify-match-summaries-separately) closed the gap before any Qwen match. This did not change the study metric or any observed result.
+
+## What the real timing games show
+
+The [block records](dev-timing9-post-A-01/experiment.md#training-blocks) show that the set of moves visited at each root narrowed as training proceeded. This can make a policy easier to fit even if it plays worse. The [timing review](../reviews/dev-timing9-post-A-01.md) separates this risk from evidence of actual parameter updates. The next comparison uses an independently initialized player and fixed development openings.
 
 ## Run notes
 
 <!-- begin runs -->
-No model observations yet.
+- [dev-timing9-post-A-01](dev-timing9-post-A-01/learnings.md) · timing
 <!-- end runs -->
