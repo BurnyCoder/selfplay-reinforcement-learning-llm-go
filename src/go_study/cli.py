@@ -1,15 +1,87 @@
 """Single entry point. Expensive inference dependencies are local to the commands that need them."""
 import argparse
 import json
+import os
+import re
+import time
+from pathlib import Path
 
-from .registry import overview
+from .registry import LOCAL, ROOT, overview
 
 
-def main():
+def run_id(text):
+    """Allow only simple experiment IDs, never paths, in file-based commands."""
+    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9-]{0,90}",text):
+        raise argparse.ArgumentTypeError("Invalid run ID")
+    return text
+
+
+def main(argv=None):
     """Dispatch a complete phase from the pinned working tree."""
     parser = argparse.ArgumentParser(prog="go-study", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("plan", help="Verify preregistered assignments without model calls")
-    args = parser.parse_args()
+    sub.add_parser("fetch",help="Fetch the two Qwen releases and pinned KataGo assets without inference")
+    check = sub.add_parser("check",help="Run scripted games, mock updates, replay and match verification")
+    check.add_argument("--folder",type=Path,default=ROOT/".runtime"/f"scripted-{time.time_ns()}")
+    pilot = sub.add_parser("pilot",help="Run post-trained A calibration, the pilot or a later control")
+    pilot.add_argument("stage",help="time, main or a control such as base-A")
+    sub.add_parser("train",help="Train the next registered job after the protocol lock")
+    restart = sub.add_parser("resume",help="Resume interrupted training with the same configuration")
+    restart.add_argument("run",type=run_id)
+    evaluate = sub.add_parser("evaluate",help="Run or resume a published model's paired games")
+    evaluate.add_argument("run",type=run_id)
+    evaluate.add_argument("--backend",choices=["cuda","eigen"],default="cuda")
+    replay = sub.add_parser("replay",help="Independently replay one saved game")
+    replay.add_argument("file",type=Path)
+    replay.add_argument("--index",type=int,default=0)
+    args = parser.parse_args(argv)
     if args.command == "plan":
         print(json.dumps(overview(), indent=2))
+        return
+    if args.command == "fetch":
+        from .encoding import fetch
+        from .katago import ASSETS, asset
+
+        fetch()
+        for name in ASSETS:
+            print(asset(name,download=True).name)
+        return
+    if args.command == "replay":
+        from .go import replay, verify_replay
+        from .records import read_lines
+
+        game = next(g for i,g in enumerate(read_lines(args.file)) if i==args.index)
+        state = replay(game["size"],game["moves"])
+        margin = verify_replay(state.size,state.moves)
+        if margin != game["margin"] or state.margin!=margin or state.winner!=game["winner"]:
+            raise ValueError("Independent replay differs")
+        print(json.dumps({"board":state.rows,"plies":len(state.moves),"margin":margin,"winner":state.winner}))
+        return
+    os.environ.setdefault("TOKENIZERS_PARALLELISM","false")
+    from . import phases
+
+    if args.command == "check":
+        phases.rehearsal(args.folder)
+        return
+    from filelock import FileLock
+
+    guard = ROOT/".runtime"/"gpu.lock"
+    guard.parent.mkdir(exist_ok=True)
+    with FileLock(guard,timeout=0):
+        if args.command=="pilot":
+            phases.train(phases.pilot_spec(args.stage))
+        elif args.command=="train":
+            phases.train(phases.study_spec())
+        else:
+            spec = phases.load_spec(LOCAL/args.run)
+            if args.run != spec.job.run_id:
+                raise ValueError("Wrong result folder")
+            if args.command=="resume":
+                phases.train(spec,resume=True)
+            elif args.command=="evaluate":
+                phases.evaluate(spec,args.backend)
+
+
+if __name__ == "__main__":
+    main()
