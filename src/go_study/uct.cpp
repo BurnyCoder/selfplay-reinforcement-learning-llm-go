@@ -70,7 +70,8 @@ struct Game {
         // Remove all newly surrounded opponents before checking the placed group.
         for (Bits adj=neighbors(point)&theirs; adj;) {
             Bits connected = group(adj & -adj, theirs);
-            adj ^= connected;
+            // connected may include distant stones. Only remove inspected neighbors.
+            adj &= ~connected;
             if (!(neighbors(connected)&spaces)) {
                 theirs ^= connected;
                 spaces |= connected;
