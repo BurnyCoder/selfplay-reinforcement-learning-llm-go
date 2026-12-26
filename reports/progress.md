@@ -18,17 +18,25 @@ In the last block of dev-timing9-post-A-01, 160/160 opening decisions with alter
 
 [Live run instructions](../docs/reproduce.md) · [Frozen evidence](../results/study.json) · [Experiment history](experiments/experiments.md)
 
-## 26 December 2026 · Post-trained Qwen timing
+## Milestones recorded during development
 
-The [full test record](../results/checks/timing-tests.json) and [timing review](reviews/dev-timing9-post-A-01.md) cover the first real games. The board and block budget were selected by throughput before inspecting game scores. The next steps are a public checkpoint reload, a [prospective runtime comparison](amendments.md) and a fresh post-trained pilot. Each uses development data. The local worker is checked during long runs, with the most recent snapshots below. No fixed opponent has been used for a strength claim.
+These are dated notes. See the [verified status](#latest-verified-status) and [operating history](#operating-history) for subsequent observations.
 
-## 26 December 2026 · Independent reload and inference check
+### 26 December 2026 · Post-trained Qwen timing
 
-The [public checkpoint and raw data](../results/checks/public-timing.json) passed a signed-out reload and loss reconstruction. [Graph replay failed the equality check](reviews/03-execution.md) before any timing comparison. The first post-trained pilot will start from fresh weights with ordinary execution. The [timing scenarios](runs.md#board-and-training-volume) exclude evaluation and publication overhead. During training check saved progress at intervals of several minutes, and update projections when full blocks are available.
+The [full test record](../results/checks/timing-tests.json) and [timing review](reviews/dev-timing9-post-A-01.md) cover the first real games. The board and block budget were selected by throughput before inspecting game scores. The planned next steps were a public checkpoint reload, a [prospective runtime comparison](amendments.md) and a fresh post-trained pilot. Each uses development data. The local worker is checked during long runs, with the most recent snapshots below. No fixed opponent has been used for a strength claim.
 
-## 26 December 2026 · Post-trained pilot
+### 26 December 2026 · Independent reload and inference check
+
+The [public checkpoint and raw data](../results/checks/public-timing.json) passed a signed-out reload and loss reconstruction. [Graph replay failed the equality check](reviews/03-execution.md) before any timing comparison. The first post-trained pilot therefore used fresh weights with ordinary execution. The [timing scenarios](runs.md#board-and-training-volume) exclude evaluation and publication overhead. During training check saved progress at intervals of several minutes, and update projections when full blocks are available.
+
+### 26 December 2026 · Post-trained pilot
 
 The [main development player](../src/go_study/phases.py) started from the released post-trained weights with a new seed, following the [public preflight](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/pull/34). No timing updates were carried over. The [live monitor](../docs/reproduce.md#local-dashboard) displays search, completed blocks, updates and the last recovery point. The public [operating history](#operating-history) gives dated counts without interim game scores. The first independent match panel is scheduled after training and publication.
+
+### 26 December 2026 · Replay of the opening search
+
+The [timing game analysis](experiments/dev-timing9-post-A-01/search.md) distinguishes repeated visits to the same edge from a shortage of legal moves. The [published trace](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay/blob/ea6bd114d92d53da99d85ae8a61f9d64de73f214/runs/dev-timing9-post-A-01/opening-search.jsonl.zst) reproduced the opening searches after a signed-out download. [Verification procedure](../docs/audit.md#replay-a-search-without-loading-qwen) · [Code and test record](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/pull/37) · [Interactive comparison](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#searchReplay).
 
 ## Operating history
 
@@ -53,11 +61,15 @@ These are dated observations of the worker. They exclude scores, targets and gam
 
 Elapsed time, estimated watt-hours and peak device memory refer to the current process interval and reset on restart. Do not sum successive readings. [NVML](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceQueries.html) samples the whole GPU. [psutil](https://psutil.readthedocs.io/stable/) measures CPU and RAM across the host. Electricity prices and non-GPU energy are unavailable. Model scores enter the report only after the raw games pass verification.
 
-## 26 December 2026 · Rehearsal
+## Historical notes before training
+
+These notes preserve what was known at each step. For current results see the [latest status](#latest-verified-status).
+
+### 26 December 2026 · Rehearsal
 
 Completed the [independent runtime review](reviews/02-runtime.md) and [model-free checks](../results/rehearsal.json). A faulty UCT chain traversal stalled the initial test. The regression and comparison with the Python referee passed after the repair. Next is a public preflight release before the first MCTS decision by post-trained Qwen.
 
-## 26 December 2026 · Registration
+### 26 December 2026 · Registration
 
 The three [reviews](literature-review.md), [plan](plan.md), [prospective protocol](preregistration.md) and [ordered assignment list](../protocol/jobs.csv) are ready. All scores are pending. No pilot, training or evaluation has run. The two original Qwen checkpoints are listed in the [public collection](https://huggingface.co/collections/BurnyCoder/learning-go-through-self-play-and-mcts-with-qwen-6b302d537f2cb348ec982765).
 
@@ -69,6 +81,6 @@ The three [reviews](literature-review.md), [plan](plan.md), [prospective protoco
 
 Next comes the design audit, followed by implementation, tests and a public preflight release. Post-trained A will run first and Base A second. See [run assumptions](runs.md#pilot-cost-and-timing) for hardware and the conditional duration. Actual compute and time are unknown. No cloud charges or training resource use have been incurred. No wait is scheduled during implementation.
 
-## 26 December 2026 · Core implementation
+### 26 December 2026 · Core implementation
 
 The [design review](reviews/01-design.md), [referee](../src/go_study/go.py), [search](../src/go_study/search.py), [Qwen wrapper](../src/go_study/model.py), [reinforcement learning loop](../src/go_study/training.py) and their test specifications are on GitHub. Validation is pending. Work continues on fixed opponents, match statistics, release tools and public reporting. Both pinned releases have been downloaded. No inference, GPU training, evaluation costs or measured rates yet. [Search will run first](amendments.md) on post-trained A. The 60 initial and 120 later assignments remain pending.

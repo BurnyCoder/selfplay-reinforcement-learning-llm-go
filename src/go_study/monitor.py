@@ -1,6 +1,7 @@
 """Read-only loopback view of public docs plus one live, locally produced journal snapshot."""
 import mimetypes
 import os
+import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
@@ -62,6 +63,14 @@ def server(port,live):
     class LocalServer(ThreadingHTTPServer):
         # Allow several browsers to fetch simultaneous CSS, JSON and SVG assets on Windows.
         request_queue_size = 32
+
+        def handle_error(self,request,client_address):
+            """Closing a tab can reset its idle keep-alive socket. Keep all other diagnostics.
+
+            https://docs.python.org/3.12/library/socketserver.html#socketserver.BaseServer.handle_error
+            """
+            if not isinstance(sys.exception(),(ConnectionResetError,ConnectionAbortedError,BrokenPipeError)):
+                super().handle_error(request,client_address)
 
     return LocalServer(("127.0.0.1",port),View)
 
