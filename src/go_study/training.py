@@ -26,6 +26,8 @@ class Spec:
     offload: bool = False
 
     def __post_init__(self):
+        if self.job.search not in ("puct","gumbel") or self.trials < 1:
+            raise ValueError("Reinforcement learning requires tree search in every self-play block")
         if self.volume < 0 or self.volume % BATCH or min(self.blocks,self.parallel,self.micro,self.trials) < 1:
             raise ValueError("Invalid training budget")
         if not self.job.pilot and (not self.volume or self.blocks != DESIGN["training"]["blocks"]
@@ -62,6 +64,8 @@ class Runner:
         self.instructor = instructor
         self.saves = Snapshots(self.space.work/"recovery", str(stable_seed("train-v1", asdict(spec))))
         self.optimizer = self.player.optimizer(spec.offload)
+        if self.job.block_one == "pure" and instructor is not None:
+            raise ValueError("Do not attach a teacher to a self-play-only run")
         self.hook = lambda stage: None
         self.last = time.monotonic()
         self.timer = self.last
