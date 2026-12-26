@@ -1,9 +1,12 @@
 """Read-only loopback view of public docs plus one live, locally produced journal snapshot."""
 import mimetypes
 import os
+import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
+from .progress import snapshot
+from .records import encoded, read_json
 from .registry import LOGS, ROOT
 
 SITE = ROOT/"docs"
@@ -34,7 +37,11 @@ def server(port,live):
                 self.send_error(403)
                 return
             if key == "/live.json":
-                body = live.read_bytes() if live.exists() else b"{}"
+                row = read_json(live) if live.exists() else {}
+                # Calculate on request so a monitor upgrade never changes a running trainer.
+                if row.get("starting",{}).get("phase")=="training" and row.get("resources"):
+                    row["progress"] = snapshot(row)
+                body = encoded(row).encode("utf-8")
                 content = "application/json"
             elif key in allowed:
                 body = allowed[key].read_bytes()
@@ -56,6 +63,14 @@ def server(port,live):
     class LocalServer(ThreadingHTTPServer):
         # Allow several browsers to fetch simultaneous CSS, JSON and SVG assets on Windows.
         request_queue_size = 32
+
+        def handle_error(self,request,client_address):
+            """Closing a tab can reset its idle keep-alive socket. Keep all other diagnostics.
+
+            https://docs.python.org/3.12/library/socketserver.html#socketserver.BaseServer.handle_error
+            """
+            if not isinstance(sys.exception(),(ConnectionResetError,ConnectionAbortedError,BrokenPipeError)):
+                super().handle_error(request,client_address)
 
     return LocalServer(("127.0.0.1",port),View)
 

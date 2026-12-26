@@ -315,9 +315,16 @@ function showProgress(row) {
   const positions=cfg.volume?count(collected)+" positions from finished batches · "+count(cfg.volume)+" selected per block":"Timing group";
   const active=row.move?.block===block?row.move.active:0;
   const step=row.update?.block===block || row.checkpoint?.phase==="learn";
-  const doing=row.complete?"Updates complete":step?"Fitting policy and value":active?active+" games active":"Preparing games";
+  const doing=row.complete?"Updates complete":step?"Fitting policy and value":active===1?"1 game active":active?active+" games active":"Preparing games";
   const activity=localState==="Live"||row.complete?doing:"Last recorded stage · "+doing;
-  put("phaseDetail",activity+" · "+positions+" · "+cfg.job.search.toUpperCase()+" · "+cfg.trials+" simulations per move");
+  const budget=row.progress;
+  const processed=budget?.target_examples?" · "+count(budget.examples)+" / "+count(budget.target_examples)+" positions used":"";
+  const pace=budget?.pace;
+  const remaining=localState==="Live" && pace?" · About "+num(pace.remaining_seconds/3600)+
+    " h of training left at the mean of "+pace.sample+" completed self-play "+(pace.sample===1?"block":"blocks")+
+    ". Game lengths vary. Evaluation follows separately.":"";
+  put("phaseDetail",activity+" · "+positions+" · "+cfg.job.search.toUpperCase()+" · "+cfg.trials+
+    " simulations per move"+processed+remaining);
 }
 
 /* Never request live.json on the public web. The terminal and archived log keep the complete event stream. */

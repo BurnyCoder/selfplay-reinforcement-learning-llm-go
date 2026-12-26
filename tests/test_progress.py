@@ -35,6 +35,45 @@ def test_only_dated_throughput_survives():
         snapshot(bad)
 
 
+def test_estimate_uses_finished_selfplay_only_and_shows_the_actual_update_budget():
+    live = journal()
+    live["starting"]["settings"].update(volume=3072,blocks=16)
+    live["checkpoint"]["updates"] = 48
+    early = snapshot(live)
+    assert "48/768" in status_text(early) and "3,072/49,152" in status_text(early)
+    assert "projected" not in status_text(early)
+    # A previous completed teacher block does not estimate the cost of fresh games.
+    live["blocks"] = [{"block":1,"seconds":999,"source":"teacher","at":live["at"]}]
+    assert "projected" not in status_text(snapshot(live))
+    live["blocks"].extend([{"block":2,"seconds":1800.,"source":"pure","at":"2026-12-26T22:45:03.000Z"},
+                           {"block":3,"seconds":1200.,"source":"pure","at":"2026-12-26T23:05:03.000Z"}])
+    live["at"] = "2026-12-26T23:10:03.000Z"
+    live["block"] = live["blocks"][-1]
+    live["checkpoint"].update(block=4,updates=144)
+    row = snapshot(live)
+    assert row["pace"]["sample"]==2
+    assert row["pace"]["mean_seconds"]==1500
+    assert row["pace"]["remaining_seconds"]==13*1500-300
+    assert "5.33 h" in status_text(row) and "projected" in status_text(row)
+    assert "SECRET" not in json.dumps(row)
+    live["paused"] = {"stage":"move"}
+    assert "projected" not in status_text(snapshot(live))
+
+
+def test_skip_outdated_or_invalid_pace():
+    live = journal()
+    live["starting"]["settings"]["volume"] = 3072
+    live["blocks"] = [{"block":1,"seconds":0,"source":"pure","at":live["at"]}]
+    assert not snapshot(live).get("pace")
+    live["blocks"][0].update(seconds=20,at="2026-12-26T20:01:00Z")
+    assert not snapshot(live).get("pace")
+    live["blocks"][0].update(at="2026-12-26T22:15:04Z")
+    assert not snapshot(live).get("pace")
+    live["checkpoint"]["updates"] = 145
+    with pytest.raises(ValueError):
+        snapshot(live)
+
+
 def test_eval_snapshot_excludes_partial_outcomes():
     live = journal()
     live["starting"]["phase"] = "evaluation"
