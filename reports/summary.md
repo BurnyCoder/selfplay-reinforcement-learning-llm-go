@@ -4,6 +4,8 @@
 
 Latest record **dev-timing9-post-A-01**. It completed 48 games and 82 optimizer updates in 43.7 minutes of recorded block time. The timing rule selects 9×9 and 3,072 positions per block. This measures throughput only.
 
+**Last operational snapshot** · 2026-12-26 23:25:21 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 0/16 blocks saved, 0 optimizer updates, 2,005 positions collected toward 3,072 in this block · in progress.
+
 Post-trained Qwen starts with search-guided reinforcement learning. A rule engine supplies legal moves. Training fits the search visits and signed final outcomes. We evaluate with search first, then test direct play. Base starts independently. [Methods](standardized-methods-review.md) · [Order](amendments.md) · [Evidence](../results/study.json) · [Scripted check](../results/rehearsal.json)
 
 | Run | Type | Board | Games | Updates | Minutes | Search | Direct |

@@ -12,6 +12,8 @@
 **0/180 study runs evaluated** · 0/60 initial · 0/120 deferred · 0 study models trained · 180 evaluations outstanding · 1 development run trained.
 
 Latest record **dev-timing9-post-A-01**. It completed 48 games and 82 optimizer updates in 43.7 minutes of recorded block time. The timing rule selects 9×9 and 3,072 positions per block. This measures throughput only.
+
+**Last operational snapshot** · 2026-12-26 23:25:21 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 0/16 blocks saved, 0 optimizer updates, 2,005 positions collected toward 3,072 in this block · in progress.
 <!-- end status -->
 
 [Interactive study](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/) · [Paper](reports/paper.pdf) · [Summary](reports/summary.md) · [Hugging Face collection](https://huggingface.co/collections/BurnyCoder/learning-go-through-self-play-and-mcts-with-qwen-6b302d537f2cb348ec982765) · [Public evidence](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay) · [Glossary](docs/glossary.md)
@@ -42,9 +44,15 @@ The ring marks the move that was played. A capture removes stones from the next 
 
 ### Inspect the board and training run
 
-[![Dashboard screenshot showing the scripted Go replay and root visits](docs/assets/dashboard.png)](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/)
+[![Public Qwen replay with the recorded board, selected move, search visits, value estimate and final reward](docs/assets/player.png)](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/)
 
-[Phone layout](docs/assets/mobile.png) · [Local live monitor](docs/reproduce.md#local-dashboard) · [Sources](reports/literature-review.md). The screenshot shows the scripted preflight. Run `uv run --no-sync go-study serve` to follow training on [this machine](http://127.0.0.1:8875/). The public viewer reads released data. The local view adds the current board, full prediction and update samples, loss, reward, hardware usage and loading events.
+[Phone view with the exact input](docs/assets/phone-player.png) · [Local live monitor](docs/reproduce.md#local-dashboard) · [Sources](reports/literature-review.md)
+
+The public viewer replays released games. For the current worker, run `uv run --no-sync go-study serve` and open [the local dashboard](http://127.0.0.1:8875/). It shows the board, prompts and outputs, optimizer progress, saved checkpoints, losses, reward and hardware samples. During evaluation the latest batch score names its opponent and checkpoint. The full paired comparison appears after independent verification.
+
+The original scripted check is preserved for comparison.
+
+[![Preflight dashboard with a scripted player](docs/assets/dashboard.png)](docs/assets/mobile.png)
 
 ## What changes during learning?
 
