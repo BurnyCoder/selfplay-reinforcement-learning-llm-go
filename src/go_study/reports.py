@@ -4,6 +4,7 @@ from statistics import mean
 
 from .analysis import study
 from .evidence import frames
+from .progress import HISTORY, history_text, scenarios, status_text
 from .records import read_json, write_json
 from .registry import DESIGN, RESULTS, ROOT, jobs, overview
 
@@ -173,8 +174,8 @@ def forecast(data):
     """Separate measured timing from a deliberately conditional extrapolation."""
     completed = data["runs"]
     if not completed:
-        return ("No measured speed yet. The pilot target is 12 hours. The one-week study target may extend. "
-                "We will check the first run as soon as the first move and first update arrive.")
+        return ("No complete timing estimate yet. The pilot target is 12 hours. The one-week study target may "
+                "extend. Check the first update, each group and the export before starting the pilot.")
     timing = [r for r in completed if r.get("calibration")]
     if not timing or not timing[-1]["calibration"]["choice"]:
         return "The board and fixed volume require the next timing group. No full-study estimate yet."
@@ -184,10 +185,14 @@ def forecast(data):
         basis = "mean recorded time per complete training run"
     else:
         size,volume = timing[-1]["calibration"]["choice"]
-        b = timing[-1]["blocks"]
-        rate = max(x["seconds"] for x in b)*DESIGN["training"]["blocks"]/3600
-        basis = (f"slowest group repeated once per block on {size}×{size}. A block needs {volume:,} positions "
-                 "and may require several groups")
+        times = scenarios(volume,timing[-1]["blocks"])
+        lo,hi = min(times)/3600,max(times)/3600
+        remaining = data["counts"]["jobs"]-data["counts"]["trained"]
+        return (f"Repeating each measured {size}×{size} group until a block covers {volume:,} positions gives "
+                f"{lo:.2f}–{hi:.2f} h per model and {lo*remaining:,.0f}–{hi*remaining:,.0f} h if every remaining "
+                "assignment ran at these speeds. These are scenarios, not a confidence interval. They charge "
+                "a whole final group including surplus updates. Actual game lengths and update costs may vary. "
+                "Evaluation, releases and downtime are additional. Recheck after each completed block.")
     c = data["counts"]
     return (f"Conditional training projection is {rate:.2f} h per model and "
             f"{rate*(c['jobs']-c['trained']):,.1f} h for untrained assignments using the {basis}. "
@@ -197,7 +202,10 @@ def forecast(data):
 
 def study_text(data):
     """The same human-readable status appears above all comparison tables."""
-    return progress(data)+"\n\n"+findings(data)
+    text = progress(data)+"\n\n"+findings(data)
+    if data.get("snapshot"):
+        text += "\n\n**Last operational snapshot** · "+data["snapshot"]
+    return text
 
 
 def experiment(row):
@@ -238,7 +246,7 @@ Start {row['model']}, arm {row['arm']}, seed {row['seed']}, {row['size']}×{row[
 """)
 
 
-def render_reports(data):
+def render_reports(data,history=()):
     c = data["counts"]
     main = study_text(data)
     run = run_table(data)
@@ -247,8 +255,10 @@ def render_reports(data):
     update(ROOT/"README.md","status",main)
     update(ROOT/"README.md","scores",comparison)
     update(REPORTS/"runs.md","status",main+"\n\n"+run+"\n\n"+forecast(data))
-    update(REPORTS/"progress.md","status",main+"\n\n"+forecast(data)+"\n\n"
-           + (resources(data["runs"][-1]) if data["runs"] else "Local compute only. No training charges yet."))
+    compute = (resources(data["runs"][-1]) if data["runs"] else
+               "Local GPU only. No cloud charge. Electricity cost requires a tariff.")
+    update(REPORTS/"progress.md","status",main+"\n\n"+forecast(data)+"\n\n"+compute)
+    update(REPORTS/"progress.md","history",history_text(history) if history else "No snapshots yet.")
     save(REPORTS/"summary.md",f"""# Study summary
 
 {main}
@@ -290,12 +300,20 @@ def build():
     records = sorted((read_json(x) for x in (RESULTS/"runs").glob("*.json")),
                      key=lambda r:r.get("evaluation",r["training"])["completed_at"])
     data = collect(records)
+    history = read_json(HISTORY) if HISTORY.exists() else []
+    # Hide the old in-progress label as soon as its phase has been independently verified.
+    if history:
+        last = history[-1]
+        closed = any(r["id"]==last["id"] and (last["phase"]=="training" or r["evaluation"])
+                     for r in data["runs"])
+        if not closed:
+            data["snapshot"] = status_text(last)
     write_json(RESULTS/"study.json",data)
     write_json(DOCS/"data"/"study.json",data)
     from .paper import manuscript
     from .visuals import figures
 
-    render_reports(data)
+    render_reports(data,history)
     figures(data,DOCS/"assets")
     manuscript(data,REPORTS/"paper.pdf",DOCS/"assets")
     return data

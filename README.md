@@ -12,6 +12,8 @@
 **0/180 study runs evaluated** · 0/60 initial · 0/120 deferred · 0 study models trained · 180 evaluations outstanding · 0 development runs trained.
 
 The first model-free test suite passed 63 checks. The example game uses a scripted player. Qwen has no measured score yet.
+
+**Last operational snapshot** · 2026-12-26 22:23:55 UTC · dev-timing9-post-A-01 · 9×9 timing with 16-simulation search, 0/3 blocks saved, 0 optimizer updates · in progress.
 <!-- end status -->
 
 [Interactive study](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/) · [Paper](reports/paper.pdf) · [Summary](reports/summary.md) · [Hugging Face collection](https://huggingface.co/collections/BurnyCoder/learning-go-through-self-play-and-mcts-with-qwen-6b302d537f2cb348ec982765) · [Public evidence](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay) · [Glossary](docs/glossary.md)
