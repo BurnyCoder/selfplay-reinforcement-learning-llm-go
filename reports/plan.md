@@ -4,6 +4,8 @@
 
 Test whether Qwen plays Go better without search after learning from its own games. Compare the base and post-trained versions of Qwen3.5, the effect of pretraining and the extra strength gained by searching ahead.
 
+**Execution update · 26 December.** Start with post-trained Qwen and tree search. Reinforcement learning alternates complete self-play games with parameter updates. Evaluate with search first, then compare the same checkpoints without search, as recorded in [the amendment](amendments.md).
+
 ## In scope
 
 - Run the full study separately on Qwen3.5-0.8B-Base and Qwen3.5-0.8B. Compare their starting strength, gains from self-play and final strength across 180 training runs.
