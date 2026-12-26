@@ -1,0 +1,343 @@
+"""Build the dated research manuscript from versioned records and the same visual evidence as the site.
+
+Text uses ReportLab paragraphs to preserve selectable links and wrapping.
+https://docs.reportlab.com/reportlab/userguide/ch6_paragraphs/
+"""
+import re
+from datetime import date
+from xml.sax.saxutils import escape
+
+from reportlab.lib.colors import HexColor
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.pdfbase.pdfmetrics import stringWidth
+from reportlab.pdfgen.canvas import Canvas
+from reportlab.platypus import Paragraph
+
+from .go import coordinate
+from .registry import DESIGN
+from .reports import COLLECTION, GIT, HUB, SITE, findings, fmt, forecast, scores
+from .visuals import GREEN, INK, MUTED, fonts
+
+BASE = GIT+"/blob/main/"
+REFS = [
+    ("Silver et al. Mastering chess and shogi by self-play, with Go as a benchmark. AlphaZero.",
+     "https://arxiv.org/pdf/1712.01815"),
+    ("Guo et al. Language model planning with tree search. MiniGo experiments, section 6.",
+     "https://arxiv.org/pdf/2403.05632#page=13"),
+    ("LoGos. Expert-annotated Go positions and candidate matching. NeurIPS 2025.",
+     "https://proceedings.neurips.cc/paper_files/paper/2025/file/87e4f12ba93d03011deb2a9d15535045-Paper-Conference.pdf"),
+    ("KataGo-LLM-Team. Experiment 06, a public 9×9 Qwen engineering record.",
+     "https://github.com/BrightonLiu-zZ/KataGo-LLM-Team/blob/81649b8ba26a88cfdbea7afb3ad771734e7eaf93/docs/EXP06-EVIDENCE.md"),
+    ("Danihelka et al. Policy improvement by planning with Gumbel. ICLR 2022.",
+     "https://openreview.net/forum?id=bERaNdoegnO"),
+    ("Qwen. Released checkpoints, text configurations, revisions and license comparison.",
+     BASE+"reports/state-of-the-art-review.md#the-two-qwen-releases"),
+    ("Hu et al. LoRA. Low-rank adaptation of large language models.","https://arxiv.org/pdf/2106.09685v2"),
+    ("Tromp and Taylor. Logical rules of Go.","https://tromp.github.io/go.html"),
+    ("DeepMind. Mctx reference selection, transforms and sequential halving.",
+     "https://github.com/google-deepmind/mctx/tree/6c8e6b744fd87d4b1f478cee37284da5ff17c698/mctx/_src"),
+    ("Wu. Accelerating self-play learning in Go. KataGo.","https://arxiv.org/pdf/1902.10565"),
+    ("KataGo. Analysis engine, input histories, final responses and edge counts.",
+     "https://github.com/lightvector/KataGo/blob/v1.19.0/docs/Analysis_Engine.md"),
+    ("OpenSpiel. Reference UCT edge score and traversal.",
+     "https://github.com/google-deepmind/open_spiel/blob/4956843d7375e29a4c986425c66f897d7ac15340/open_spiel/python/algorithms/mcts.py"),
+    ("Henderson et al. Deep reinforcement learning that matters.","https://arxiv.org/pdf/1709.06560"),
+    ("SciPy. Exact binomial test and confidence intervals.",
+     "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.binomtest.html"),
+    ("Lones. How to avoid machine learning pitfalls. Leakage and evaluation.","https://arxiv.org/pdf/2108.02497"),
+    ("Original preregistration, including the consented design and exclusions.",
+     GIT+"/blob/preregistration-v1/reports/preregistration.md"),
+    ("Study settings, ordered runs and timing rule.",BASE+"protocol/study.toml"),
+    ("Run order amendment before model inference.",BASE+"reports/amendments.md"),
+    ("Scripted preflight evidence and test inventory.",BASE+"results/rehearsal.json"),
+    ("Frozen study records, scores and paired estimates.",BASE+"results/study.json"),
+    ("Derivations, optimizer choices, interval definitions and source comparisons.",
+     BASE+"reports/standardized-methods-review.md"),
+    ("Reproduction instructions, logs, setup and recovery.",BASE+"docs/reproduce.md"),
+    ("Research collection and checkpoints.",COLLECTION),
+    ("Public data release and compressed histories.",HUB),
+    ("Study explorer and replay.",SITE),
+]
+
+
+class Paper:
+    """Fixed-width pages. Reject overflow before a manuscript is released."""
+
+    def __init__(self,path,day):
+        fonts()
+        self.c = Canvas(str(path),pagesize=A4,invariant=True)
+        self.width,self.height = A4
+        self.left = 65
+        self.w = self.width-2*self.left
+        self.c.setTitle("Can Qwen learn Go by playing itself?")
+        self.c.setAuthor('Libor “Burny” Burian')
+        self.day = day
+        self.num = 0
+
+    def text(self,x,y,text,size=10,font="Body",color=INK,center=False):
+        self.c.setFont(font,size)
+        self.c.setFillColor(HexColor(color))
+        fn = self.c.drawCentredString if center else self.c.drawString
+        fn(x,self.height-y,text)
+
+    def rule(self,y,color=GREEN,pt=.7):
+        self.c.setStrokeColor(HexColor(color))
+        self.c.setLineWidth(pt)
+        self.c.line(self.left,self.height-y,self.left+self.w,self.height-y)
+
+    def check(self):
+        if self.y>self.height-56:
+            raise ValueError(f"Manuscript page {self.num} extends to {self.y:.1f} pt")
+
+    def page(self,section):
+        if self.num:
+            self.check()
+            self.c.showPage()
+        self.num += 1
+        self.text(self.left,35,"HYPERCURIOUS LAB     /     "+section.upper(),8,"Bold",GREEN)
+        self.text(441,35,self.day,8,"Body",MUTED)
+        self.rule(46)
+        self.rule(self.height-43,"#bccdc5")
+        self.text(self.left,self.height-26,"Self-play reinforcement learning for small-board Go",8,"Body",MUTED)
+        self.text(self.width-self.left-10,self.height-26,str(self.num),8,"Bold",GREEN)
+        self.y = 63
+
+    def head(self,title,pt=14):
+        self.y += pt+4
+        self.text(self.left,self.y,title,pt,"Bold")
+        self.y += 10
+
+    def p(self,text,pt=10.1,pad=0,color=INK,gap=8):
+        def link(match):
+            index = int(match[1])
+            return f'<link href="{escape(REFS[index-1][1])}" color="{GREEN}">[{index}]</link>'
+        body = re.sub(r"\[(\d+)\]",link,escape(text.replace("**","")))
+        style = ParagraphStyle("main",fontName="Body",fontSize=pt,leading=pt*1.38,textColor=HexColor(color))
+        part = Paragraph(body,style)
+        _, height = part.wrap(self.w-2*pad,self.height)
+        self.y += height
+        part.drawOn(self.c,self.left+pad,self.height-self.y)
+        self.y += gap
+
+    def formula(self,text):
+        self.y += 15
+        self.text(self.width/2,self.y,text,10.6,"Bold",GREEN,True)
+        self.y += 14
+
+    def table(self,fields,rows,widths,height=18,pt=8.5):
+        """Left-align labels. Columns have units in their headers and never clip text."""
+        for n,row in enumerate([fields,*rows]):
+            self.c.setFillColor(HexColor(INK if not n else ("#eaf2ed" if n%2 else "#fafbf9")))
+            self.c.rect(self.left,self.height-self.y-height,self.w,height,fill=1,stroke=0)
+            x = self.left+5
+            for value,portion in zip(row,widths,strict=True):
+                value = str(value)
+                face = "Bold" if not n else "Body"
+                available = self.w*portion-9
+                size = min(pt,pt*available/max(1,stringWidth(value,face,pt)))
+                if size<6.9:
+                    raise ValueError(f"Too little room for {value}")
+                self.text(x,self.y+height*.68,value,size,face,INK if n else "#ffffff")
+                x += self.w*portion
+            self.y += height
+        self.y += 8
+
+    def figure(self,file,ratio):
+        h = self.w*ratio
+        self.c.drawImage(str(file),self.left,self.height-self.y-h,self.w,h)
+        self.y += h+6
+
+    def finish(self):
+        self.check()
+        self.c.save()
+
+
+def manuscript(data,path,assets):
+    """Regenerate the narrative from committed measurements. Separate estimates from observations."""
+    day = date.fromisoformat(data["at"][:10]).strftime("%d %B %Y")
+    p = Paper(path,day)
+    c = data["counts"]
+    trials = data["simulations"]
+    train = DESIGN["training"]
+    ev = DESIGN["evaluation"]
+    s = DESIGN["search"]
+    n = len(DESIGN["seeds"])
+    games = ev["per_length"]*len(ev["lengths"])*4
+    p.page("Research protocol and evidence")
+    p.rule(74,INK,2)
+    p.text(p.width/2,112,"Can Qwen learn Go by playing itself?",21,"Bold",INK,True)
+    p.text(p.width/2,139,"Search-guided reinforcement learning with a language model",12,"Body",GREEN,True)
+    p.rule(155,INK,1)
+    p.text(p.width/2,183,'Libor “Burny” Burian',11,"Bold",INK,True)
+    p.text(p.width/2,201,"Hypercurious Lab    /    burian.lib@gmail.com",9.7,"Body",INK,True)
+    p.y = 217
+    p.head("Abstract",12)
+    p.p(f"Can a small, general language model improve its Go policy from its own games? We start with "
+        f"post-trained Qwen3.5-0.8B, then repeat from Base. Both players use {trials} simulations of Monte Carlo "
+        "tree search per self-play decision. Search visits provide policy targets. The signed result of a "
+        "completed game supplies the reward. A separate match with search disabled tests what the policy "
+        "retains. The preregistered endpoint concerns the probability that a Base training seed improves "
+        f"by at least {data['threshold']} percentage points against two fixed opponents [16][18]. "
+        f"{c['evaluated']} of {c['jobs']} assignments have complete match records [20]. "
+        +("The primary result is pending." if not data["assessment"]["decisions"]["base-A"]["p"]
+          else "Section 5 reports the preregistered test."),9.7,18)
+    p.head("1   Motivation and contribution")
+    p.p("A better search algorithm can win more games without improving its underlying player. Conversely, "
+        "a learned policy might reuse the results of earlier searches on unfamiliar positions. We separate "
+        "these effects by matching openings, opponents, colors and initializations and by evaluating the same "
+        "weights with and without lookahead [16].")
+    p.p("Our contribution is a controlled comparison of two released language-model checkpoints, fresh random "
+        "weights, two policy interfaces and two forms of early expert assistance. This is a proposed test of "
+        "transfer and learning under a fixed budget. It does not claim priority for putting language models "
+        "inside game search [2][3][4].")
+    p.head("2   Related work")
+    p.p("AlphaZero learns both a policy and a value from complete games [1]. Guo et al. used language-model "
+        "suggestions in MiniGo search [2]. LoGos used expert annotations and evaluated candidate matching [3]. "
+        "A public Qwen engineering project also tested complete small-board games after expert-assisted "
+        "training [4]. These experiments differ in their targets, search cost and evaluation. Their reported "
+        "scores do not supply a control for the intervention studied here.")
+    p.p("Gumbel AlphaZero motivates a matched low-simulation comparison [5]. KataGo provides both lessons about "
+        "efficient Go training [10] and a way to intervene on policy labels [11]. These interventions are "
+        "scheduled separately from the initial pure self-play experiments.")
+
+    p.page("Learning algorithm")
+    p.head("3   Model and self-play reinforcement learning")
+    p.p("The model reads an absolute-color text board, turn, komi, board size, previous move and pass state. "
+        "The referee retains the full history and masks illegal actions. The text decoder receives no teacher "
+        "answer or future outcome. A fixed prompt ends in a move cue. A linear head reads the final hidden state "
+        "and scores intersections plus pass. A second head predicts a scalar through tanh [6][17][21].")
+    p.figure(assets/"architecture.png",748/1440)
+    p.p("Figure 1. Pure training loop and separate frozen-player assessment. Updates use only the completed "
+        "games from the current block. The evaluation runner has no path into the optimizer [18][22].",8.7,color=MUTED)
+    p.head("3.1   Targets and updates",12)
+    p.p(f"Let L be the legal moves, p the masked softmax, N(a) the visit count for root edge a, v the "
+        f"predicted result and z the final outcome for the side to play. Each standard search visits "
+        f"{trials} edges from the root, with one additional prediction to initialize it. The training policy "
+        "samples an action from the visit fractions at temperature one. Set z to +1 for a win, 0 for a draw "
+        "and -1 for a loss. Ignoring separate weight decay, the per-position objective is [1][21]")
+    p.formula("π(a) = N(a) / Σ N(b)        loss = -Σ π(a) log p(a) + (v - z)²")
+    p.p(f"Both sums range over L. Freeze the actor during collection, then uniformly shuffle complete-game "
+        f"positions without replacement. Take one AdamW step per {train['batch']} examples. Discard the pool, "
+        f"play with the updated actor and repeat for {train['blocks']} blocks. A longer game contributes more "
+        "candidate positions. There is no model selection by match score [16][17].")
+    p.p(f"Rank-{train['rank']} LoRA matrices update queries and values of full attention and fused QKV inputs "
+        f"of linear attention [7]. The backbone is stored in bfloat16. Initial learning rates are "
+        f"{train['adapter_lr']:g} for adapters, {train['heads_lr']:g} for new heads and {train['full_lr']:g} "
+        "for full text updates [17]. Pilot checks determine feasibility.")
+
+    p.page("Experimental design")
+    p.head("3.2   Search, game rules and matching",13)
+    p.p("We enforce positional superko on placements, clear captured enemy groups before self-capture and "
+        "end on two consecutive passes. Area scoring counts stones and surrounded empty points, with komi "
+        "added to White. A second implementation replays the stones and checks area. The text alone cannot "
+        "always resolve a history-dependent legality constraint [8][21][22].")
+    p.p("Each traversal follows edges maximizing the expression below. Here t includes the initial prediction, "
+        "P is the prior and Q* scales action returns to the range spanned by the parent and its visited "
+        "children, assigning zero to unseen actions. Returns reverse sign on every backup [9][21].")
+    p.formula(f"Q*(a) + ({s['pb_init']} + log(1 + (t + 1)/{s['pb_base']})) P(a) √t / (1 + N(a))")
+    p.p(f"During self-play mix {100*s['noise_fraction']:.0f}% symmetric Dirichlet noise into the root prior, "
+        f"with total concentration {s['concentration']:g}. The Gumbel comparison samples up to "
+        f"{s['gumbel_candidates']} candidates and uses sequential halving with completed values. Its policy "
+        "target excludes exploratory Gumbel noise. For searched evaluation every model uses standard PUCT, "
+        "without exploration noise, and takes a most-visited move. Direct play takes a maximum legal logit [5][9][18].")
+    p.head("4   Controlled comparisons")
+    p.table(["Arm","Move output and update","Experience at block one"],[
+        ("A","Go heads and LoRA","Own search and reward"),
+        ("B","Tied move tokens and LoRA","Own search and reward"),
+        ("H","Go heads only","Frozen Qwen backbone"),
+        ("G","As A, Gumbel search","Own search and reward"),
+        ("X","Full text model and heads","Own search and reward"),
+        ("C, D","As A, B respectively","Teacher labels, original outcomes"),
+        ("E, F","As A, B respectively","Teacher actions and outcomes")],[.13,.43,.44],20)
+    p.p("Table 1. Both releases use all seven rows. Shared random A and X isolate the contribution of released "
+        "weights at the same tuning mode. The frozen control changes the trainable set [16][17].",8.8,color=MUTED)
+    p.p(f"We begin with post-trained A on 9×9. A timing-only pilot switches to 7×7 if the slowest of three "
+        f"groups of 16 complete games projects beyond eight hours for 16 groups. Komi is 7 or 9 respectively. "
+        "The slowest examples-per-second rate times half an hour, rounded down to whole batches with a "
+        "one-batch minimum, fixes the common volume. Pilot weights are discarded [16][18].")
+    p.p(f"Relabeling uses the paired pure arm's initial weights, states and selected order. A "
+        f"{s['teacher_visits']}-visit teacher supplies legal normalized root edge counts. Imitation instead "
+        "learns actual teacher moves and outcomes. Only the first block differs. The change in state "
+        "distribution prevents interpreting imitation versus relabeling as a label-only effect [11][16].")
+
+    p.page("Analysis and evidence")
+    p.head("4.1   Endpoint and uncertainty",13)
+    p.p(f"We test {games//4} legal held-out opening histories as both colors against a capture-first tactical bot "
+        f"and UCT using {ev['uct_simulations']} traversals with uniform legal rollouts [12][16]. A win scores one, "
+        "a draw half. Additional panels add uniform and eye-avoiding random play and then KataGo. Average "
+        "its two budgets before averaging over the five opponents. The evaluation network is distinct from the "
+        "teacher. Use the same opening, color and opponent streams before and after training [16].")
+    p.formula(f"Δ = 100 (final match points - initial match points) / {games}")
+    p.p(f"The sole primary claim is that more than half of new Base A seeds gain at least "
+        f"{data['threshold']} percentage points in direct play. A one-sided exact binomial test at "
+        f"{ev['alpha']} needs at least 13 of {n} successes, with a separate two-sided 95% exact interval "
+        "[14][16][21]. Fewer leave the prediction unconfirmed. Games within a seed are dependent. Report "
+        "positive and ten-point thresholds descriptively. A missing primary seed withholds the verdict.")
+    p.p(f"Across starts and interventions, resample complete pairs {ev['bootstrap']:,} times for percentile "
+        "intervals on mean differences. Post-minus-Base comparisons separate initial strength, final strength "
+        "and gains. Intervals with few seeds can be unstable [13][21]. No development run counts toward inference.")
+    p.head("5   Results and current evidence")
+    p.p(findings(data)+" [19][20]")
+    rows = []
+    for arm in data["arms"]:
+        rows.append((arm["id"],arm["label"],f"{arm['evaluated']}/{arm['jobs']}",
+                     fmt(arm["puct"]),fmt(arm["direct"])))
+    p.table(["Start and arm","Method","Seeds","Search Δ","Direct Δ"],rows,[.22,.31,.13,.17,.17],13.7,8)
+    p.p("Table 2. Completed study seeds and mean changes on the primary opponent pair in percentage points. "
+        "Pending cells have no eligible result. Controls appear separately from each released initialization. "
+        "Full per-opponent, paired and threshold records accompany the study [20][24].",8.6,color=MUTED)
+
+    p.page("Interpretation and diagnostics")
+    p.head("5.1   One complete-game example",13)
+    example = data["example"]
+    frame = example["states"][max(0,len(example["states"])//2-1)]
+    p.p(f"The illustration uses {example['label']} [19][20]. The marked point is the next recorded action. "
+        "The displayed root belongs to the first game of a fixed block, independent of its winner.")
+    p.figure(assets/"share.png",810/1440)
+    moves = [coordinate(example["size"],x) for x in example["moves"]]
+    p.p(f"Figure 2. {example['label']}. The recorded move is {frame['action']}. The completed trajectory has "
+        f"{len(moves)} moves. The signed final margin for Black is {example['margin']:+d} after komi. "
+        "Replay all moves in the explorer [25]. A single move has no assigned optimality label.",8.7,color=MUTED)
+    p.head("6   Limitations, interpretation and conclusion",13)
+    p.p("An improvement with search alone would be consistent with better values guiding lookahead but would "
+        "leave direct policy improvement unestablished. A gain under random initialization would weaken a "
+        "claim that pretraining is necessary. A change after expert imitation can reflect the different states "
+        "visited. These are discriminating predictions, not mechanistic identifications [16].")
+    p.p("Prior Go exposure is unknown. Short searches may amplify a miscalibrated value. Playing to two passes "
+        "may reward exploiting a weak opponent's endgame errors. The analysis retains losses, draws and early "
+        "passes, audits symmetry-related overlaps, and reports a sensitivity analysis without affected openings "
+        "[15][16]. Neither human rank nor independent rule understanding follows from a panel score.")
+    p.p(forecast(data)+" [17][20]",9.2)
+    if data["runs"]:
+        for index in range(0,len(data["runs"]),15):
+            p.page("Appendix   /   Measured runs")
+            p.head("Run-level observations and coverage")
+            batch = data["runs"][index:index+15]
+            for row in batch:
+                p.p(f"{row['id']}  /  {row['kind']}  /  {row['size']}×{row['size']}  /  {row['games']} games  /  "
+                    f"{row['updates']} updates in {row['t']/60:.2f} min. Search {scores(row,'puct')}. "
+                    f"Direct {scores(row,'direct')}.",8.6,gap=7)
+            p.p("Development and timing records remain separate from Table 2. Minutes include measured block "
+                "time only. Changes are in percentage points. Resources and raw records [20][24].",9,color=MUTED)
+    p.page("Appendix   /   Sources")
+    p.head("Reproducibility and references")
+    p.p("Click the citations or entries to open each source. Exact checkpoint IDs, source code, licenses and "
+        "data paths are in the linked protocol, review and release records. All tables and figures are built "
+        "from the same checked-in evidence [19][20][22].",9)
+    for i,(label,url) in enumerate(REFS,1):
+        p.y += 12.5
+        text = f"[{i}]  {label}"
+        size = min(8.7,8.7*p.w/stringWidth(text,"Body",8.7))
+        p.text(p.left,p.y,text,size,"Body",GREEN)
+        p.c.linkURL(url,(p.left,p.height-p.y-3,p.left+p.w,p.height-p.y+9),relative=0,thickness=0)
+        p.y += 6.6
+    p.y += 15
+    p.head("Research transparency",11)
+    p.p("The preregistration predates model inference. The execution-order amendment preserves the direct "
+        "endpoint. The public review and dated artifacts distinguish scripted tests, development observations "
+        "and the registered study [16][18][19][20].",9.1)
+    p.head("AI disclosure",11)
+    p.p("Codex wrote this codebase and paper. A human provided the exact specification that Codex executed. "
+        "Human cleanup and rewriting are in progress.",9.1)
+    p.finish()

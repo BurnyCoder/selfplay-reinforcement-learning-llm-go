@@ -86,8 +86,8 @@ def board(s,x,y,side,frame):
         pos = step*(i+1)
         s.line(x+pos,y+first,x+pos,y+end,"#805528",1.3)
         s.line(x+first,y+pos,x+end,y+pos,"#805528",1.3)
-        s.label(x+pos,y+side-step*.3,COLS[i],step*.32,"#63401b",True,center=True)
-        s.label(x+step*.45,y+pos+step*.11,str(n-i),step*.32,"#63401b",True,center=True)
+        s.label(x+pos,y+side-step*.18,COLS[i],step*.32,"#63401b",True,center=True)
+        s.label(x+step*.28,y+pos+step*.11,str(n-i),step*.32,"#63401b",True,center=True)
     for j,row in enumerate(rows):
         for i,point in enumerate(row):
             a = (n-1-j)*n+i
@@ -146,7 +146,7 @@ def flow():
     """Show the training feedback path separately from matched assessment."""
     s = Sheet(1440,748)
     s.label(52,69,"How the next player learns",43,INK,True)
-    s.label(54,111,"Every arrow in the upper loop uses the current player or its own complete games.",23,MUTED)
+    s.label(54,111,"In pure self-play, Qwen supplies both players. The referee supplies legal moves and the result.",23,MUTED)
     nodes = [(52,162,"01","Go referee",["Board, turn, komi","Full legal mask"]),
              (398,162,"02","Qwen text model",["LoRA + Go heads","Policy and value"]),
              (744,162,"03","Tree search",[f"{DESIGN['search']['simulations']} simulations",
@@ -190,7 +190,6 @@ def brief(data,poster):
     h = 2050 if poster else 810
     s = Sheet(1440,h,INK)
     game = data["example"]
-    n = game["size"]
     example = game["states"][max(0,len(game["states"])//2-1)]
     s.label(61,62,"HYPERCURIOUS LAB     /     REINFORCEMENT LEARNING                                  GO   ×   QWEN",21,MINT,True,1300)
     s.line(60,92,1380,92,"#61837c")
@@ -198,7 +197,7 @@ def brief(data,poster):
     s.label(60,273,"by playing itself?",74,CREAM,True,753)
     s.label(64,348,"Post-trained Qwen starts with search.",31,MINT,True,730)
     s.label(64,399,f"Both colors search {data['simulations']} continuations per move.",26,CREAM)
-    s.label(64,438,"The player learns from visits and the final score.",26,CREAM,width=730)
+    s.label(64,438,"The player learns from visits and the outcome.",26,CREAM,width=730)
     s.label(64,477,"Then it plays again with the updated weights.",26,CREAM)
     board(s,876,133,487,example)
     s.label(1120,666,game["label"]+"   /   next move "+example["action"],19,OCHRE,True,520,True)
