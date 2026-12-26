@@ -26,6 +26,12 @@ The first model-free test suite passed 63 checks. The example game uses a script
 
 The ring marks the move that was played. A capture removes stones from the next board. The label distinguishes the [scripted example](results/rehearsal.json) from Qwen runs. Explore every position in the [interactive replay](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/). [Full-size conference poster](docs/assets/poster.png).
 
+### Inspect the board and training run
+
+[![Dashboard screenshot showing the scripted Go replay and root visits](docs/assets/dashboard.png)](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/)
+
+[Phone layout](docs/assets/mobile.png) · [Local live monitor](docs/reproduce.md#local-dashboard) · [Sources](reports/literature-review.md). The screenshot shows the scripted preflight. Run `uv run --no-sync go-study serve` to follow training on [this machine](http://127.0.0.1:8875/). The public viewer reads released data. The local view adds the current board, full prediction and update samples, loss, reward, hardware usage and loading events.
+
 ## What changes during learning?
 
 ![Qwen, the Go referee, tree search, game outcomes, parameter updates and frozen-player matches](docs/assets/architecture.png)
@@ -107,6 +113,8 @@ uv run --no-sync go-study check --folder .runtime/check
 uv run --no-sync go-study replay .runtime/check/results/blocks/01.jsonl.zst
 ```
 
+Regenerate tables, evidence-based diagrams, animation and manuscript from the checked-in records with `uv run --no-sync go-study report`. [Reproduction and publication guide](docs/reproduce.md).
+
 The rehearsal uses scripted moves and mock updates. Real runs use the [Qwen text decoder](src/go_study/model.py), [two search algorithms](src/go_study/search.py), [self-play updates](src/go_study/training.py), [separate expert interventions](src/go_study/expert.py) and [paired evaluations](src/go_study/evaluation.py). Detailed logs stay local. Public game records and model exports follow verification.
 
 - [Literature review](reports/literature-review.md) checks studies that train language models to play Go, including a reproducible check of two LoGos releases.
@@ -116,7 +124,7 @@ The rehearsal uses scripted moves and mock updates. Real runs use the [Qwen text
 ## Next milestones
 
 - [x] Review literature and release the study design.
-- [ ] Audit the design and publish the implementation, tests, live monitor, site and manuscript before inference.
+- [x] Audit the design and publish the implementation, tests, live monitor, site and manuscript before inference.
 - [ ] Measure post-trained Qwen first, then check Base and freeze the common budget.
 - [ ] Evaluate and publish all first-band runs before deferred replications.
 - [ ] Rebuild the final analysis from game histories and audit the public models.
