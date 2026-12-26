@@ -10,7 +10,7 @@ import subprocess
 import time
 import urllib.request
 from itertools import batched
-from pathlib import Path, PurePosixPath
+from pathlib import PurePosixPath
 
 from huggingface_hub import CommitOperationAdd, HfApi
 
@@ -122,6 +122,11 @@ def check_web(revision):
     return build["commit"]
 
 
+def sensitive(text):
+    """Match complete key headers, including common prefixes, without flagging the checker source."""
+    return bool(re.search(r"(?:hf_|ghp_|github_pat_)[a-zA-Z0-9_]{28,}|-{5}BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-{5}",text))
+
+
 def project_files():
     """Mirror an explicit set of tracked source paths. Recheck even the public text for accidental secrets."""
     result = {}
@@ -133,7 +138,7 @@ def project_files():
             raise ValueError("Linked publication input")
         if file.suffix not in {".pdf",".png",".gif"}:
             text = file.read_text(encoding="utf-8")
-            if re.search(r"(?:hf_|ghp_|github_pat_)[a-zA-Z0-9_]{28,}|PRIVATE KEY-----",text):
+            if sensitive(text):
                 raise ValueError(f"Possible credential in {name}")
         result["project/"+name] = file
     for name in ("README.md","reports/paper.pdf","results/study.json","docs/index.html"):
