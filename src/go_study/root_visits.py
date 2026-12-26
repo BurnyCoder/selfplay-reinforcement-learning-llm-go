@@ -116,7 +116,8 @@ def run(run_id,folder=None):
     target = RESULTS/"search"/f"{run_id}.json"
     if result["run_id"]!=run_id:
         raise ValueError("Different run ID")
-    if record["config"]["job"]["band"]==0 and record["config"]["job"]["start"]=="post" and record["config"]["job"]["arm"]=="A":
+    job = Job(**record["config"]["job"])
+    if job.band==0 and job.start=="post" and job.arm=="A":
         from .opening_search import replay
 
         result["early"] = replay(folder or LOCAL/run_id,record,result,extract=folder is None)

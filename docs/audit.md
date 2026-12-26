@@ -33,6 +33,18 @@ $$
 
 The sum is the logged data loss. Weight decay is applied separately by [AdamW](https://docs.pytorch.org/docs/stable/generated/torch.optim.AdamW.html). The audit uses [SciPy log-softmax](https://docs.scipy.org/doc/scipy/reference/generated/scipy.special.log_softmax.html) in float64 and [math.isclose](https://docs.python.org/3/library/math.html#math.isclose) for all three quantities. The absolute tolerance of $3\times10^{-5}$ and relative tolerance of $2\times10^{-6}$ allow for rounding in float32 reductions and gradient accumulation. These are engineering tolerances. The per-step outputs make tighter rechecks possible.
 
+## Replay a search without loading Qwen
+
+After downloading the run as above, verify its [search record](../results/search) with the same CPU environment.
+
+```powershell
+uv run --no-sync go-study root-visits $run --folder ".runtime/public/runs/$run"
+```
+
+This is a read-only comparison. For standard PUCT self-play, [the first traversal check](../src/go_study/root_visits.py) reconstructs the legal moves, the seeded Dirichlet draw, the initial edge and the resulting one-visit training target. It checks which played moves had alternatives, how often the full search produced exactly the same policy target and which training examples were actually selected. It excludes expert blocks. Gumbel AlphaZero has a different target and is outside this calculation.
+
+For post-trained A development runs with an [opening replay](../src/go_study/opening_search.py), each line of `opening-search.jsonl.zst` identifies one block, parallel group and zero-based ply. Each frame in that line contains the ordered prompts, unmasked logits and scalar values for a batched actor call. The replay compares each input prompt, verifies the full-budget decision and checks the first two root selections with shorter searches. Finally it removes only the value contribution to selection at the second traversal. The alternative action requires no new child prediction because the intervention ends before following that edge. The [dated exploratory analysis](../reports/reviews/05-search-diagnostics.md) describes the exact question, formula, control and limitations.
+
 ## Verify match summaries separately
 
 The [match auditor](../src/go_study/evaluation.py) replays each saved history and checks the reported margin and points. It checks every decision's role and seed, the legal root mask, the selected move and the simulation budget. It recomputes the moves of the deterministic and seeded heuristic opponents. For classical search it checks the saved root visit counts and legality without rerunning all rollouts. For KataGo it compares the stored query with the full history and decodes the final answer again. This verifies consistency with the recorded engine output. It does not make the external engine deterministic.
