@@ -4,7 +4,7 @@ The player generates its own games, uses search to improve the move distribution
 
 ## Verify the losses on a CPU
 
-Use the [local setup](reproduce.md#local-setup). Pick a released ID from the [experiment index](../reports/experiments/experiments.md). The following example becomes available with the first timing release. The command retrieves public data only. It never loads an optimizer or a language model.
+Use the [local setup](reproduce.md#local-setup). Pick a released ID from the [experiment index](../reports/experiments/experiments.md). This [verified example](../results/checks/public-timing.json) uses the first timing release. The command retrieves public data only. It never loads an optimizer or a language model.
 
 ```powershell
 $run = 'dev-timing9-post-A-01'
