@@ -103,6 +103,12 @@ tbody tr:hover{background:#e2eee7}
 .resources a:hover{background:#ddefdf}
 footer{padding:36px 0 48px;color:var(--copy);font-size:14px}
 #error{background:#fff0cd;padding:16px;color:#6d351b}
+.searchRow{display:grid;grid-template-columns:220px 1fr 170px;gap:14px;align-items:center;margin:15px 0}
+.searchRow progress{height:20px;min-width:0}
+.searchRow.neutral progress{accent-color:#a14124}
+.searchRow.whole progress{accent-color:var(--ink)}
+.searchRow strong{text-align:right;font-size:15px;font-variant-numeric:tabular-nums}
+#searchDetails{text-decoration:underline;text-underline-offset:3px}
 @media(max-width:950px){
   .analysis{padding:24px}.game{padding:24px}
   .trio small{font-size:12px}.trio strong{font-size:18px}
@@ -111,6 +117,9 @@ footer{padding:36px 0 48px;color:var(--copy);font-size:14px}
   #detail{height:135px}.row{min-height:33px}nav{gap:18px}
 }
 @media(max-width:760px){
+  .searchRow{grid-template-columns:1fr auto;gap:4px 12px;font-size:14px}
+  .searchRow progress{grid-column:1/-1;grid-row:2}
+  .searchRow strong{font-size:13px}
   .lead,.replay{display:block}.lead{padding:32px 0 23px}
   .scorecard{display:flex;align-items:baseline;gap:12px;padding:0;border:0;flex-wrap:wrap}
   .scorecard progress{display:none}.scorecard .small{margin:0}.count b{font-size:28px}.count{font-size:16px}

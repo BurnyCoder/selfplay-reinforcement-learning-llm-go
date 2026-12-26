@@ -84,6 +84,25 @@
       <div id="plot"></div><p id="readout" class="small"></p>
     </div>
     <p id="audit" class="small" hidden></p>
+    <div id="searchReplay" class="chart" hidden>
+      <div class="kicker">Exploratory analysis · Saved opening searches</div>
+      <h3>Why try the same move again?</h3>
+      <p>Search picks a first move, looks ahead and brings an outcome estimate back to the board.
+        Would it try the same move again if we removed that value from the second choice?</p>
+      <div class="bar">
+        <label>Run <select id="searchRun"></select></label>
+        <label>Block <select id="searchBlock"></select></label>
+      </div>
+      <div aria-live="polite">
+        <p id="searchSample" class="small"></p>
+        <div id="searchBars"></div>
+        <p id="searchEffect"></p>
+      </div>
+      <p class="small">Only the second bar changes the search, for one choice. The last bar counts what happened
+        across the whole recorded search. A single move at the root can lead to many different continuations.
+        These counts tell us about exploration. Strength requires matches.
+        <a id="searchDetails">All positions and paired counts ↗</a></p>
+    </div>
     <details><summary>How the reinforcement learning loop works</summary>
       <img class="diagram" src="assets/architecture.png" alt="The self-play, reward, optimizer and paired evaluation loop">
       <p>The main player adjusts LoRA adapters inside the language model and two Go output layers. A different arm uses existing token scores. Expert labels enter only separate later experiments. The <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/runs.md#board-and-training-volume">timing rule</a> retained 9×9 before match testing.</p>

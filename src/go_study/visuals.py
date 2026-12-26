@@ -255,7 +255,6 @@ def figures(data,folder):
     replay_figure(data,folder)
     if data["runs"]:
         from .diagnostics import chart
-
         from .search_report import chart as search_chart
 
         chart(data["runs"][-1]).save(folder/"training.png")

@@ -196,6 +196,42 @@ function plot(){
       k==="mean_reward"?" · Signed outcomes across selected positions, which include both sides.":" · Training diagnostics alone cannot establish stronger play."));
 }
 
+/* This uses frozen development predictions only. Selecting a block never touches the live trainer. */
+function searchReplay(){
+  const runs=data.runs.filter(r=>r.search_diagnostics?.early).reverse();
+  if(!runs.length)return;
+  const selector=el("searchRun"),block=el("searchBlock"),bars=el("searchBars");
+  for(const r of runs)selector.add(new Option(r.id,r.id));
+  const current=()=>runs.find(r=>r.id===selector.value).search_diagnostics;
+  block.onchange=()=>{
+    const d=current(),i=block.selectedIndex,e=d.early.blocks[i],n=e.decisions;
+    put("searchSample",n+" decisions with alternatives in the first "+d.opening_plies+
+        " moves per game. Minimum legal choices across openings · "+e.minimum_legal+".");
+    bars.replaceChildren();
+    for(const [label,k,tone] of [["Second visit repeats",e.repeat,"observed"],
+      ["Repeats without value",e.neutral,"neutral"],
+      ["All "+d.trials+" visits on one move",d.blocks[i].opening.same_target,"whole"]]){
+      const row=make("div","","searchRow "+tone),meter=make("progress");
+      meter.setAttribute("aria-label",label);
+      meter.max=n;meter.value=k;
+      row.append(make("span",label),meter,make("strong",k+" / "+n+" · "+num(100*k/n,1)+"%"));
+      bars.append(row);
+    }
+    put("searchEffect","Removing the value term prevented "+e.changed+" repeats and introduced "+
+        e.reverse+". The positions, initial move probabilities and random draws stayed the same.");
+    el("searchDetails").href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/"+
+        encodeURIComponent(d.run_id)+"/search.md";
+  };
+  selector.onchange=()=>{
+    block.replaceChildren();
+    for(const r of current().blocks)block.add(new Option(String(r.block),String(r.block)));
+    block.selectedIndex=block.options.length-1;
+    block.onchange();
+  };
+  selector.onchange();
+  el("searchReplay").hidden=false;
+}
+
 function populate(){
   const c=data.counts,d=data.assessment.decisions["base-A"];
   put("completed",c.evaluated);put("denominator","/ "+c.jobs);
@@ -221,7 +257,7 @@ function populate(){
   }
   if(!data.runs.length) el("run").add(new Option("Awaiting Qwen",""));
   index=Math.max(0,Math.floor(data.example.states.length/2)-1);
-  controls();render();plot();table();
+  controls();render();plot();table();searchReplay();
 }
 
 /* Display stop and freshness separately from the last recorded move. A timestamp can
