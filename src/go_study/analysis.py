@@ -4,6 +4,7 @@ The preregistration specifies the estimand, sample size and distinction between
 repeatable improvement, average gain and absolute strength. All scores are percentages.
 """
 from collections import defaultdict
+from math import isclose
 from statistics import mean
 
 import numpy as np
@@ -67,6 +68,57 @@ def gains(start, final):
                      "positive": difference > 0, "ge5": difference >= EV["threshold_pp"],
                      "ge10": difference >= 10}
     return result
+
+
+def checked_panels(score,settings,openings):
+    """Rebuild published percentages from wins and draws even without the full match archive."""
+    expected = 2*openings
+    if score["n"]!=expected*len(settings) or set(score["opponents"])!=(set(settings) if expected else set()):
+        raise ValueError("Wrong number of opponent games")
+    values = {}
+    for bot,row in score["opponents"].items():
+        counts = [row[k] for k in ("wins","draws","losses")]
+        if (any(type(x) is not int or x<0 for x in counts) or sum(counts)!=expected
+                or row["n"]!=expected or row["points"]!=row["wins"]+0.5*row["draws"]):
+            raise ValueError("Inconsistent match counts")
+        values[bot] = 100*row["points"]/expected
+        if (row["score"]!=values[bot] or not all(0<=row[k]<=100 for k in ("black","white"))
+                or not isclose((row["black"]+row["white"])/2,values[bot],rel_tol=0,abs_tol=1e-12)):
+            raise ValueError("Score disagrees with colors or points")
+    actual = panels(values) if values else {}
+    if actual!=score["panels"]:
+        raise ValueError("Mismatched opponent averages")
+    return actual
+
+
+def check_panel_summary(job,ev):
+    """Check both the original and restricted results before rendering public tables.
+
+    The full release check in evidence.audit_evaluation also replays the games and
+    tests membership of each pair. A consistent aggregate alone cannot show that.
+    """
+    openings = len(EV["lengths"])*(1 if job.pilot else EV["per_length"])
+    excluded = ev["overlap"]["families"]
+    if (excluded!=sorted(set(excluded)) or not set(excluded)<=set(range(openings))
+            or ev["overlap"]["remaining"]!=openings-len(excluded)):
+        raise ValueError("Incorrect opening denominator")
+    scheduled = openings*2*(4*len(SETTINGS)+(2 if job.interim_games else 0))
+    if ev["run_id"]!=job.run_id or ev["executed"]!=scheduled or ev["scheduled"]!=scheduled:
+        raise ValueError("Incorrect run identity or game count")
+    for section,key,n in (("scores","gains",openings),("sensitivity","sensitivity_gains",openings-len(excluded))):
+        modes = ev[section]
+        if set(modes)!={"puct","direct"} or set(ev[key])!=set(modes):
+            raise ValueError("Missing or unexpected play mode")
+        for mode,checkpoints in modes.items():
+            stages = {"start","final"}
+            if mode=="direct" and job.interim_games:
+                stages.add("first")
+            if set(checkpoints)!=stages:
+                raise ValueError("Missing or unexpected checkpoint")
+            scores = {k:checked_panels(v,SETTINGS[:2] if k=="first" else SETTINGS,n)
+                      for k,v in checkpoints.items()}
+            if ev[key][mode]!=gains(scores["start"],scores["final"]):
+                raise ValueError("Incorrect gain or threshold decision")
 
 
 def decision(successes, confirm=True):

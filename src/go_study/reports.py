@@ -2,13 +2,13 @@
 from dataclasses import asdict
 from statistics import mean
 
-from .analysis import study
+from .analysis import check_panel_summary, study
 from .contrasts import report as paired_report
 from .evidence import frames
 from .ledger import block_table, match_table, runtime_table, timing_table
 from .progress import HISTORY, history_text, scenarios, status_text
 from .records import read_json, write_json
-from .registry import DESIGN, RESULTS, ROOT, jobs, overview
+from .registry import DESIGN, RESULTS, ROOT, Job, jobs, overview
 
 REPORTS = ROOT/"reports"
 DOCS = ROOT/"docs"
@@ -57,6 +57,10 @@ def collect(records):
                 or (dev and (job["seed"] not in DESIGN["development"] or not run.startswith("dev-")))
                 or (not dev and (run not in expected or asdict(expected[run])!=job))):
             raise ValueError("Unexpected or duplicate training evidence")
+        if ev is not None:
+            if not cfg["volume"]:
+                raise ValueError("Timing runs cannot have match results")
+            check_panel_summary(Job(**job),ev)
         seen.add(run)
         if not dev:
             observed[run] = train
