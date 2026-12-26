@@ -17,8 +17,8 @@ from .rollout import samples, select_games
 def validation(path):
     """Extract portable node IDs, elapsed seconds and counts. Keep machine paths out of publications."""
     text = path.read_text(encoding="utf-8")
-    tests = re.findall(r"^(tests/[^\n]+?) PASSED",text,re.M)
-    final = re.search(r"^=+ (\d+) passed in ([0-9.]+)s =+$",text,re.M)
+    tests = re.findall(r"^(tests/[^\n]+?) PASSED",text,re.MULTILINE)
+    final = re.search(r"^=+ (\d+) passed in ([0-9.]+)s =+$",text,re.MULTILINE)
     if final is None or int(final[1]) != len(tests) or len(tests)!=len(set(tests)):
         raise ValueError("Expected a complete pytest -v transcript")
     return {"passed":len(tests),"seconds":float(final[2]),"tests":tests}
