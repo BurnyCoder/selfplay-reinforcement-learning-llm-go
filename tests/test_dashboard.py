@@ -43,8 +43,9 @@ def observation(age=0):
     """A model decision before a training update. The timestamp controls the stale indicator."""
     stamp = (datetime.now(UTC)-timedelta(seconds=age)).isoformat()
     job = {"run_id":"dev-fixture","search":"puct","start":"post","arm":"A","band":0}
-    spec = {"blocks":16,"volume":3072,"trials":16,"parallel":16,"job":job}
+    spec = {"size":9,"blocks":16,"volume":3072,"trials":16,"parallel":16,"job":job}
     return {"at":stamp,"run_id":job["run_id"],"starting":{"settings":spec,"phase":"training"},
+            "blocks":[{"block":1,"seconds":1800.,"source":"pure","at":stamp}],
             "resources":{"elapsed_s":40,"gpu_percent":60},"checkpoint":{"at":stamp,"block":2,"updates":48},
             "collected":{"block":1,"positions":3700},"update":{"step":48,"top1":0.125},
             "move":{"at":stamp,"ply":5,"board":["........."]*9,"turn":1,"last":0,"action":"A1",
@@ -60,6 +61,8 @@ def test_late_pause_and_finished_labels(tmp_path):
         expect(page.locator("#move")).to_have_text("Black plays A1")
         expect(page.locator("#label")).to_have_text(re.compile("Live"))
         expect(page.locator("#operation")).to_contain_text("48 / 768")
+        expect(page.locator("#phaseDetail")).to_contain_text("7.50 h")
+        expect(page.locator("#phaseDetail")).to_contain_text("3,072 / 49,152")
         expect(page.locator("#operation")).not_to_contain_text("3,700")
         expect(page.locator("#machine")).to_contain_text("12.5%")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -70,6 +73,7 @@ def test_late_pause_and_finished_labels(tmp_path):
             write_json(file,record)
             expect(page.locator("#label")).to_contain_text(label,timeout=6000)
             expect(page.locator("#number")).not_to_have_text("Live")
+            expect(page.locator("#phaseDetail")).not_to_contain_text("7.50 h")
         page.locator("#follow").click()
         expect(page.locator("#turn")).to_be_enabled()
         page.locator("#turn").press("End")
