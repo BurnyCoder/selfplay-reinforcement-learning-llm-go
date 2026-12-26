@@ -39,7 +39,15 @@ def main(argv=None):
     freeze.add_argument("run",type=run_id)
     sub.add_parser("report",help="Rebuild the public manuscript, site evidence, figures and tables")
     sub.add_parser("serve",help="Serve the live dashboard on the local loopback port")
+    release = sub.add_parser("publish",help="Upload and verify public records from the merged commit")
+    release.add_argument("stage",choices=("preflight","trained","evaluated"))
+    release.add_argument("run",type=run_id,nargs="?")
     args = parser.parse_args(argv)
+    if args.command=="publish":
+        from .publication import publish
+
+        publish(args.stage,args.run)
+        return
     if args.command=="serve":
         from .monitor import serve
 

@@ -21,7 +21,7 @@ def server(port,live):
     allowed["/"] = allowed["/index.html"]
 
     class View(BaseHTTPRequestHandler):
-        def do_GET(self):  # noqa: N802
+        def do_GET(self):
             host = self.headers.get("Host","").split(":")[0]
             key = urlsplit(self.path).path
             if host not in ("127.0.0.1","localhost"):
@@ -47,7 +47,11 @@ def server(port,live):
         def log_message(self,*args):
             """Avoid printing the same path for each dashboard poll."""
 
-    return ThreadingHTTPServer(("127.0.0.1",port),View)
+    class LocalServer(ThreadingHTTPServer):
+        # Allow several browsers to fetch simultaneous CSS, JSON and SVG assets on Windows.
+        request_queue_size = 32
+
+    return LocalServer(("127.0.0.1",port),View)
 
 
 def serve():
