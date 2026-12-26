@@ -132,7 +132,7 @@ The first design follows [AlphaZero’s policy and value outputs](https://arxiv.
 
 ### Self-play search
 
-**Standard AlphaZero is primary.** Use its policy-guided tree search for A through F, with the Go referee applying every simulated move. Use Gumbel AlphaZero for a matched repeat of A only. During primary evaluation, both models choose legal moves directly, without search. Evaluate the contribution of search separately on the same checkpoints.
+**Start with post-trained Qwen and standard AlphaZero search.** Use self-play reinforcement learning. Search supplies the move targets and completed games supply rewards. Use the updated model for each new block. Train A through F with this search during self-play and use Gumbel AlphaZero for a matched repeat of A. Evaluate with search first, then test direct play on the same checkpoints for the primary learning assessment.
 
 | Training method | How it explores moves | What Qwen learns to predict |
 | --- | --- | --- |
@@ -369,7 +369,7 @@ Run 180 training jobs across 20 configurations. Use the same design for Qwen3.5-
 
 ## 8. Publish, audit and reproduce every milestone
 
-**Release twice per trained model.** After training, publish the model and mark its evaluation pending. In a single evaluation stage, score the starting and final checkpoints plus the saved first block for A–F. Publish the match records, scores and updated analysis. Record 120 release milestones for the first 60 runs and 240 for the final 120. Keep preflight and pilot releases separate. Check that the required release is current before starting each new run.
+**Release twice per trained model.** After training, publish the model and mark its evaluation pending. Evaluate the starting and final checkpoints with search first. Then run the direct-play panel on the same checkpoints, plus the saved first block for A–F. Publish the match records, scores and updated analysis. Record 120 release milestones for the first 60 runs and 240 for the final 120. Keep preflight and pilot releases separate. Check that the required release is current before starting each new run.
 
 **Track remote evidence.** Record the run ID, source commit, configuration hash, data and model checksums, merged pull request, [Hub revisions](https://huggingface.co/docs/huggingface_hub/en/guides/upload) and deployed Pages revision. Verify each remote file and retry interrupted transfers from the last confirmed step. Never retrain to recover an upload.
 

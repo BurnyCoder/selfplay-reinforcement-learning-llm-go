@@ -1,10 +1,12 @@
 # Can Qwen learn Go by playing itself?
 
-A language model can try several moves before choosing one. Does it learn enough from those trials to play better **when we turn search off**? This study teaches two small Qwen models by letting them play both sides of a Go board. A rules engine supplies legal moves. No expert provides a move or a score during the pure self-play runs.
+**First we train [post-trained Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) with search.** The model plays both Black and White on a 9×9 Go board. Before every self-play move, [AlphaZero-style Monte Carlo tree search](https://arxiv.org/pdf/1712.01815#page=3) tries 16 continuations, using Qwen’s move probabilities and estimated game outcome to guide the search.
 
-We will try **self-play reinforcement learning with search enabled** on [post-trained Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) first and [Qwen3.5-0.8B-Base](https://huggingface.co/Qwen/Qwen3.5-0.8B-Base) second. The preregistered primary test concerns Base. We will also measure the benefit of search, compare with the same network starting from random weights and test two ways of learning from an expert.
+**The training is reinforcement learning.** The referee scores the finished game. A win earns +1, a draw 0 and a loss −1 from each player’s perspective. Search visits teach the policy head which moves to favor. The final reward teaches the value head to predict the result. We update both heads and small [LoRA adapters](https://arxiv.org/pdf/2106.09685v2#page=4) inside Qwen, then the updated player generates the next block of games. The first experiment uses no expert moves, labels or demonstrations.
 
-We will evaluate the starting and trained players with search first, then repeat with search off on identical openings. [Execution order and rationale](reports/amendments.md).
+**Next we repeat the experiment separately with [Qwen3.5-0.8B-Base](https://huggingface.co/Qwen/Qwen3.5-0.8B-Base).** Each model starts from its own released weights. We begin with one development seed, use three study seeds per configuration before any further replications and leave the other 120 runs for the end. A [timing rule](reports/preregistration.md#pilot-and-final-lock) allows a common 7×7 fallback.
+
+**Evaluation also starts with search enabled.** We compare the starting and trained players, then turn search off and repeat on identical openings. Do the players retain what they learned without looking ahead? That is the [preregistered primary test for Base](reports/preregistration.md#question-and-prediction). We measure the extra strength from search separately. [Execution order and rationale](reports/amendments.md).
 
 **Implementation stage.** No project model has played a game. The two entries in the [public collection](https://huggingface.co/collections/BurnyCoder/learning-go-through-self-play-and-mcts-with-qwen-6b302d537f2cb348ec982765) are the original Qwen releases. All study scores are pending.
 
@@ -24,7 +26,8 @@ flowchart LR
   S -->|Desired moves| U[Update on complete games]
   R -->|Final outcome| U
   U --> Q
-  M -->|Best legal move| E[Direct play against fixed bots]
+  S -->|Evaluate first| F[Searched play against fixed bots]
+  M -->|Evaluate second| E[Direct play against the same bots]
 ```
 
 At a position with 81 intersections, a player can place a stone or pass. For instance, if standard search visits D5 eight times in 16 attempts, the move gets half the training probability. If Black eventually wins, each Black position gets a value target of +1 and each White position gets −1. This is an illustration of [AlphaZero's training objective](https://arxiv.org/pdf/1712.01815#page=3).
