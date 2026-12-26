@@ -4,6 +4,8 @@
 
 ## Work in order
 
+**Train with search first.** Start on 9×9 with post-trained Qwen3.5-0.8B in A. Both colors use [AlphaZero-style MCTS](standardized-methods-review.md#what-the-two-searches-teach-qwen) with 16 simulations per move. The reinforcement learning update fits the visit distribution and a win, draw or loss reward of +1, 0 or −1 for the side to play. The updated LoRA adapters and policy and value heads generate the next self-play block. Apply the 7×7 fallback only by the registered timing rule. Evaluate with search first, then without it. Repeat from the original Base checkpoint on the same board. See [the dated order](amendments.md).
+
 Every assignment has a configuration, seed, starting weights, source for its first training block, move output, trainable weights, search and matching assessment counts. The CSV is prospective. Its first row is the post-trained checkpoint. Score availability must come from verified game records, independent of the order here.
 
 | Stage | Seeds | Pure | Relabeling | Imitation | New runs | Evaluation games before reuse | Complete |
