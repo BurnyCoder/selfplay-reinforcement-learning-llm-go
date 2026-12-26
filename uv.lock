@@ -222,6 +222,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "bitsandbytes" },
+    { name = "filelock" },
     { name = "huggingface-hub" },
     { name = "numpy" },
     { name = "nvidia-ml-py" },
@@ -253,6 +254,7 @@ reference = [
 [package.metadata]
 requires-dist = [
     { name = "bitsandbytes", specifier = ">=0.49" },
+    { name = "filelock", specifier = ">=3.18" },
     { name = "huggingface-hub", specifier = ">=1.0" },
     { name = "numpy", specifier = ">=2.2" },
     { name = "nvidia-ml-py", specifier = ">=12" },
