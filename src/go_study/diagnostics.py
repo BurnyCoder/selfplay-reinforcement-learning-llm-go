@@ -22,9 +22,10 @@ def interpretation(row):
     audit = row["audit"]
     check = audit["replay"]
     final = audit["changes"]["final"]
-    words = [f"Replaying {check['examples']:,} positions reproduced the policy and value losses for "
-             f"{check['steps']:,} updates. Maximum absolute error across both terms and their sum "
-             f"was {max(check['maximum_error'].values()):.3g}."]
+    verified = (f"Replaying {check['examples']:,} positions reproduced the policy and value losses for "
+                f"{check['steps']:,} updates. Maximum absolute error across both terms and their sum "
+                f"was {max(check['maximum_error'].values()):.3g}.")
+    words = [verified]
     if "adapters" in final:
         a = final["adapters"]
         words.append(f"The effective LoRA update changed {a['changed']} of {a['modules']} adapted matrices.")
