@@ -30,6 +30,7 @@ The following commands are the study maintainer's sequence. Each new model phase
 | Command after `uv run --no-sync go-study` | Meaning |
 |---|---|
 | `pilot time` | Warm up post-trained A with MCTS. Time three groups of 16 games and their updates on 9×9. Repeat on 7×7 only when required. |
+| `throughput RUN_ID` | On the selected board's released timing player, verify exact CUDA graph predictions and search against the original execution path. Publish the decision before the main pilot. See [the prospective check](../reports/amendments.md). |
 | `pilot main` | After releasing the timing model, train a new post-trained A player on the selected board for 16 blocks. |
 | `pause RUN_ID` | Ask the named active worker to save its state and exit at a move, teacher batch or optimizer boundary. Confirm the paused state in the local monitor. |
 | `resume RUN_ID` | Continue an interrupted training run from its last verified local snapshot. |

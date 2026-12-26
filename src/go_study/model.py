@@ -89,6 +89,7 @@ class Player(nn.Module):
     def __init__(self, job, size, log, device="cuda"):
         super().__init__()
         self.job, self.size, self.log = job, size, log
+        self.graphs = None
         self.device = torch.device(device)
         if self.device.type != "cuda" or not torch.cuda.is_bf16_supported():
             raise RuntimeError("The study backend requires bfloat16 CUDA. Use the scripted check on CPU.")
@@ -120,15 +121,30 @@ class Player(nn.Module):
         ids, last = self.codec.encode(prompts)
         return torch.tensor(ids, device=self.device), torch.tensor(last, device=self.device)
 
+    def new_graphs(self,limit):
+        """Accelerate only the ordinary board width. The empty board can have a shorter header."""
+        from .actor_graphs import Graphs
+        from .go import State
+
+        width = len(self.codec.encode([State(self.size).play(0).prompt])[0][0])
+        return Graphs(width,limit)
+
     @torch.no_grad()
     def predict(self, states):
-        """One inference call per batch. Record every real prompt and output in input order."""
-        self.eval()
+        """Record every real prompt and output, including any graph warmup and reference pass."""
+        if self.training:
+            self.eval()
         prompts = [s.prompt for s in states]
-        logits, values = self(*self.inputs(prompts))
-        scores, v = logits.float().cpu().numpy(), values.float().cpu().numpy()
-        self.log.emit("prediction", prompts=prompts, logits=scores.tolist(), values=v.tolist())
-        return scores, v
+        inputs = self.inputs(prompts)
+
+        def report(output,role):
+            logits, values = output
+            scores, v = logits.float().cpu().numpy(), values.float().cpu().numpy()
+            self.log.emit("prediction",prompts=prompts,logits=scores.tolist(),values=v.tolist(),role=role)
+            return scores,v
+
+        scores = self(*inputs) if self.graphs is None else self.graphs.forward(self,inputs,report)
+        return report(scores,"actor")
 
     def optimizer(self, offload=False):
         """Match optimizer groups. Full updates start with 8-bit moments to fit device memory."""
@@ -173,6 +189,8 @@ class Player(nn.Module):
         aggregate["grad_norm"] = nn.utils.clip_grad_norm_(list(params.values()), TRAIN["grad_norm"],
                                                          error_if_nonfinite=True)
         optimizer.step()
+        if self.graphs is not None:
+            self.graphs.changed()
         optimizer.zero_grad(set_to_none=True)
         self.eval()
         return {name: float(t) for name, t in aggregate.items()}
@@ -194,6 +212,8 @@ class Player(nn.Module):
                 if source.shape != target.shape or source.dtype != target.dtype:
                     raise ValueError(f"Incompatible tensor {key}")
                 target.copy_(source)
+        if self.graphs is not None:
+            self.graphs.changed()
         self.eval()
 
     def export(self, file):

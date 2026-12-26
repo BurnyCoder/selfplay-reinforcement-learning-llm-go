@@ -3,7 +3,8 @@ from copy import deepcopy
 
 import pytest
 
-from go_study.throughput import BATCHES, decision, probes, verify
+from go_study.actor_graphs import verify
+from go_study.throughput import BATCHES, decision, probes
 
 
 def record():
