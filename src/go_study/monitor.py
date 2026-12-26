@@ -21,6 +21,12 @@ def server(port,live):
     allowed["/"] = allowed["/index.html"]
 
     class View(BaseHTTPRequestHandler):
+        # Keep the connection available for the next snapshot. Every successful response below
+        # includes its byte count, as required for persistent connections in Python's server.
+        # https://docs.python.org/3.12/library/http.server.html#http.server.BaseHTTPRequestHandler.protocol_version
+        protocol_version = "HTTP/1.1"
+        timeout = 30
+
         def do_GET(self):
             host = self.headers.get("Host","").split(":")[0]
             key = urlsplit(self.path).path

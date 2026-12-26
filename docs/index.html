@@ -63,6 +63,13 @@
     <div class="bar"><h2>From games to updates</h2><span id="stream" class="badge">Published records</span></div>
     <p>After two passes the referee scores the board. A win is +1, a draw 0 and a loss −1 for the player to move. The policy learns which moves search visited. The value learns the outcome. The updated player generates fresh games.</p>
     <div id="telemetry" hidden>
+      <section class="work" aria-labelledby="operation">
+        <h3 id="operation">Reading local progress</h3>
+        <progress id="phaseProgress" aria-labelledby="operation" hidden></progress>
+        <p id="phaseDetail" class="small"></p>
+        <p id="lastBatch" hidden></p>
+        <p id="stamp" class="small"></p>
+      </section>
       <div id="machine" class="metrics"></div>
       <details><summary>Live prompts, outputs and loading log</summary><pre id="events"></pre></details>
     </div>
@@ -79,7 +86,7 @@
     <p id="audit" class="small" hidden></p>
     <details><summary>How the reinforcement learning loop works</summary>
       <img class="diagram" src="assets/architecture.png" alt="The self-play, reward, optimizer and paired evaluation loop">
-      <p>The main player adjusts LoRA adapters inside the language model and two Go output layers. A different arm uses existing token scores. Expert labels enter only separate later experiments. The 7×7 fallback depends on timing before any match score is examined.</p>
+      <p>The main player adjusts LoRA adapters inside the language model and two Go output layers. A different arm uses existing token scores. Expert labels enter only separate later experiments. The <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/runs.md#board-and-training-volume">timing rule</a> retained 9×9 before match testing.</p>
     </details>
   </section>
   <section id="results">

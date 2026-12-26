@@ -1,4 +1,5 @@
 """The local monitor serves only public static files and the current journal snapshot."""
+import http.client
 import json
 import threading
 import urllib.error
@@ -19,6 +20,21 @@ def test_live_and_no_private_exports(tmp_path):
         try:
             assert json.load(urllib.request.urlopen(base+"/live.json"))["run_id"] == "scripted"
             assert b"Qwen" in urllib.request.urlopen(base+"/").read()
+            # Large responses and a second request should use one loopback connection.
+            client = http.client.HTTPConnection("127.0.0.1",service.server_port,timeout=5)
+            try:
+                client.connect()
+                original = client.sock
+                for path in ("/data/study.json","/live.json"):
+                    client.request("GET",path)
+                    response = client.getresponse()
+                    assert response.status==200 and response.version==11
+                    body = response.read()
+                    assert len(body)==int(response.getheader("Content-Length"))
+                    assert json.loads(body)
+                    assert client.sock is original
+            finally:
+                client.close()
             for path in ("/.env","/../.env","/logs/","/live.json.bak","/.git/config"):
                 with pytest.raises(urllib.error.HTTPError):
                     urllib.request.urlopen(base+path)

@@ -49,7 +49,8 @@ def main(argv=None):
     verify.add_argument("run",type=run_id)
     verify.add_argument("--folder",type=Path,help="Local directory containing the public run files")
     sub.add_parser("status",help="Save an outcome-free progress snapshot from the current journal")
-    sub.add_parser("report",help="Rebuild the public manuscript, site evidence, figures and tables")
+    report = sub.add_parser("report",help="Rebuild the public manuscript, site evidence, figures and tables")
+    report.add_argument("--screenshots",action="store_true",help="Also render desktop and phone figures in Chromium")
     sub.add_parser("serve",help="Serve the live dashboard on the local loopback port")
     release = sub.add_parser("publish",help="Upload and verify public records from the merged commit")
     release.add_argument("stage",choices=("preflight","trained","evaluated"))
@@ -90,6 +91,10 @@ def main(argv=None):
         from .reports import build
 
         data = build()
+        if args.screenshots:
+            from .screenshots import figures
+
+            figures(data["example"])
         print(json.dumps(data["counts"],indent=2))
         return
     if args.command=="freeze":

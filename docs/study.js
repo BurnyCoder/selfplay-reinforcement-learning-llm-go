@@ -13,9 +13,10 @@ const cols = "ABCDEFGHJ";
 const point = (a,n) => a === n*n ? "pass" : cols[a%n] + (1+Math.floor(a/n));
 const num = (x,k=2) => Number.isFinite(x) ? x.toFixed(k) : "—";
 const sign = (x,k=2) => Number.isFinite(x) ? (x>0?"+":"") + num(x,k) : "Pending";
-const privateView = ["localhost","127.0.0.1"].includes(location.hostname);
+const privateView = ["localhost","127.0.0.1"].includes(location.hostname) &&
+  new URLSearchParams(location.search).get("view")!=="published";
 let data, index = 0, mode = "visits", heat = false, timer, live, following = false;
-let currentFrame, lastMoveTime, lastStamp;
+let currentFrame, lastMoveTime, lastStamp, localState="Snapshot";
 
 /* The board uses SVG coordinates in display order, while point zero is A1 at bottom left. */
 function draw(frame) {
@@ -85,27 +86,31 @@ function render(){
   currentFrame=f;
   const end=f.action==="End";
   const scripted=!moving && ex.kind==="scripted";
-  put("label",moving?"Live · "+live.run_id:ex.label);
-  put("context",moving ? (f.checkpoint||"Self-play")+" · Move "+f.ply : end?"Two passes · final score":f.board.length+"×"+f.board.length+" Go · Move "+(index+1));
+  put("label",moving?localState+" · "+live.run_id:ex.label);
+  const match=f.mode && f.checkpoint;
+  const phase=match ? [f.mode==="direct"?"Direct":"Search",f.checkpoint,f.role==="player"?"model":f.role].join(" · ") : "Self-play";
+  put("context",moving ? phase+" · Move "+f.ply : end?"Two passes · final score":f.board.length+"×"+f.board.length+" Go · Move "+(index+1));
   put("move",end ? ex.margin===0?"Draw":(ex.margin>0?"Black":"White")+" wins by "+Math.abs(ex.margin) :
       (f.turn===1?"Black":"White")+(f.action==="pass"?" passes":" plays "+f.action));
   put("description",end ? "The referee counts stones and surrounded points, then adds komi for White." :
       f.action==="pass"?"Pass is a legal action. A second consecutive pass ends the game." :
+      match && f.role!=="player"?"The ring marks the opponent’s move. This is a fixed evaluation game.":
+      f.mode==="direct"?"The ring marks a direct model move. The player chose from legal moves without search.":
       "The ring marks the next move. Compare the search visits with the policy before search.");
   const simulations=f.visits?.reduce((a,b)=>a+b,0);
   put("budget",simulations??"—");
   put("value",Number.isFinite(f.value)?sign(f.value,3):"—");
   put("reward",Number.isFinite(f.reward)?sign(f.reward,0):"—");
-  put("source",moving?"Live board before the action. The outcome is unknown until both players pass.":
+  put("source",moving?"Position before the action in game "+f.game+". A sample of the active batch is shown.":
       scripted?"Scripted check only. No Qwen weights were used. The reward is shown after replay.":"From a saved game. Rewards are shown retrospectively. The player received no future outcome.");
-  put("number",moving?"Live":index+" / "+(ex.states.length-1));
+  put("number",moving?localState:index+" / "+(ex.states.length-1));
   el("turn").value=index;
   for(const id of ["back","next","play","turn"]) el(id).disabled=!!moving;
   el("back").disabled=!!moving||index===0;
   el("next").disabled=!!moving||index>=ex.states.length-1;
   el("heat").disabled=!simulations;
   el("follow").hidden=!live?.move;
-  put("follow",moving?"Saved game":"Show live");
+  put("follow",moving?"Saved game":localState==="Live"?"Show live":"Last board");
   draw(f);describe();
 }
 
@@ -195,7 +200,7 @@ function populate(){
   const c=data.counts,d=data.assessment.decisions["base-A"];
   put("completed",c.evaluated);put("denominator","/ "+c.jobs);
   el("progress").max=c.jobs;el("progress").value=c.evaluated;
-  put("progressNote",c.development+" development runs trained. These are counted separately.");
+  put("progressNote",c.development+" development "+(c.development===1?"run":"runs")+" trained. Counted separately.");
   if(data.snapshot) {
     put("observation","Last recorded snapshot · "+data.snapshot);
     el("observation").hidden=false;
@@ -219,48 +224,119 @@ function populate(){
   controls();render();plot();table();
 }
 
+/* Display stop and freshness separately from the last recorded move. A timestamp can
+   become stale even when the file is unchanged, so recompute this state every poll. */
+function workerState(row) {
+  if(row.error)return "Error";
+  if(row.paused)return "Paused";
+  if(row.verified || (row.complete && row.starting?.phase!=="training"))return "Finished";
+  if(Date.now()-Date.parse(row.at)>75000)return "Snapshot";
+  return row.complete?"Verifying":"Live";
+}
+
+function showProgress(row) {
+  const cfg=row.starting?.settings;
+  const matches=row.starting?.phase==="evaluation";
+  const bar=el("phaseProgress");
+  const count=n=>Number(n).toLocaleString("en");
+  const time=s=>s?.replace("T"," ").slice(0,19)+" UTC";
+  const last=row.checkpoint?.at;
+  put("stamp","Recorded "+time(row.at)+(last?" · Checkpoint "+time(last):""));
+  el("lastBatch").hidden=true;
+  bar.hidden=true;
+  const track=(done,total)=>{
+    if(!total)return;
+    bar.max=total;bar.value=done;bar.hidden=false;
+  };
+  if(!cfg){
+    put("operation",row.run_id);
+    put("phaseDetail",row.loading?.stage||"Local development check");
+    return;
+  }
+  if(matches){
+    const sample=row.matches;
+    const label=row.move?.mode==="direct"?"Direct":"Search";
+    const detail=row.move?[label,row.move.checkpoint,"against "+row.move.opponent].join(" · "):"Preparing the player";
+    put("operation",sample?count(sample.completed)+" / "+count(sample.scheduled)+" matches recorded":"Preparing matches");
+    put("phaseDetail",detail);
+    if(sample?.games){
+      track(sample.completed,sample.scheduled);
+      const points=sample.batch_points;
+      put("lastBatch","Last batch only · "+sample.mode+" · "+sample.checkpoint+" vs "+sample.opponent+
+          " · "+points+" / "+sample.games+" points ("+num(100*points/sample.games,1)+"%). A draw earns half a point.");
+      el("lastBatch").hidden=false;
+    }
+    return;
+  }
+  // The checkpoint cursor advances at the end of each block, even if the last move is still visible.
+  const block=Math.min(cfg.blocks,Math.max(1,row.checkpoint?.block||0,row.resumed?.block||0,
+    row.move?.block||0,row.update?.block||0,(row.block?.block||0)+1));
+  const updates=Math.max(row.checkpoint?.updates||0,row.resumed?.updates||0,row.update?.step||0);
+  const target=cfg.volume && data.batch_size ? cfg.blocks*cfg.volume/data.batch_size : 0;
+  put("operation","Block "+block+" / "+cfg.blocks+" · "+count(updates)+(target?" / "+count(target):"")+" updates");
+  track(updates,target);
+  const collected=row.collected?.block===block?row.collected.positions:0;
+  const positions=cfg.volume?count(collected)+" positions from finished batches · "+count(cfg.volume)+" selected per block":"Timing group";
+  const active=row.move?.block===block?row.move.active:0;
+  const step=row.update?.block===block || row.checkpoint?.phase==="learn";
+  const doing=row.complete?"Updates complete":step?"Fitting policy and value":active?active+" games active":"Preparing games";
+  const activity=localState==="Live"||row.complete?doing:"Last recorded stage · "+doing;
+  put("phaseDetail",activity+" · "+positions+" · "+cfg.job.search.toUpperCase()+" · "+cfg.trials+" simulations per move");
+}
+
 /* Never request live.json on the public web. The terminal and archived log keep the complete event stream. */
 async function poll(){
   try{
-    const reply=await fetch("live.json",{cache:"no-store"});
+    const reply=await fetch("live.json",{cache:"no-store",signal:AbortSignal.timeout(10000)});
     if(!reply.ok)throw Error();
     const next=await reply.json();
     if(!next.run_id){put("stream","Waiting for local training");return;}
-    const age=(Date.now()-Date.parse(next.at))/1000;
-    put("stream",next.paused?"Paused · saved":next.error?"Stopped with error":next.verified||
-      (next.complete&&next.starting?.phase==="evaluation")?"Last completed run":
-      next.complete?"Checking saved weights":age>75?"Last saved snapshot":"Local · live");
-    if(next.at===lastStamp)return;
+    const previous=localState;
+    localState=workerState(next);
+    put("stream","Local · "+localState);
+    const changed=previous!==localState;
+    if(next.at===lastStamp&&!changed)return;
     if(!live){
       el("run").add(new Option("Local monitor","live"),0);el("run").value="live";
       following=true;pause();
     }
     live=next;lastStamp=live.at;
     el("telemetry").hidden=false;
+    // A public snapshot can refer to an older run. The local view has a fresher journal.
+    el("observation").hidden=true;
+    showProgress(live);
     const u=live.resources || {}, readings=el("machine");
     readings.replaceChildren();
-    const stats=[["Block",live.move?.block??live.update?.block],["Updates",live.update?.step],
+    const stats=[["Elapsed",num(u.elapsed_s/60,1)+" min"],["GPU power",num(u.gpu_w,1)+" W"],
       ["Top agreement",live.update?num(100*live.update.top1,1)+"%":null],
       ["GPU",num(u.gpu_percent,0)+"%"],["VRAM",num(u.vram_mib/1024,2)+" GiB"],
       ["System CPU",num(u.cpu_percent,1)+"%"],["System RAM",num(u.ram_gib,1)+" GiB"],
       ["GPU energy",num(u.gpu_wh,2)+" Wh"],["GPU cost",u.gpu_energy_cost!=null?num(u.gpu_energy_cost,3)+" "+u.currency:"No tariff"],
       ["Log disk free",num(u.logs_free_gib,1)+" GiB"],["Data disk free",num(u.data_free_gib,1)+" GiB"]];
-    if(live.matches)stats.push(["Matches",live.matches.completed+" / "+live.matches.scheduled]);
+    if(live.matches)stats.splice(2,1);
     for(const [k,v] of stats){
       const item=make("div");item.append(make("small",k),make("strong",v??"—"));readings.append(item);
     }
     put("events",JSON.stringify({run:live.run_id,at:live.at,loading:live.loading,error:live.error,
       prediction:live.prediction,training:live.train_batch,recent:live.events},null,2));
-    if(live.move?.at!==lastMoveTime){render(); lastMoveTime=live.move?.at;}
+    if(changed||live.move?.at!==lastMoveTime){render(); lastMoveTime=live.move?.at;}
     plot();
-  }catch{put("stream","Local stream unavailable");}
+  }catch{
+    put("stream","Local stream unavailable");
+    localState="Offline";
+    if(live)render();
+  }finally{
+    // Serial requests prevent a delayed answer from replacing a newer board.
+    // https://developer.mozilla.org/en-US/docs/Web/API/Window/setInterval#ensure_that_execution_duration_is_shorter_than_interval_frequency
+    setTimeout(poll,2300);
+  }
 }
 fetch("data/study.json",{cache:"no-cache"}).then(response=>{
   if(!response.ok)throw Error("Evidence unavailable");
   return response.json();
 }).then(value=>{
   data=value;populate();
-  if(privateView){poll();setInterval(poll,2300);}
+  if(privateView)poll();
 }).catch(()=>{
   el("error").hidden=false;put("error","Could not load the study records. Reload the page or open the linked research paper.");
 });

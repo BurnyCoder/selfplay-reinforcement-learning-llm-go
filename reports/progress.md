@@ -7,6 +7,8 @@
 
 Latest record **dev-timing9-post-A-01**. It completed 48 games and 82 optimizer updates in 43.7 minutes of recorded block time. The timing rule selects 9×9 and 3,072 positions per block. This measures throughput only.
 
+**Last operational snapshot** · 2026-12-26 23:25:21 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 0/16 blocks saved, 0 optimizer updates, 2,005 positions collected toward 3,072 in this block · in progress.
+
 Repeating each measured 9×9 group until a block covers 3,072 positions gives 6.87–8.53 h per model and 1,237–1,536 h if every remaining assignment ran at these speeds. These are scenarios, not a confidence interval. They charge a whole final group including surplus updates. Actual game lengths and update costs may vary. Evaluation, releases and downtime are additional. Recheck after each completed block.
 
 Sampled peaks for dev-timing9-post-A-01 on the local GPU process interval include GPU % 100, VRAM MiB 4653.2, CPU % 100.0, system RAM GiB 22.465, process GiB 2.557, GPU W 60.522. Estimated whole-GPU energy 33.7434 Wh. Electricity cost unknown without a tariff. These readings include other GPU use and exclude CPU energy. No cloud job was billed.
@@ -22,6 +24,10 @@ The [full test record](../results/checks/timing-tests.json) and [timing review](
 
 The [public checkpoint and raw data](../results/checks/public-timing.json) passed a signed-out reload and loss reconstruction. [Graph replay failed the equality check](reviews/03-execution.md) before any timing comparison. The first post-trained pilot will start from fresh weights with ordinary execution. The [timing scenarios](runs.md#board-and-training-volume) exclude evaluation and publication overhead. During training check saved progress at intervals of several minutes, and update projections when full blocks are available.
 
+## 26 December 2026 · Post-trained pilot
+
+The [main development player](../src/go_study/phases.py) started from the released post-trained weights with a new seed, following the [public preflight](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/pull/34). No timing updates were carried over. The [live monitor](../docs/reproduce.md#local-dashboard) displays search, completed blocks, updates and the last recovery point. The public [operating history](#operating-history) gives dated counts without interim game scores. The first independent match panel is scheduled after training and publication.
+
 ## Operating history
 
 [Recorded snapshots](../results/progress.json) · [Capture and estimates](../src/go_study/progress.py) · [Local monitor](../docs/reproduce.md#local-dashboard)
@@ -31,6 +37,9 @@ These are dated observations of the worker. They exclude scores, targets and gam
 <!-- begin history -->
 | Observation (UTC) | Elapsed min | GPU % | GPU W | GPU Wh | VRAM MiB | Peak MiB | CPU % | RAM GiB |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2026-12-26 23:25:21 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 0/16 blocks saved, 0 optimizer updates, 2,005 positions collected toward 3,072 in this block · in progress. | 11.8 | 97 | 58.417 | 9.7762 | 2371.1 | 2371.1 | 32.0 | 19.04 |
+| 2026-12-26 23:24:49 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 0/16 blocks saved, 0 optimizer updates · in progress. | 11.3 | 7 | 25.204 | 9.2972 | 2371.1 | 2371.1 | 30.0 | 18.946 |
+| 2026-12-26 23:19:26 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 0/16 blocks saved, 0 optimizer updates · in progress. | 5.9 | 96 | 58.794 | 5.5325 | 2359.1 | 2359.1 | 28.4 | 18.579 |
 | 2026-12-26 23:01:06 UTC · dev-timing9-post-A-01 · 9×9 timing with 16-simulation search, 3/3 blocks saved, 82 optimizer updates · finished. | 45.1 | 18 | 35.049 | 33.8088 | 2139.1 | 4653.2 | 31.8 | 18.579 |
 | 2026-12-26 22:48:04 UTC · dev-timing9-post-A-01 · 9×9 timing with 16-simulation search, 2/3 blocks saved, 57 optimizer updates · in progress. | 32.0 | 95 | 59.396 | 24.0003 | 4085.1 | 4653.2 | 41.2 | 19.52 |
 | 2026-12-26 22:33:20 UTC · dev-timing9-post-A-01 · 9×9 timing with 16-simulation search, 1/3 blocks saved, 33 optimizer updates · in progress. | 17.3 | 78 | 58.748 | 13.2004 | 4235.4 | 4653.2 | 44.0 | 21.156 |
