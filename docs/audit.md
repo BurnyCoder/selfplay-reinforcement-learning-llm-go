@@ -1,0 +1,40 @@
+# How to check the reinforcement learning updates
+
+The player generates its own games, uses search to improve the move distribution, learns from the result and plays again with the updated parameters. A change in the weights verifies that learning code ran. A gain in [paired matches](../reports/preregistration.md#matches-and-leakage) is a separate empirical question.
+
+## Verify the losses on a CPU
+
+Use the [local setup](reproduce.md#local-setup). Pick a released ID from the [experiment index](../reports/experiments/experiments.md). The following example becomes available with the first timing release. The command retrieves public data only. It never loads an optimizer or a language model.
+
+```powershell
+$run = 'dev-timing9-post-A-01'
+uv run --no-sync hf download BurnyCoder/qwen-go-selfplay --repo-type dataset --include "runs/$run/*" --local-dir .runtime/public
+uv run --no-sync go-study verify-updates $run --folder ".runtime/public/runs/$run"
+```
+
+The frozen record in `results/runs/RUN_ID.json` contains the file digests, training statistics and maximum observed reconstruction errors. The verifier checks the compressed trajectory, selected IDs and per-update trace against these digests. A changed prompt, repeated position, out-of-order step or mismatched loss fails the check. The [test cases](../tests/test_audit.py) include label sign errors, illegal logits, interrupted updates and changes to a frozen parameter.
+
+## What is compared
+
+The [trainer](../src/go_study/model.py) accumulates gradients in smaller batches. The [independent replay](../src/go_study/audit.py) reconstructs each effective batch from the [game record](../src/go_study/rollout.py) and the [rules](../src/go_study/go.py). Each compressed line in `updates.jsonl.zst` contains the step number, ordered game and move IDs, complete board prompts, unmasked action logits and scalar values actually used for that update. If a checkpoint rolls back after a crash, the trace keeps the replacement steps. All local attempts remain logged.
+
+For each selected position $i$, let $A_i$ be the legal moves, $l_{ia}$ the action logits, $v_i$ the predicted value and $w_i$ the outcome for Black. Plies $t_i$ start at zero. The outcome from the current player's perspective is $z_i=(-1)^{t_i}w_i$. In standard self-play the policy target is the fraction of root traversals assigned to each action,
+
+$$
+\pi_{ia}=\frac{N_{ia}}{\sum_{b\in A_i}N_{ib}}.
+$$
+
+The auditor derives this distribution directly from the counts. The Gumbel, relabeling and imitation conditions instead use their [specified targets](../reports/preregistration.md#learning-and-search). For each batch of $m$ positions the two terms in the [AlphaZero objective](https://arxiv.org/pdf/1712.01815#page=3) are
+
+$$
+L_{\pi}=-\frac1m\sum_i\sum_{a\in A_i}\pi_{ia}\log\frac{\exp(l_{ia})}{\sum_{b\in A_i}\exp(l_{ib})},
+\qquad L_v=\frac1m\sum_i(v_i-z_i)^2.
+$$
+
+The sum is the logged data loss. Weight decay is applied separately by [AdamW](https://docs.pytorch.org/docs/stable/generated/torch.optim.AdamW.html). The audit uses [SciPy log-softmax](https://docs.scipy.org/doc/scipy/reference/generated/scipy.special.log_softmax.html) in float64 and [math.isclose](https://docs.python.org/3/library/math.html#math.isclose) for all three quantities. The absolute tolerance of $3\times10^{-5}$ and relative tolerance of $2\times10^{-6}$ allow for rounding in float32 reductions and gradient accumulation. These are engineering tolerances. The per-step outputs make tighter rechecks possible.
+
+## Did the language model change?
+
+At release the auditor compares the [safetensors](https://huggingface.co/docs/safetensors/index) exports from initialization, the first block when saved, and the final block. It counts changed entries for each parameter group. For [LoRA](https://arxiv.org/pdf/2106.09685v2#page=4), a low-rank adapter adds $(\alpha/r)BA$ to a frozen linear layer. The auditor also compares those products and reports the number of changed modules. The Euclidean norm of the concatenated differences equals the square root of the sum of squared Frobenius norms over all matrices. Frozen entries present in both files must match exactly. For checkpoints omitting the frozen weights, the pinned source revision, weight-loading checks and list of optimizer parameters are the relevant evidence.
+
+These checks do not prove that the action targets are optimal, that the gradient direction improves playing strength or that an observed improvement will generalize. The [predeclared hypothesis](../reports/preregistration.md) depends on the matched evaluation and replication across independent training seeds.

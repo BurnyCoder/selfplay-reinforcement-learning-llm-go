@@ -147,6 +147,7 @@ def as_dict_without_job(spec):
 
 def freeze(run):
     """Commit a compact record. Keep the much larger complete trajectories in the public dataset."""
+    from .audit import audit
     from .phases import load_spec
     from .training import Workspace
 
@@ -165,6 +166,7 @@ def freeze(run):
     example = next(read_lines(space.games(spec.blocks)))
     record = {"config":read_json(space.raw/"config.json"),"training":train,"reload":verified,
               "model":read_json(space.raw/"model.json"),"example":example}
+    record["audit"] = audit(space,record)
     for key in ("calibration","teacher"):
         if (space.raw/f"{key}.json").exists():
             record[key] = read_json(space.raw/f"{key}.json")

@@ -51,6 +51,10 @@ To preserve a dated snapshot during a run, use `uv run --no-sync go-study status
 
 For the study maintainer, start with `go-study publish preflight` on the merged public branch after GitHub Pages deploys. After each training, run `go-study freeze RUN_ID` to replay and verify, then `go-study report`. Commit and merge the generated files before `go-study publish trained RUN_ID`. Evaluate this released player. Freeze, regenerate and merge again, then use `go-study publish evaluated RUN_ID`. Upload retries check published file digests. Nothing under `logs`, no credentials and no restart state enter the release. [Publication logic](../src/go_study/publication.py) uses the [Hugging Face Hub upload API](https://huggingface.co/docs/huggingface_hub/en/guides/upload) and verifies [Pages](https://docs.github.com/en/rest/pages/pages). Keep the receipts in `GO_DATA/releases`.
 
+## Verify reinforcement learning
+
+[Recompute both losses](audit.md) from the selected positions and public training predictions using `go-study verify-updates RUN_ID --folder PATH`. The per-run report also compares initialized and learned parameters, including effective LoRA updates.
+
 ## Recovery and failure
 
 Time-stamped `logs/RUN_ID/*.jsonl.zst` segments contain full inputs and outputs. A smaller live snapshot at `logs/live.json` feeds only the local monitor. [Recovery](../src/go_study/records.py) writes two alternating local snapshots of optimizer, parameters, game state, progress and random streams. Checksums guard restart. Never load a third-party optimizer snapshot. Retain the failed attempt if recovery is impossible. A cutoff is never scored as a draw.
