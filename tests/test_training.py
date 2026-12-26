@@ -29,6 +29,8 @@ def setup_run(folder, interrupt=None):
     if interrupt:
         def fail(stage):
             if stage == interrupt:
+                # Exercise a mid-ply or post-step checkpoint, not only redoing work since start.
+                runner.save()
                 raise InterruptedError(stage)
         runner.hook = fail
     return runner
