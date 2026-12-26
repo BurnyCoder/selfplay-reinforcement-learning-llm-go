@@ -1,0 +1,25 @@
+# Run matrix
+
+[Machine-readable assignments](../protocol/jobs.csv) · [Design](../protocol/study.toml) · [Execution rules](preregistration.md) · [Progress](progress.md)
+
+## Work in order
+
+Every assignment has a configuration, seed, starting weights, source for its first training block, move output, trainable weights, search and matching assessment counts. The CSV is prospective. Its first row is the post-trained checkpoint. Score availability must come from verified game records, independent of the order here.
+
+| Stage | Seeds | Pure | Relabeling | Imitation | New runs | Evaluation games before reuse | Complete |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Initial comparison | 1–3 | 36 | 12 | 12 | 60 | 193,536 | 0 |
+| Deferred comparison | 4–8 | 60 | 20 | 20 | 100 | 322,560 | 0 |
+| Final paired A | 9–18 | 20 | 0 | 0 | 20 | 66,560 | 0 |
+
+## Configuration differences
+
+The full [condition table](preregistration.md#units-pairing-and-schedule) specifies every model, output, search and training source. Post and Base each contribute 82 runs. The shared random controls contribute 16 more. A–F update adapters and the relevant new heads. H freezes the text model. X updates all text weights. G changes the complete training search algorithm. Keep starting states, including randomly initialized heads, for paired matches.
+
+Each run has two endpoint assessments with direct and searched play. Each mode has six opponent settings, 64 openings and two colors. A–F add one direct assessment after the first block against two settings. Thus 116 pure runs and 116 interim assessments are different sets whose intersection is 52 runs. The full schedule contains 582,656 games, excluding pilots and any reruns. Preserving identical cached matches could reduce executed work. Both counts must be reported.
+
+## Pilot, cost and timing
+
+No speed measurements exist at registration. Use post-trained A for timing before checking Base. The isolated pilot targets 12 hours with no effect on the study denominator. A training block targets half an hour of the slowest observed training throughput. If each study run then took eight hours, the training component alone would require 1,440 hours on one device. This is conditional arithmetic. Actual rates, terminal evaluations, expert generation, publication time and interruptions will determine duration. The user authorized extending the one-week target to keep all comparisons.
+
+The available local RTX 5070 Laptop GPU has 8,151 MiB of dedicated memory. The host reports eight physical CPU cores, 16 logical processors and about 31 GiB of visible RAM. Record measured utilization, peaks and elapsed time by phase. No cloud instance is reserved. Local electricity cost requires a measured energy estimate and tariff. No unmeasured cost is reported as zero.
