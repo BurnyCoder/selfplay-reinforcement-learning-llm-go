@@ -67,7 +67,7 @@ def collect(records):
                 "games":sum(x["games"] for x in train["blocks"]),"examples":train["examples"],
                 "updates":train["updates"],"blocks":train["blocks"],"metrics":train["metrics"],
                 "resources":train.get("resources",{}),"evaluation":ev,"calibration":raw.get("calibration"),
-                "teacher":raw.get("teacher"),"at":stamp,"model":raw["model"]["checkpoint"]["id"]}
+                "audit":raw.get("audit"),"teacher":raw.get("teacher"),"at":stamp,"model":raw["model"]["checkpoint"]["id"]}
         all_runs.append(item)
         example = {"kind":kind,"label":run,**frames(raw["example"])}
     groups = []
@@ -225,6 +225,27 @@ def experiment(row):
         a,b = row["metrics"][0],row["metrics"][-1]
         learned += (f" First and last minibatch losses were {a['loss']:.4f} and {b['loss']:.4f}. "
                     "These batches differ. They cannot isolate the effect of learning.")
+    observed = ""
+    if row["audit"]:
+        audit = row["audit"]
+        r = audit["replay"]
+        largest = max(r["maximum_error"].values())
+        observed = (f"## Verifying the reinforcement learning update\n\n"
+                    f"We reconstructed the policy, value and total losses for all {r['steps']:,} steps "
+                    f"from {r['examples']:,} signed game positions. Largest absolute error {largest:.3g}. "
+                    f"[Recompute from the public outputs](../../../docs/audit.md) · "
+                    f"[Training data]({HUB}/tree/main/runs/{rid})\n\n"
+                    "| Start to checkpoint | Component | Changed | Total | L2 distance |\n"
+                    "|---|---|---:|---:|---:|")
+        for stage,groups in audit["changes"].items():
+            for component,values in groups.items():
+                label = "Effective LoRA matrices" if component=="adapters" else component.title()+" entries"
+                n = values.get("parameters",values.get("modules"))
+                observed += (f"\n| {stage} | {label} | {values['changed']:,} | {n:,} | "
+                             f"{values['l2']:.6g} |")
+        observed += ("\n\nThe table counts changed scalar entries and, separately, changed LoRA products. "
+                     "The L2 distance measures the magnitude of the change in each group. It has no direct "
+                     "interpretation in units of Go strength.")
     save(path/"experiment.md",f"""# {rid}
 
 [{kind.title()} record]({folder}) · [Settings](../../../protocol/study.toml) · [Learning notes](learnings.md)
@@ -234,6 +255,8 @@ Start {row['model']}, arm {row['arm']}, seed {row['seed']}, {row['size']}×{row[
 {resources(row)}
 
 {learned}
+
+{observed}
 
 ## Training blocks
 

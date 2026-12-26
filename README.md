@@ -2,7 +2,7 @@
 
 **First we train [post-trained Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) with search.** The model plays both Black and White on a 9×9 Go board. Before every self-play move, [AlphaZero-style Monte Carlo tree search](https://arxiv.org/pdf/1712.01815#page=3) tries 16 continuations, using Qwen’s move probabilities and estimated game outcome to guide the search.
 
-**The training is reinforcement learning.** The referee scores the finished game. A win earns +1, a draw 0 and a loss −1 from each player’s perspective. Search visits teach the policy head which moves to favor. The final reward teaches the value head to predict the result. We update both heads and small [LoRA adapters](https://arxiv.org/pdf/2106.09685v2#page=4) inside Qwen, then the updated player generates the next block of games. The first experiment uses no expert moves, labels or demonstrations.
+**The training is reinforcement learning.** The referee scores the finished game. A win earns +1, a draw 0 and a loss −1 from each player’s perspective. Search visits teach the policy head which moves to favor. The final reward teaches the value head to predict the result. We update both heads and small [LoRA adapters](https://arxiv.org/pdf/2106.09685v2#page=4) inside Qwen, then the updated player generates the next block of games. The first experiment uses no expert moves, labels or demonstrations. [How to check the updates from the saved games](docs/audit.md).
 
 **Next we repeat the experiment separately with [Qwen3.5-0.8B-Base](https://huggingface.co/Qwen/Qwen3.5-0.8B-Base).** Each model starts from its own released weights. We begin with one development seed, use three study seeds per configuration before any further replications and leave the other 120 runs for the end. A [timing rule](reports/preregistration.md#pilot-and-final-lock) allows a common 7×7 fallback.
 
@@ -13,7 +13,7 @@
 
 The first model-free test suite passed 63 checks. The example game uses a scripted player. Qwen has no measured score yet.
 
-**Last operational snapshot** · 2026-12-26 22:23:55 UTC · dev-timing9-post-A-01 · 9×9 timing with 16-simulation search, 0/3 blocks saved, 0 optimizer updates · in progress.
+**Last operational snapshot** · 2026-12-26 22:30:14 UTC · dev-timing9-post-A-01 · 9×9 timing with 16-simulation search, 0/3 blocks saved, 13 optimizer updates · in progress.
 <!-- end status -->
 
 [Interactive study](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/) · [Paper](reports/paper.pdf) · [Summary](reports/summary.md) · [Hugging Face collection](https://huggingface.co/collections/BurnyCoder/learning-go-through-self-play-and-mcts-with-qwen-6b302d537f2cb348ec982765) · [Public evidence](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay) · [Glossary](docs/glossary.md)

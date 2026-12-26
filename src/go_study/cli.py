@@ -37,6 +37,9 @@ def main(argv=None):
     replay.add_argument("--index",type=int,default=0)
     freeze = sub.add_parser("freeze",help="Verify all raw records for one run and freeze a public summary")
     freeze.add_argument("run",type=run_id)
+    verify = sub.add_parser("verify-updates",help="Recompute all policy and outcome losses without a model")
+    verify.add_argument("run",type=run_id)
+    verify.add_argument("--folder",type=Path,help="Local directory containing the public run files")
     sub.add_parser("status",help="Save an outcome-free progress snapshot from the current journal")
     sub.add_parser("report",help="Rebuild the public manuscript, site evidence, figures and tables")
     sub.add_parser("serve",help="Serve the live dashboard on the local loopback port")
@@ -53,6 +56,17 @@ def main(argv=None):
         from .monitor import serve
 
         serve()
+        return
+    if args.command=="verify-updates":
+        from .audit import verify_updates
+        from .records import read_json
+        from .registry import RESULTS
+
+        saved = read_json(RESULTS/"runs"/f"{args.run}.json")
+        result = verify_updates(args.folder or LOCAL/args.run,saved["training"])
+        if any(result[k]!=saved["audit"]["replay"][k] for k in ("steps","examples","sha256")):
+            raise ValueError("Replayed outputs differ from the frozen result")
+        print(json.dumps(result,indent=2))
         return
     if args.command=="status":
         from .progress import capture, status_text
