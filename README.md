@@ -97,6 +97,8 @@ Each checkpoint plays both colors against fixed opponents on the same openings. 
 
 ### Study scores
 
+The [paired comparisons](reports/comparisons.md) keep three questions separate. Who started stronger? Who gained more from training? Who finished stronger? The report also shows how many seeds improved at all, gained at least five percentage points, or gained at least ten, across all three opponent panels. It lists missing pairs and shows the uncertainty interval once a comparison has its planned seeds.
+
 Mean score changes in percentage points on the same tactical and classical MCTS panel. Each player faces both opponents from both sides of the same openings. A positive change means the trained player scored higher. Development games and the [scripted test](results/rehearsal.json) never contribute. [Source records](results/study.json) · [Individual experiments](reports/experiments/experiments.md)
 
 <!-- begin scores -->

@@ -50,6 +50,8 @@ Every assignment has a configuration, seed, starting weights, source for its fir
 
 ## Configuration differences
 
+[Paired comparisons and threshold counts](comparisons.md) distinguish improvement after training from absolute score. Comparisons of the two move interfaces use B with A, D with C and F with E. The expert comparisons also show the first block against the matching pure arm. The [pairing tests](../tests/test_contrasts.py) use constructed scores to check the arithmetic.
+
 The full [condition table](preregistration.md#units-pairing-and-schedule) specifies every model, output, search and training source. Post and Base each contribute 82 runs. The shared random controls contribute 16 more. A–F update adapters and the relevant new heads. H freezes the text model. X updates all text weights. G changes the complete training search algorithm. Keep starting states, including randomly initialized heads, for paired matches.
 
 Each run has two endpoint assessments with direct and searched play. Each mode has six opponent settings, 64 openings and two colors. A–F add one direct assessment after the first block against two settings. Thus 116 pure runs and 116 interim assessments are different sets whose intersection is 52 runs. The full schedule contains 582,656 games, excluding pilots and any reruns. Preserving identical cached matches could reduce executed work. Both counts must be reported.

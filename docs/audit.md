@@ -39,6 +39,12 @@ The [match auditor](../src/go_study/evaluation.py) replays each saved history an
 
 The [release step](../src/go_study/evidence.py) reconstructs all panel scores, initial-to-final changes, threshold crossings and the analysis excluding overlapping opening families. All scheduled games stay in the primary calculation. The [adversarial test](../tests/test_audit_matches.py) mutates an otherwise valid match archive and a saved summary separately. A scripted passing opponent is allowed only in the explicitly labeled rehearsal, which is barred from research releases.
 
+## Check the published comparisons
+
+The [report builder](../src/go_study/reports.py) checks the identity of each evaluation, the number of openings, opponent and color totals, match points, panel weights and unrounded threshold flags. It performs those checks for both the original and restricted panels before writing the [paired report](../reports/comparisons.md). Rebuilding from a compact table can expose inconsistent numbers, but cannot identify a coherently modified game record. The raw replay checks above serve that purpose.
+
+The [paired tests](../tests/test_contrasts.py) compare the resampling calculation to [SciPy's paired percentile bootstrap](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.bootstrap.html). They include artificial cases where a player starts ahead, finishes further ahead, and gains an amount different from either absolute gap. Every interval uses the same seed index for both arms in a resampled pair. No individual game acts as an independent training replicate.
+
 ## Did the language model change?
 
 At release the auditor compares the [safetensors](https://huggingface.co/docs/safetensors/index) exports from initialization, the first block when saved, and the final block. It counts changed entries for each parameter group. For [LoRA](https://arxiv.org/pdf/2106.09685v2#page=4), a low-rank adapter adds $(\alpha/r)BA$ to a frozen linear layer. The auditor also compares those products and reports the number of changed modules. The Euclidean norm of the concatenated differences equals the square root of the sum of squared Frobenius norms over all matrices. Frozen entries present in both files must match exactly. For checkpoints omitting the frozen weights, the pinned source revision, weight-loading checks and list of optimizer parameters are the relevant evidence.
