@@ -4,6 +4,7 @@ from statistics import mean
 
 from .analysis import study
 from .evidence import frames
+from .ledger import block_table, match_table, timing_table
 from .progress import HISTORY, history_text, scenarios, status_text
 from .records import read_json, write_json
 from .registry import DESIGN, RESULTS, ROOT, jobs, overview
@@ -67,7 +68,9 @@ def collect(records):
                 "games":sum(x["games"] for x in train["blocks"]),"examples":train["examples"],
                 "updates":train["updates"],"blocks":train["blocks"],"metrics":train["metrics"],
                 "resources":train.get("resources",{}),"evaluation":ev,"calibration":raw.get("calibration"),
-                "audit":raw.get("audit"),"teacher":raw.get("teacher"),"at":stamp,"model":raw["model"]["checkpoint"]["id"]}
+                "audit":raw.get("audit"),"teacher":raw.get("teacher"),"at":stamp,"model":raw["model"]["checkpoint"]["id"],
+                "trainable":sum(raw["model"]["trainable"].values()),"parameters":raw["model"]["parameters"],
+                "revision":raw["model"]["revision"],"graphs":raw["model"].get("inference_graphs",False)}
         all_runs.append(item)
         example = {"kind":kind,"label":run,**frames(raw["example"])}
     groups = []
@@ -213,11 +216,9 @@ def experiment(row):
     rid,kind = row["id"],row["kind"]
     path = REPORTS/"experiments"/rid
     folder = f"../../../results/runs/{rid}.json"
-    notes = []
-    blocks = row["blocks"]
-    notes.extend([f"Block {b['block']} used {b['games']} games, {b['positions']:,} positions, "
-                  f"{b['examples']:,} optimizer examples and {b['seconds']:.2f} s."
-                  for b in blocks])
+    details = match_table(row["evaluation"])
+    if details and "resources" in row["evaluation"]:
+        details += "\n\nEvaluation. "+resources({"id":rid,"resources":row["evaluation"]["resources"]})
     interpretation = ("This is a board-selection timing exercise, with no playing-strength test."
                       if kind=="timing" else "Only paired matches can establish a change in measured playing strength.")
     learned = f"{interpretation} Searched play {scores(row,'puct')}. Direct play {scores(row,'direct')}."
@@ -252,6 +253,8 @@ def experiment(row):
 
 Start {row['model']}, arm {row['arm']}, seed {row['seed']}, {row['size']}×{row['size']} Go. First block source {row['source']}. Training search {row['search']}. See [the registered comparison](../../preregistration.md) for hyperparameters and rationale. Total training time in recorded blocks was {row['t']/60:.2f} minutes.
 
+The player has {row['trainable']:,} trainable entries out of {row['parameters']:,} parameters, including its adapters and output layers where present. [Code at training start]({GIT}/tree/{row['revision']}). CUDA graph replay was {"enabled for matching inference shapes" if row["graphs"] else "disabled"}.
+
 {resources(row)}
 
 {learned}
@@ -260,7 +263,10 @@ Start {row['model']}, arm {row['arm']}, seed {row['seed']}, {row['size']}×{row[
 
 ## Training blocks
 
-"""+"\n\n".join(notes))
+{block_table(row)}
+
+{details}
+""")
     save(path/"learnings.md",f"""# Observations from {rid}
 
 {learned}
@@ -288,7 +294,7 @@ def render_reports(data,history=()):
                    "![Policy and value losses by update and mean reward and search diversity by block]"
                    "(docs/assets/training.png)")
     update(ROOT/"README.md","diagnostics",diagram)
-    update(REPORTS/"runs.md","status",main+"\n\n"+run+"\n\n"+forecast(data))
+    update(REPORTS/"runs.md","status",main+"\n\n"+run+"\n\n"+forecast(data)+"\n\n"+timing_table(data["runs"]))
     compute = (resources(data["runs"][-1]) if data["runs"] else
                "Local GPU only. No cloud charge. Electricity cost requires a tariff.")
     update(REPORTS/"progress.md","status",main+"\n\n"+forecast(data)+"\n\n"+compute)
