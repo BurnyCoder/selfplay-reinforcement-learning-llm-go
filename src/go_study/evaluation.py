@@ -10,7 +10,7 @@ from .analysis import SETTINGS, aggregate, gains
 from .bots import basic
 from .go import State, coordinate, replay, verify_replay
 from .openings import bank, family, history_key
-from .records import now, read_json, read_lines, write_json, write_lines
+from .records import Paused, now, pause_requested, read_json, read_lines, write_json, write_lines
 from .registry import DESIGN, digest, stable_seed
 from .rollout import finish, record
 from .search import choose
@@ -164,7 +164,8 @@ class Evaluator:
             raise ValueError("Mismatched match resume")
         if not games:
             games = [dict(g, moves=g["opening"].copy(), decisions=[]) for g in schedule]
-        mark = time.monotonic()
+        start = mark = time.monotonic()
+        elapsed = games[0].pop("elapsed_before_resume",0.)
         states = [replay(g["size"],g["moves"]) for g in games]
         while not complete:
             active = [i for i,s in enumerate(states) if not s.done]
@@ -200,14 +201,21 @@ class Evaluator:
                               opponent=bot, moves=games[i]["moves"].copy(), turn=batch[0].turn,
                               ply=len(games[i]["moves"]), board=batch[0].rows, prompt=batch[0].prompt, last=responses[0][0],
                               action=coordinate(self.spec.size,responses[0][0]), **responses[0][1])
-            if time.monotonic()-mark > 300:
+            pause = pause_requested(self.log)
+            if pause or time.monotonic()-mark > 300:
+                # The elapsed prefix is part of the same atomic record as the match cursor.
+                games[0]["elapsed_before_resume"] = elapsed+time.monotonic()-start
                 write_lines(self.active,games)
+                games[0].pop("elapsed_before_resume")
                 mark = time.monotonic()
+            if pause:
+                raise Paused("evaluation ply")
             hook("ply")
         for g in games:
             audit_match(g)
         if not complete:
             write_lines(path,games)
+            write_json(self.folder/f"{self.batch_id:05d}.json", {"seconds":elapsed+time.monotonic()-start})
         if self.active.exists() and next(read_lines(self.active))["batch"] == self.batch_id:
             self.active.unlink()
         self.done += len(games)

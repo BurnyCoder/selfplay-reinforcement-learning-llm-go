@@ -227,7 +227,9 @@ async function poll(){
     const next=await reply.json();
     if(!next.run_id){put("stream","Waiting for local training");return;}
     const age=(Date.now()-Date.parse(next.at))/1000;
-    put("stream",next.error?"Stopped with error":next.verified||next.complete?"Last completed run":age>75?"Last saved snapshot":"Local · live");
+    put("stream",next.paused?"Paused · saved":next.error?"Stopped with error":next.verified||
+      (next.complete&&next.starting?.phase==="evaluation")?"Last completed run":
+      next.complete?"Checking saved weights":age>75?"Last saved snapshot":"Local · live");
     if(next.at===lastStamp)return;
     if(!live){
       el("run").add(new Option("Local monitor","live"),0);el("run").value="live";

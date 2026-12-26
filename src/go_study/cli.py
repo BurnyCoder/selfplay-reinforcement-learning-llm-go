@@ -27,6 +27,8 @@ def main(argv=None):
     pilot = sub.add_parser("pilot",help="Run post-trained A calibration, the pilot or a later control")
     pilot.add_argument("stage",help="time, main or a control such as base-A")
     sub.add_parser("train",help="Train the next registered job after the protocol lock")
+    pause = sub.add_parser("pause",help="Save and exit the named active training or evaluation worker")
+    pause.add_argument("run",type=run_id)
     restart = sub.add_parser("resume",help="Resume interrupted training with the same configuration")
     restart.add_argument("run",type=run_id)
     evaluate = sub.add_parser("evaluate",help="Run or resume a published model's paired games")
@@ -47,6 +49,11 @@ def main(argv=None):
     release.add_argument("stage",choices=("preflight","trained","evaluated"))
     release.add_argument("run",type=run_id,nargs="?")
     args = parser.parse_args(argv)
+    if args.command=="pause":
+        from .records import request_pause
+
+        print(request_pause(args.run))
+        return
     if args.command=="publish":
         from .publication import publish
 

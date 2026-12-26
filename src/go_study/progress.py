@@ -37,7 +37,8 @@ def snapshot(live):
     metrics["peak_mib"] = resources.get("peaks",{}).get("vram_mib")
     updates = max(live.get("update",{}).get("step",0),saved.get("updates",0),
                   live.get("resumed",{}).get("updates",0))
-    state = ("stopped with error" if "error" in live else "finished" if "verified" in live
+    state = ("paused" if "paused" in live else "stopped with error" if "error" in live
+             else "finished" if "verified" in live
              or (phase=="evaluation" and "complete" in live) else "verifying" if "complete" in live
              else "in progress")
     mode = move.get("mode")
