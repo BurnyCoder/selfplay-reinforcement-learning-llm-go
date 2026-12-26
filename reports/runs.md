@@ -9,7 +9,7 @@
 
 The first model-free test suite passed 63 checks. The example game uses a scripted player. Qwen has no measured score yet.
 
-**Last operational snapshot** · 2026-12-26 22:33:20 UTC · dev-timing9-post-A-01 · 9×9 timing with 16-simulation search, 1/3 blocks saved, 33 optimizer updates · in progress.
+**Last operational snapshot** · 2026-12-26 22:48:04 UTC · dev-timing9-post-A-01 · 9×9 timing with 16-simulation search, 2/3 blocks saved, 57 optimizer updates · in progress.
 
 | Run | Type | Board | Games | Updates | Minutes | Search | Direct |
 |---|---|---:|---:|---:|---:|---|---|
