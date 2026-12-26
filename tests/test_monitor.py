@@ -16,7 +16,7 @@ def test_monitor_reports_real_errors_but_tolerates_disconnected_tabs(tmp_path,ca
         for failure in (ConnectionResetError(),ConnectionAbortedError(),BrokenPipeError(),ValueError("broken row")):
             try:
                 raise failure
-            except Exception:
+            except (ConnectionError,ValueError):
                 app.handle_error(None,("127.0.0.1",8875))
             output = capsys.readouterr().err
             if isinstance(failure,ValueError):
