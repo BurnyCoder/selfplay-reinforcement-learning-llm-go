@@ -29,19 +29,21 @@ def trace(folder,steps):
     """
     saved, pending = {}, []
     for path in sorted(folder.glob("*.jsonl.zst")):
-        with zstd.open(path,"rb") as stream:
+        # TextIOWrapper supplies line iteration, which ZstdDecompressionReader alone lacks.
+        # https://docs.python.org/3/library/io.html#io.TextIOWrapper
+        with zstd.open(path,"rt",encoding="utf-8") as stream:
             for line in stream:
                 # The event precedes the payload in records.Journal. Skip the much larger MCTS traffic.
                 head = line[:112]
-                if b'"event":"train_batch"' in head:
+                if '"event":"train_batch"' in head:
                     pending.append(line)
-                elif b'"event":"starting"' in head:
+                elif '"event":"starting"' in head:
                     pending = []
-                elif b'"event":"resumed"' in head:
+                elif '"event":"resumed"' in head:
                     step = json.loads(line)["updates"]
                     saved = {k:v for k,v in saved.items() if k<=step}
                     pending = []
-                elif b'"event":"update"' in head:
+                elif '"event":"update"' in head:
                     step = json.loads(line)["step"]
                     if not pending or step in saved:
                         raise ValueError(f"Ambiguous optimizer step {step}")
