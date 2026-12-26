@@ -6,7 +6,7 @@ The first player is post-trained Qwen3.5-0.8B with two new Go heads. Reinforceme
 
 ## Local setup
 
-The execution target is 64-bit Windows with Python 3.12, an NVIDIA GPU with bfloat16 support, an appropriate CUDA driver, [uv](https://docs.astral.sh/uv/getting-started/installation/), Git and a 64-bit GCC with [128-bit integers](https://gcc.gnu.org/onlinedocs/gcc/_005f_005fint128.html). The classical search opponent compiles on first use. Put `g++` on PATH. The Python referee, scripted rehearsal and reanalysis run without model weights. [Typst](https://typst.app/open-source/) compiles the paper.
+The execution target is 64-bit Windows with Python 3.12, an NVIDIA GPU with bfloat16 support, an appropriate CUDA driver, [uv](https://docs.astral.sh/uv/getting-started/installation/), Git and a 64-bit GCC with [128-bit integers](https://gcc.gnu.org/onlinedocs/gcc/_005f_005fint128.html). The classical search opponent compiles on first use. Put `g++` on PATH. The Python referee, scripted rehearsal and reanalysis run without model weights. [ReportLab](https://docs.reportlab.com/reportlab/userguide/) builds the paper with fonts shipped in the frozen development environment.
 
 ```powershell
 git clone https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go.git

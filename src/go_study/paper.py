@@ -46,7 +46,7 @@ REFS = [
     ("SciPy. Exact binomial test and confidence intervals.",
      "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.binomtest.html"),
     ("Lones. How to avoid machine learning pitfalls. Leakage and evaluation.","https://arxiv.org/pdf/2108.02497"),
-    ("Original preregistration, including the consented design and exclusions.",
+    ("Original preregistration, including the design and exclusions.",
      GIT+"/blob/preregistration-v1/reports/preregistration.md"),
     ("Study settings, ordered runs and timing rule.",BASE+"protocol/study.toml"),
     ("Run order amendment before model inference.",BASE+"reports/amendments.md"),
@@ -112,7 +112,7 @@ class Paper:
         def link(match):
             index = int(match[1])
             return f'<link href="{escape(REFS[index-1][1])}" color="{GREEN}">[{index}]</link>'
-        body = re.sub(r"\[(\d+)\]",link,escape(text.replace("**","")))
+        body = re.sub(r"\[(\d+)\]",link,escape(text.replace("**","").replace("→","to")))
         style = ParagraphStyle("main",fontName="Body",fontSize=pt,leading=pt*1.38,textColor=HexColor(color))
         part = Paragraph(body,style)
         _, height = part.wrap(self.w-2*pad,self.height)
@@ -216,7 +216,7 @@ def manuscript(data,path,assets):
         f"{trials} edges from the root, with one additional prediction to initialize it. The training policy "
         "samples an action from the visit fractions at temperature one. Set z to +1 for a win, 0 for a draw "
         "and -1 for a loss. Ignoring separate weight decay, the per-position objective is [1][21]")
-    p.formula("π(a) = N(a) / Σ N(b)        loss = -Σ π(a) log p(a) + (v - z)²")
+    p.formula("π(a) = N(a) / ∑ N(b)        loss = -∑ π(a) log p(a) + (v - z)²")
     p.p(f"Both sums range over L. Freeze the actor during collection, then uniformly shuffle complete-game "
         f"positions without replacement. Take one AdamW step per {train['batch']} examples. Discard the pool, "
         f"play with the updated actor and repeat for {train['blocks']} blocks. A longer game contributes more "
@@ -245,17 +245,17 @@ def manuscript(data,path,assets):
     p.table(["Arm","Move output and update","Experience at block one"],[
         ("A","Go heads and LoRA","Own search and reward"),
         ("B","Tied move tokens and LoRA","Own search and reward"),
-        ("H","Go heads only","Frozen Qwen backbone"),
+        ("H","Go heads, frozen Qwen","Own search and reward"),
         ("G","As A, Gumbel search","Own search and reward"),
         ("X","Full text model and heads","Own search and reward"),
         ("C, D","As A, B respectively","Teacher labels, original outcomes"),
         ("E, F","As A, B respectively","Teacher actions and outcomes")],[.13,.43,.44],20)
     p.p("Table 1. Both releases use all seven rows. Shared random A and X isolate the contribution of released "
         "weights at the same tuning mode. The frozen control changes the trainable set [16][17].",8.8,color=MUTED)
-    p.p(f"We begin with post-trained A on 9×9. A timing-only pilot switches to 7×7 if the slowest of three "
-        f"groups of 16 complete games projects beyond eight hours for 16 groups. Komi is 7 or 9 respectively. "
+    p.p("We begin with post-trained A on 9×9. A timing-only pilot switches to 7×7 if the slowest of three "
+        "groups of 16 complete games projects beyond eight hours for 16 groups. Komi is 7 or 9 respectively. "
         "The slowest examples-per-second rate times half an hour, rounded down to whole batches with a "
-        "one-batch minimum, fixes the common volume. Pilot weights are discarded [16][18].")
+        "one-batch minimum, fixes the common volume. Study models start afresh [16][18].")
     p.p(f"Relabeling uses the paired pure arm's initial weights, states and selected order. A "
         f"{s['teacher_visits']}-visit teacher supplies legal normalized root edge counts. Imitation instead "
         "learns actual teacher moves and outcomes. Only the first block differs. The change in state "
@@ -268,7 +268,7 @@ def manuscript(data,path,assets):
         "a draw half. Additional panels add uniform and eye-avoiding random play and then KataGo. Average "
         "its two budgets before averaging over the five opponents. The evaluation network is distinct from the "
         "teacher. Use the same opening, color and opponent streams before and after training [16].")
-    p.formula(f"Δ = 100 (final match points - initial match points) / {games}")
+    p.formula(f"Gain (pp) = 100 (final match points - initial match points) / {games}")
     p.p(f"The sole primary claim is that more than half of new Base A seeds gain at least "
         f"{data['threshold']} percentage points in direct play. A one-sided exact binomial test at "
         f"{ev['alpha']} needs at least 13 of {n} successes, with a separate two-sided 95% exact interval "
@@ -283,7 +283,7 @@ def manuscript(data,path,assets):
     for arm in data["arms"]:
         rows.append((arm["id"],arm["label"],f"{arm['evaluated']}/{arm['jobs']}",
                      fmt(arm["puct"]),fmt(arm["direct"])))
-    p.table(["Start and arm","Method","Seeds","Search Δ","Direct Δ"],rows,[.22,.31,.13,.17,.17],13.7,8)
+    p.table(["Start and arm","Method","Seeds","Search gain","Direct gain"],rows,[.22,.31,.13,.17,.17],13.7,8)
     p.p("Table 2. Completed study seeds and mean changes on the primary opponent pair in percentage points. "
         "Pending cells have no eligible result. Controls appear separately from each released initialization. "
         "Full per-opponent, paired and threshold records accompany the study [20][24].",8.6,color=MUTED)
