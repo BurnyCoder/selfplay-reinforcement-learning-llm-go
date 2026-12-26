@@ -58,6 +58,7 @@ REFS = [
     ("Research collection and checkpoints.",COLLECTION),
     ("Public data release and compressed histories.",HUB),
     ("Study explorer and replay.",SITE),
+    ("Update audit. Loss reconstruction and changes to effective parameters.",BASE+"docs/audit.md"),
 ]
 
 
@@ -308,8 +309,31 @@ def manuscript(data,path,assets):
         "may reward exploiting a weak opponent's endgame errors. The analysis retains losses, draws and early "
         "passes, audits symmetry-related overlaps, and reports a sensitivity analysis without affected openings "
         "[15][16]. Neither human rank nor independent rule understanding follows from a panel score.")
-    p.p(forecast(data)+" [17][20]",9.2)
+    if not data["runs"]:
+        p.p(forecast(data)+" [17][20]",9.2)
     if data["runs"]:
+        from .diagnostics import interpretation
+
+        latest = data["runs"][-1]
+        p.page("Appendix   /   Learning diagnostics")
+        p.head("Training behavior and parameter changes")
+        p.p(interpretation(latest)+" [20][24][26]",9.6)
+        p.figure(assets/"training.png",850/1440)
+        p.p("Figure 3. Each point in the first row uses a new batch. Policy cross-entropy measures how "
+            "surprising the target moves are under the legal policy. Mean squared error (MSE) measures "
+            "distance from the signed outcome. The second row averages rewards over selected positions "
+            "and counts distinct visited moves per searched root across complete games [20][26].",8.5,color=MUTED)
+        p.head("Search and game behavior",12)
+        blocks = latest["blocks"]
+        total = sum(b["positions"] for b in blocks)
+        passes = sum(b["passes"] for b in blocks)
+        short = sum(b["two_pass_games"] for b in blocks)
+        p.p(f"In {latest['id']}, {latest['games']:,} games contained {total:,} decisions. Of these, "
+            f"{passes:,} were passes ({100*passes/total:.2f}%). In {short:,} games both players passed "
+            "immediately. A short game can supply legal labels without establishing useful play. "
+            "The policy and value losses mix changes in the weights and changes in the positions encountered [20].",9.4)
+        p.head("Compute and projections",12)
+        p.p(forecast(data)+" [17][20]",9.1)
         for index in range(0,len(data["runs"]),15):
             p.page("Appendix   /   Measured runs")
             p.head("Run-level observations and coverage")

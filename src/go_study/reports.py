@@ -277,6 +277,17 @@ def render_reports(data,history=()):
     report = REPORTS/"experiments"
     update(ROOT/"README.md","status",main)
     update(ROOT/"README.md","scores",comparison)
+    diagram = ""
+    if data["runs"]:
+        from .diagnostics import interpretation
+
+        row = data["runs"][-1]
+        diagram = (f"### Training diagnostics for [{row['id']}](reports/experiments/{row['id']}/experiment.md)\n\n"
+                   f"{interpretation(row)} These checks alone cannot tell us whether the model plays better. "
+                   f"[Verify the updates](docs/audit.md) · [Source data](results/runs/{row['id']}.json).\n\n"
+                   "![Policy and value losses by update and mean reward and search diversity by block]"
+                   "(docs/assets/training.png)")
+    update(ROOT/"README.md","diagnostics",diagram)
     update(REPORTS/"runs.md","status",main+"\n\n"+run+"\n\n"+forecast(data))
     compute = (resources(data["runs"][-1]) if data["runs"] else
                "Local GPU only. No cloud charge. Electricity cost requires a tariff.")
