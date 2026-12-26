@@ -68,19 +68,19 @@ def report(d):
     """Overlapping samples are separate rows. Count terminal traversals even at a forced root."""
     run = d["run_id"]
     lines = [f"# What did search change in {run}?", "",
-             "[Exploratory plan and derivation](../../reviews/05-search-diagnostics.md) · "
+             ("[Exploratory plan and derivation](../../reviews/05-search-diagnostics.md) · "
              f"[Counts](../../../results/search/{run}.json) · [Run](experiment.md) · "
-             "[Replay instructions](../../../docs/audit.md#replay-a-search-without-loading-qwen)", "",note(d),"",
+             "[Replay instructions](../../../docs/audit.md#replay-a-search-without-loading-qwen)"), "",note(d),"",
              "## Did the search try a different move?", "",
-             f"We compare {d['trials']} PUCT traversals against the first traversal at that same root. "
+             (f"We compare {d['trials']} PUCT traversals against the first traversal at that same root. "
              f"Opening means up to the first {d['opening_plies']} moves of each training game, including passes. "
              "Selected means positions actually used for gradient updates. Both subsets overlap with all moves "
-             "and can overlap each other. Expert targets are excluded.", "",
-             "N counts decisions with at least two legal actions. All means and fractions use N. Forced choices "
+             "and can overlap each other. Expert targets are excluded."), "",
+             ("N counts decisions with at least two legal actions. All means and fractions use N. Forced choices "
              "are listed separately. Legal and visited count distinct moves on average. Same target means every "
              "visit went to the first edge. Other mass is the mean total variation distance from the one-visit "
              "target. Other move compares the actual sampled action to the first edge. Terminal traversals include "
-             "forced positions and can count several paths ending during the same search.", "",
+             "forced positions and can count several paths ending during the same search."), "",
              "| Block | Subset | N | Forced | Legal | Visited | Same target | Other mass | Other move | Terminal traversals |",
              "|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for x in d["blocks"]:
@@ -94,14 +94,14 @@ def report(d):
     if "early" in d:
         lines.extend(["","## How did the backed-up value affect the second traversal?", "",
                       f"![Opening search by block](../../../docs/assets/search-{run}.png)", "",
-                      "The observed and modified choices share the same position, noisy prior, first move, "
+                      ("The observed and modified choices share the same position, noisy prior, first move, "
                       "visit penalty and tie stream. A repeat visits that move again. We remove the scaled "
                       "action value for this choice only. Lost and new repeats show both directions of change. "
                       "Min legal includes every opening decision. Batches counts replayed actor calls. "
-                      "The remaining columns use N as above.", "",
-                      "The value v predicts the outcome for the current player. The first return q expresses "
+                      "The remaining columns use N as above."), "",
+                      ("The value v predicts the outcome for the current player. The first return q expresses "
                       "the leaf value from that player's perspective. Max prior is the average probability of "
-                      "the most likely legal action after adding exploration noise.", "",
+                      "the most likely legal action after adding exploration noise."), "",
                       "| Block | N | Min legal | Batches | Mean v | Max prior | q > v | Repeats | Without value | Lost | New |",
                       "|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"])
         for e in d["early"]["blocks"]:
@@ -110,8 +110,8 @@ def report(d):
                          f"{e['value_sum']/n:+.4f} | {e['top_sum']/n:.2%} | {e['positive_gap']:,} | "
                          f"{e['repeat']:,} | {e['neutral']:,} | {e['changed']:,} | {e['reverse']:,} |")
     lines.extend(["","## Limits", "",
-                  "Moves within a game are dependent. The counts describe these exact trajectories. Concentration "
+                  ("Moves within a game are dependent. The counts describe these exact trajectories. Concentration "
                   "on one root move can coexist with deeper exploration. Changing the second choice does not tell "
                   "us what the next leaf would have returned, what later visits would have done or whether that "
-                  "alternative would have won. The [registered match test](../../preregistration.md) stays separate."])
+                  "alternative would have won. The [registered match test](../../preregistration.md) stays separate.")])
     return "\n".join(lines)
