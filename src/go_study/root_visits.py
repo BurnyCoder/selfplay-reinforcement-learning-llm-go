@@ -18,7 +18,7 @@ CFG = DESIGN["search"]
 DEPTH = max(DESIGN["evaluation"]["lengths"])
 
 
-def first_action(d,seed):
+def root_prior(d,seed):
     """At an unvisited root the exploitation term is zero and all bonus denominators are one.
 
     Reconstruct the training draw from rollout.py without calling the original network.
@@ -30,7 +30,12 @@ def first_action(d,seed):
     noise = rng.dirichlet(np.full(len(legal),CFG["concentration"]/len(legal)))
     weight = CFG["noise_fraction"]
     mixed = (1-weight)*prior+weight*noise
-    # Retain the scalar multiplier because floating-point ties must match the original.
+    return legal,mixed,rng
+
+
+def first_action(d,seed):
+    """Retain the scalar multiplier because floating-point ties must match the original."""
+    legal,mixed,rng = root_prior(d,seed)
     bonus = CFG["pb_init"]+math.log1p(2/CFG["pb_base"])
     return int(legal[tied_max(bonus*mixed,rng)])
 
@@ -111,6 +116,10 @@ def run(run_id,folder=None):
     target = RESULTS/"search"/f"{run_id}.json"
     if result["run_id"]!=run_id:
         raise ValueError("Different run ID")
+    if record["config"]["job"]["band"]==0 and record["config"]["job"]["start"]=="post" and record["config"]["job"]["arm"]=="A":
+        from .opening_search import replay
+
+        result["early"] = replay(folder or LOCAL/run_id,record,result,extract=folder is None)
     if folder is None:
         write_json(target,result)
     elif read_json(target)!=result:
