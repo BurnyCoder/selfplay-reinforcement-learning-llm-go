@@ -31,6 +31,7 @@ The following commands are the study maintainer's sequence. Each new model phase
 |---|---|
 | `pilot time` | Warm up post-trained A with MCTS. Time three groups of 16 games and their updates on 9×9. Repeat on 7×7 only when required. |
 | `pilot main` | After releasing the timing model, train a new post-trained A player on the selected board for 16 blocks. |
+| `pause RUN_ID` | Ask the named active worker to save its state and exit at a move, teacher batch or optimizer boundary. Confirm the paused state in the local monitor. |
 | `resume RUN_ID` | Continue an interrupted training run from its last verified local snapshot. |
 | `evaluate RUN_ID` | After the training release, compare start and finish with search, then direct play. Repeat the command to resume an interrupted evaluation. |
 | `pilot base-A` | After the first pilot's evaluation, check one common block starting at the original Base checkpoint. |
@@ -58,5 +59,7 @@ For the study maintainer, start with `go-study publish preflight` on the merged 
 ## Recovery and failure
 
 Time-stamped `logs/RUN_ID/*.jsonl.zst` segments contain full inputs and outputs. A smaller live snapshot at `logs/live.json` feeds only the local monitor. [Recovery](../src/go_study/records.py) writes two alternating local snapshots of optimizer, parameters, game state, progress and random streams. Checksums guard restart. Never load a third-party optimizer snapshot. Retain the failed attempt if recovery is impossible. A cutoff is never scored as a draw.
+
+Use `uv run --no-sync go-study pause RUN_ID` in another terminal for an orderly stop. It takes the original run ID for either phase. [The request](../src/go_study/records.py) is scoped to the current process start time. The [training snapshot](../src/go_study/training.py) retains the current player, optimizer, random streams and partial games. The [evaluation cursor](../src/go_study/evaluation.py) retains unscored positions and elapsed match time. Resume explicitly with `resume RUN_ID` for training or `evaluate RUN_ID` for matches. The worker does not schedule another start.
 
 The effective batch has 64 positions, with smaller groups processed before taking an optimizer step. LoRA changes low-rank matrices inside the language model. Each block consumes fresh games once, then plays again with the updated model. [Training code](../src/go_study/training.py) · [Optimizer](../src/go_study/model.py) · [Loss](../src/go_study/learning.py) · [Search](../src/go_study/search.py) · [Statistical analysis](../src/go_study/analysis.py).

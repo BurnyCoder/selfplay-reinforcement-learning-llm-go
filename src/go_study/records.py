@@ -126,6 +126,31 @@ class Meter:
         return {**usage, "peaks": dict(self.peaks)}
 
 
+class Paused(Exception):
+    """Stop only after the current move or optimizer step can be recovered."""
+
+
+def request_pause(run,root=LOGS):
+    """Address a specific running session so a delayed request cannot pause a future run."""
+    live = read_json(root/"live.json")
+    start = live["starting"]
+    phase = start["phase"]
+    rid = run+("-evaluation" if phase=="evaluation" else "")
+    if (live["run_id"]!=rid or start["settings"]["job"]["run_id"]!=run or
+            any(k in live for k in ("paused","complete","verified","error"))):
+        raise ValueError("This worker is not active or has already completed its updates")
+    write_json(root/rid/"pause.json",{"at":start["at"]})
+    return f"Requested a pause of {run} after a recoverable {phase} step. Check live.json for paused."
+
+
+def pause_requested(log):
+    """One local file lookup at a safe boundary. Scripted and test journals need no signal."""
+    if not isinstance(log,Journal) or "starting" not in log.live:
+        return False
+    path = log.folder/"pause.json"
+    return path.is_file() and read_json(path)["at"]==log.live["starting"]["at"]
+
+
 class Journal:
     """Print every full event immediately and maintain a small bounded dashboard snapshot."""
 
@@ -177,11 +202,15 @@ class Journal:
             self.refresh = time.monotonic() + 1.
 
     def __exit__(self, kind, value, tb):
-        if kind is not None:
+        if kind is Paused:
+            self.emit("paused",stage=str(value))
+            (self.folder/"pause.json").unlink(missing_ok=True)
+        elif kind is not None:
             self.emit("error", message=f"{kind.__name__}: {value}")
         if self.handle:
             self.handle.close()
         write_json(self.root/"live.json", self.live)
+        return kind is Paused
 
 
 class Snapshots:

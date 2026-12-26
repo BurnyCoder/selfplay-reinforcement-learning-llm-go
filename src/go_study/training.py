@@ -6,7 +6,7 @@ from pathlib import Path
 import torch
 
 from .calibration import synchronize
-from .records import Snapshots, now, read_json, read_lines, write_json, write_lines
+from .records import Paused, Snapshots, now, pause_requested, read_json, read_lines, write_json, write_lines
 from .registry import DATA, DESIGN, LOCAL, digest, stable_seed
 from .rollout import new_games, play_batch, samples, select_games
 
@@ -90,8 +90,11 @@ class Runner:
 
     def tick(self, stage):
         """Check time after each simultaneous ply and each optimizer step."""
-        if time.monotonic() - self.last >= 480:
+        pause = pause_requested(self.log)
+        if pause or time.monotonic() - self.last >= 480:
             self.save()
+        if pause:
+            raise Paused(stage)
         self.hook(stage)
 
     def start(self):
@@ -123,6 +126,7 @@ class Runner:
         if source != "pure":
             if self.instructor is None:
                 raise RuntimeError("Expert required for this first block")
+            self.instructor.on_batch = lambda: self.tick("teacher")
             games, ids = self.instructor.provide(spec, self.space)
         else:
             games = c["games"]

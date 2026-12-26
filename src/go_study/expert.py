@@ -30,6 +30,7 @@ class Instructor:
         if engine.role != "teacher":
             raise ValueError("Evaluation networks cannot teach")
         self.engine, self.root, self.locate = engine, root, locate
+        self.on_batch = lambda: None
 
     def provide(self, spec, space):
         """Only intervention block one can read the cache. Four imitation variants share a seed."""
@@ -68,6 +69,7 @@ class Instructor:
         outputs = self.engine.batch(states,VISITS,seeds)
         write_lines(path,({"input":s,"output":o} for s,o in zip(signatures,outputs,strict=True)))
         self.calls += len(states)
+        self.on_batch()
         return outputs
 
     def relabel(self,spec,space,folder):
