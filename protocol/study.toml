@@ -1,0 +1,73 @@
+# Design v1. The public preregistration explains which quantities the pilot determines.
+version = 1
+date = "2026-12-26"
+seeds = [31484801,24734776,67761244,50220433,79903946,64456632,20422399,37265575,23157406,60782700,15981328,72060836,65056439,69333250,11253570,66252002,86343127,24004512]
+development = [91000001,91000002,91000003,91000004,91000005,91000006,91000007,91000008]
+# Process Post first. Base A alone determines the confirmatory verdict.
+order = ["post","base"]
+pure = ["post-A","base-A","post-B","base-B","post-H","base-H","random-A","post-G","base-G","post-X","base-X","random-X"]
+relabel = ["post-C","base-C","post-D","base-D"]
+imitate = ["post-E","base-E","post-F","base-F"]
+initial = 3
+common = 8
+primary = "base-A"
+replication = "post-A"
+github = "BurnyCoder/selfplay-reinforcement-learning-llm-go"
+collection = "BurnyCoder/learning-go-through-self-play-and-mcts-with-qwen-6b302d537f2cb348ec982765"
+hub = "BurnyCoder/qwen-go-selfplay"
+
+[post]
+id = "Qwen/Qwen3.5-0.8B"
+revision = "2fc06364715b967f1860aea9cf38778875588b17"
+
+[base]
+id = "Qwen/Qwen3.5-0.8B-Base"
+revision = "dc7cdfe2ee4154fa7e30f5b51ca41bfa40174e68"
+
+[calibration]
+boards = [9,7]
+komi = [7,9]
+groups = 3
+games = 16
+block_seconds = 1800
+hours = 8
+pilot_hours = 12
+
+[search]
+simulations = 16
+pb_init = 1.25
+pb_base = 19652
+noise_fraction = 0.25
+concentration = 10.0
+gumbel_candidates = 8
+gumbel_scale = 1.0
+gumbel_visit = 50
+teacher_visits = 64
+
+[training]
+blocks = 16
+batch = 64
+rank = 8
+alpha = 16
+adapter_lr = 0.0001
+heads_lr = 0.0003
+full_lr = 0.00001
+weight_decay = 0.01
+grad_norm = 1.0
+dropout = 0.0
+adam_betas = [0.9,0.999]
+epsilon = 1e-8
+targets = ["q_proj","v_proj","in_proj_qkv"]
+
+[evaluation]
+test_seed = 2597473
+development_seed = 4456683
+opponent_seed = 3965891
+lengths = [4,6,8,10]
+per_length = 16
+settings = ["tactical","uct","uniform","eye","kata8","kata64"]
+uct_simulations = 128
+threshold_pp = 5
+alpha = 0.05
+bootstrap = 20000
+bootstrap_seed = 4250211
