@@ -13,7 +13,7 @@
 
 Latest record **dev-timing9-post-A-01**. It completed 48 games and 82 optimizer updates in 43.7 minutes of recorded block time. The timing rule selects 9×9 and 3,072 positions per block. This measures throughput only.
 
-**Last operational snapshot** · 2026-12-26 23:31:57 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 0/16 blocks saved, 0 optimizer updates, 2,005 positions collected toward 3,072 in this block · in progress.
+**Last operational snapshot** · 2026-12-26 23:50:30 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 1/16 blocks saved, 48 optimizer updates, 1,457 positions collected toward 3,072 in this block · in progress.
 <!-- end status -->
 
 [Interactive study](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/) · [Paper](reports/paper.pdf) · [Summary](reports/summary.md) · [Hugging Face collection](https://huggingface.co/collections/BurnyCoder/learning-go-through-self-play-and-mcts-with-qwen-6b302d537f2cb348ec982765) · [Public evidence](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay) · [Glossary](docs/glossary.md)
@@ -28,6 +28,12 @@ Latest record **dev-timing9-post-A-01**. It completed 48 games and 82 optimizer 
 Replaying 5,248 positions reproduced the policy and value losses for 82 updates. Maximum absolute error across both terms and their sum was 8e-07. The effective LoRA update changed 30 of 30 adapted matrices. Go output layers changed in 85,075 of 85,075 entries. These checks alone cannot tell us whether the model plays better. [Verify the updates](docs/audit.md) · [Source data](results/runs/dev-timing9-post-A-01.json).
 
 ![Policy and value losses by update and mean reward and search diversity by block](docs/assets/training.png)
+
+### Did search try other moves?
+
+In the last block of dev-timing9-post-A-01, 160/160 opening decisions with alternatives put all 16 visits on the first move explored. The second traversal repeated that move 160/160 times with the recorded value term and 19/160 times with that term set to zero. Removing it prevented 141 repeats and introduced 0. This exploratory replay measures search behavior. It cannot establish a change in playing strength. [All blocks and denominators](reports/experiments/dev-timing9-post-A-01/search.md) · [Replay the comparison](docs/audit.md#replay-a-search-without-loading-qwen)
+
+![Opening choices with and without the backed-up value](docs/assets/search-dev-timing9-post-A-01.png)
 <!-- end diagnostics -->
 
 ### Reproduce the first Qwen run

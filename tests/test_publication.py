@@ -49,6 +49,38 @@ def test_recover_partial_upload_without_duplicates():
     assert mock.files==contents and len(mock.sent)==3
 
 
+def test_publish_only_the_trace_bound_to_this_run(monkeypatch,tmp_path):
+    """The presence of local files alone must never extend the published file list."""
+    from go_study import publication
+    from go_study.opening_search import FILENAME
+    from go_study.records import write_json
+    from go_study.registry import digest
+
+    monkeypatch.setattr(publication,"RESULTS",tmp_path)
+    monkeypatch.setattr(publication,"LOCAL",tmp_path)
+    folder = tmp_path/"pilot"
+    folder.mkdir()
+    updates = folder/"updates.jsonl.zst"
+    updates.write_bytes(b"losses")
+    trace = folder/FILENAME
+    trace.write_bytes(b"opening")
+    write_json(tmp_path/"runs/pilot.json",{"training":{"blocks":[]},
+               "audit":{"replay":{"sha256":digest(updates)}}})
+    path = f"runs/pilot/{FILENAME}"
+    assert path not in publication.raw_files("pilot")
+    summary = {"run_id":"other","early":{"sha256":digest(trace)}}
+    file = tmp_path/"search/pilot.json"
+    write_json(file,summary)
+    with pytest.raises(ValueError,match="trace"):
+        publication.raw_files("pilot")
+    summary["run_id"] = "pilot"
+    write_json(file,summary)
+    assert publication.raw_files("pilot")[path]==trace
+    trace.write_bytes(b"unexpected")
+    with pytest.raises(ValueError,match="trace"):
+        publication.raw_files("pilot")
+
+
 def test_allowlist_no_secret_or_state():
     for path in [".env",".env.local","logs/status.json","private/optimizer.pt",
                  "results/local/secret.json","src/.env","docs/../.env","docs/secret.pem",

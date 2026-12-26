@@ -161,6 +161,14 @@ def raw_files(run):
     if digest(folder/"updates.jsonl.zst")!=record["audit"]["replay"]["sha256"]:
         raise ValueError("Update trace changed since verification")
     include.add("updates.jsonl.zst")
+    # Only the reduced, replayed opening trace is public. Do not copy the journal.
+    summary = RESULTS/"search"/f"{run}.json"
+    if summary.exists() and (observed:=read_json(summary)).get("early"):
+        from .opening_search import FILENAME
+
+        if observed["run_id"]!=run or digest(folder/FILENAME)!=observed["early"]["sha256"]:
+            raise ValueError("Opening trace differs from the verified replay")
+        include.add(FILENAME)
     for key in ("teacher","calibration","evaluation"):
         if key in record:
             include.add(key+".json")
@@ -199,7 +207,7 @@ The first training run uses post-trained Qwen3.5-0.8B on 9×9 with {data['simula
 
 ## Files and interpretation
 
-The [project mirror](tree/main/project) includes source, tests, environments, protocol, review reports, public site, paper and compact evidence. Each released run adds complete zstd-compressed trajectories under `runs/RUN_ID/blocks`. Every line represents one game with move IDs, legal actions, root visits, targets, final margin and outcome. Selection files fix optimizer order. Each `updates.jsonl.zst` contains the actual inputs, logits and value predictions used for each optimizer step. [Verify the training losses]({GIT}/blob/{revision}/docs/audit.md) without a GPU. Separate match files follow evaluation. See [the record format and replay instructions]({GIT}/blob/{revision}/docs/reproduce.md).
+The [project mirror](tree/main/project) includes source, tests, environments, protocol, review reports, public site, paper and compact evidence. Each released run adds complete zstd-compressed trajectories under `runs/RUN_ID/blocks`. Every line represents one game with move IDs, legal actions, root visits, targets, final margin and outcome. Selection files fix optimizer order. Each `updates.jsonl.zst` contains the actual inputs, logits and value predictions used for each optimizer step. [Verify the training losses]({GIT}/blob/{revision}/docs/audit.md) without a GPU. Post-trained A development releases with an opening diagnostic include `opening-search.jsonl.zst`. These are the saved network responses needed to [replay search and isolate the second choice]({GIT}/blob/{revision}/docs/audit.md#replay-a-search-without-loading-qwen) without rerunning Qwen. Separate match files follow evaluation. See [the record format and replay instructions]({GIT}/blob/{revision}/docs/reproduce.md).
 
 Study claims concern the fixed opponent panel, not human ranks or unaided knowledge of Go rules. Never mix the development or scripted records into the registered test. Earlier exposure to Go is unknown. Original weights and third-party engines are retrieved separately, subject to their own terms.
 

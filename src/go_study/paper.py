@@ -58,7 +58,8 @@ REFS = [
     ("Research collection and checkpoints.",COLLECTION),
     ("Public data release and compressed histories.",HUB),
     ("Study explorer and replay.",SITE),
-    ("Update audit. Loss reconstruction and changes to effective parameters.",BASE+"docs/audit.md"),
+    ("Update audit. Loss reconstruction, parameter changes and search replay.",BASE+"docs/audit.md"),
+    ("Exploratory search intervention, assumptions and equations.",BASE+"reports/reviews/05-search-diagnostics.md"),
 ]
 
 
@@ -349,6 +350,36 @@ def manuscript(data,path,assets):
                     f"{row['updates']} updates in {row['t']/60:.2f} min. {outcome}",8.6,gap=7)
             p.p("Development and timing records remain separate from Table 2. Minutes include measured block "
                 "time only. Changes are in percentage points. Resources and raw records [20][24].",9,color=MUTED)
+    replays = [r for r in data["runs"] if r.get("search_diagnostics",{}).get("early")]
+    for index,row in enumerate(replays):
+        from .search_report import note
+
+        d = row["search_diagnostics"]
+        blocks = d["early"]["blocks"]
+        p.page("Appendix   /   Exploratory replay")
+        p.head("What made the search revisit the same move?")
+        p.p(note(d)+" [20][24][27]",9.8)
+        p.figure(assets/f"search-{row['id']}.png",.5)
+        p.p("Figure 4"+chr(97+index)+
+            f". Each bar uses the same opening decisions within a block. All {sum(b['batches'] for b in blocks):,} "
+            "batched predictions reproduce the recorded search. Only the middle bar intervenes, holding "
+            "the prior, first move, visit penalty and tie stream fixed [20][24][26].",8.6,color=MUTED)
+        p.head("A test at the second root selection",12)
+        p.p("The first traversal selects from the noisy prior. Write v for the network value at the root and "
+            "q for the return of that traversal from the root player's perspective. The updated parent mean "
+            "is (v + q)/2. Parent-and-sibling scaling gives unseen actions zero and the visited edge a "
+            "score that can reach one even for a small positive difference [9][27].",9.6)
+        p.formula("g = (q − v)/2        value contribution = max(g, 0) / max(|g|, 1e-8)")
+        p.p("Setting this contribution to zero measures whether the backed-up score was decisive at this "
+            "selection. The last bar instead uses actual full-search counts. Every visit returning to the "
+            "same edge gives the same policy target as one traversal, even if the search explores many "
+            "continuations below that edge [5][9][27].",9.6)
+        p.head("Scope of the evidence",12)
+        p.p(f"The minimum number of legal actions across these opening decisions was "
+            f"{min(b['minimum_legal'] for b in blocks)}. Moves are correlated within each game. We chose the "
+            "analysis after observing low diversity in the timing run. No unobserved child is evaluated. "
+            "The intervention cannot estimate the downstream effect of changing search, training or play. "
+            "The registered Gumbel comparison and primary match test remain separate [16][20][27].",9.6)
     p.page("Appendix   /   Sources")
     p.head("Reproducibility and references")
     p.p("Click the citations or entries to open each source. Exact checkpoint IDs, source code, licenses and "
@@ -360,7 +391,7 @@ def manuscript(data,path,assets):
         size = min(8.7,8.7*p.w/stringWidth(text,"Body",8.7))
         p.text(p.left,p.y,text,size,"Body",GREEN)
         p.c.linkURL(url,(p.left,p.height-p.y-3,p.left+p.w,p.height-p.y+9),relative=0,thickness=0)
-        p.y += 6.6
+        p.y += 5.2
     p.y += 15
     p.head("Research transparency",11)
     p.p("The preregistration predates model inference. The execution-order amendment preserves the direct "
