@@ -2,9 +2,11 @@
 
 A language model can try several moves before choosing one. Does it learn enough from those trials to play better **when we turn search off**? This study teaches two small Qwen models by letting them play both sides of a Go board. A rules engine supplies legal moves. No expert provides a move or a score during the pure self-play runs.
 
-We will try [post-trained Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) first and [Qwen3.5-0.8B-Base](https://huggingface.co/Qwen/Qwen3.5-0.8B-Base) second. The preregistered primary test concerns Base. We will also measure the benefit of search, compare with the same network starting from random weights and test two ways of learning from an expert.
+We will try **self-play reinforcement learning with search enabled** on [post-trained Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) first and [Qwen3.5-0.8B-Base](https://huggingface.co/Qwen/Qwen3.5-0.8B-Base) second. The preregistered primary test concerns Base. We will also measure the benefit of search, compare with the same network starting from random weights and test two ways of learning from an expert.
 
-**Registration stage.** No project model has played a game. The two entries in the [public collection](https://huggingface.co/collections/BurnyCoder/learning-go-through-self-play-and-mcts-with-qwen-6b302d537f2cb348ec982765) are the original Qwen releases. All study scores are pending.
+We will evaluate the starting and trained players with search first, then repeat with search off on identical openings. [Execution order and rationale](reports/amendments.md).
+
+**Implementation stage.** No project model has played a game. The two entries in the [public collection](https://huggingface.co/collections/BurnyCoder/learning-go-through-self-play-and-mcts-with-qwen-6b302d537f2cb348ec982765) are the original Qwen releases. All study scores are pending.
 
 [Protocol](reports/preregistration.md) · [Plan](reports/plan.md) · [Run matrix](reports/runs.md) · [Progress](reports/progress.md) · [Amendments](reports/amendments.md)
 

@@ -11,3 +11,7 @@ The three [reviews](literature-review.md), [plan](plan.md), [prospective protoco
 | Training and evaluation releases | 0 | 360 |
 
 Next comes the design audit, followed by implementation, tests and a public preflight release. Post-trained A will run first and Base A second. See [run assumptions](runs.md#pilot-cost-and-timing) for hardware and the conditional duration. Actual compute and time are unknown. No cloud charges or training resource use have been incurred. No wait is scheduled during implementation.
+
+## 26 December 2026 · Core implementation
+
+The [design review](reviews/01-design.md), [referee](../src/go_study/go.py), [search](../src/go_study/search.py), [Qwen wrapper](../src/go_study/model.py), [reinforcement learning loop](../src/go_study/training.py) and their test specifications are on GitHub. Validation is pending. Work continues on fixed opponents, match statistics, release tools and public reporting. Both pinned releases have been downloaded. No inference, GPU training, evaluation costs or measured rates yet. [Search will run first](amendments.md) on post-trained A. The 60 initial and 120 later assignments remain pending.
