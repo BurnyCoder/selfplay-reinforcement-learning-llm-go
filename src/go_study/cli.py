@@ -48,6 +48,9 @@ def main(argv=None):
     verify = sub.add_parser("verify-updates",help="Recompute all policy and outcome losses without a model")
     verify.add_argument("run",type=run_id)
     verify.add_argument("--folder",type=Path,help="Local directory containing the public run files")
+    visits = sub.add_parser("root-visits",help="Reconstruct the first PUCT traversal on frozen games")
+    visits.add_argument("run",type=run_id)
+    visits.add_argument("--folder",type=Path,help="Verify against an independent public data download")
     sub.add_parser("status",help="Save an outcome-free progress snapshot from the current journal")
     report = sub.add_parser("report",help="Rebuild the public manuscript, site evidence, figures and tables")
     report.add_argument("--screenshots",action="store_true",help="Also render desktop and phone figures in Chromium")
@@ -81,6 +84,11 @@ def main(argv=None):
         if any(result[k]!=saved["audit"]["replay"][k] for k in ("steps","examples","sha256")):
             raise ValueError("Replayed outputs differ from the frozen result")
         print(json.dumps(result,indent=2))
+        return
+    if args.command=="root-visits":
+        from .root_visits import run
+
+        print(json.dumps(run(args.run,args.folder),indent=2))
         return
     if args.command=="status":
         from .progress import capture, status_text
