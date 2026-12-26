@@ -1,0 +1,23 @@
+# Releases and network families reviewed in reports/state-of-the-art-review.md.
+# https://github.com/lightvector/KataGo/releases/tag/v1.19.0
+[cuda]
+url = "https://github.com/lightvector/KataGo/releases/download/v1.19.0/katago-v1.19.0-cuda13.2-cudnn9.24.0-windows-x64.zip"
+sha256 = "017fdc50ee1ccfc2a4b761d22aece7b7b3dc07aa3c9d3aef7dbe54811daf6846"
+
+[eigen]
+url = "https://github.com/lightvector/KataGo/releases/download/v1.19.0/katago-v1.19.0-eigenavx2-windows-x64.zip"
+sha256 = "7588bd946392f8d7f6dc84bbf4420bcd03c6176bb31a2ca38e69db63a23a89ed"
+
+# Use a distinct historical generalist for every evaluation setting.
+[evaluation]
+url = "https://github.com/lightvector/KataGo/releases/download/v1.3/g170e-b10c128-s1141046784-d204142634.txt.gz"
+sha256 = "3d8a24697ba25fe4da39af4c2b6bd405907b0ad8295322f5a550fa2d8fe4a2f4"
+
+# https://katagotraining.org/extra_networks/ warns against using this net on other sizes.
+[teacher9]
+url = "https://media.katagotraining.org/uploaded/networks/models_extra/kata9x9-b18c384nbt-20231025.bin.gz"
+sha256 = "a1298ce1adc1dad7bd868ca962b2384cc8388ed373a00e6bae1114fa6f9e2d61"
+
+[teacher7]
+url = "https://github.com/lightvector/KataGo/releases/download/v1.4.5/g170e-b20c256x2-s5303129600-d1228401921.bin.gz"
+sha256 = "7c8a84ed9ee737e9c7e741a08bf242d63db37b648e7f64942f3a8b1b5101e7c2"
