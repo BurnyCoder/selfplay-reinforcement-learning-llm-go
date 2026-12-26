@@ -315,7 +315,7 @@ function showProgress(row) {
   const positions=cfg.volume?count(collected)+" positions from finished batches · "+count(cfg.volume)+" selected per block":"Timing group";
   const active=row.move?.block===block?row.move.active:0;
   const step=row.update?.block===block || row.checkpoint?.phase==="learn";
-  const doing=row.complete?"Updates complete":step?"Fitting policy and value":active?active+" games active":"Preparing games";
+  const doing=row.complete?"Updates complete":step?"Fitting policy and value":active===1?"1 game active":active?active+" games active":"Preparing games";
   const activity=localState==="Live"||row.complete?doing:"Last recorded stage · "+doing;
   const budget=row.progress;
   const processed=budget?.target_examples?" · "+count(budget.examples)+" / "+count(budget.target_examples)+" positions used":"";
