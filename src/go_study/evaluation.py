@@ -110,7 +110,28 @@ class Opponents:
         return [(basic(name,s,seed),{}) for s,seed in zip(states,seeds,strict=True)]
 
 
-def audit_match(g):
+def audit_opponent(state,name,move,d):
+    """Check deterministic bot outputs and recorded engine decisions without a network call."""
+    if name=="uct":
+        visits = np.asarray(d["visits"])
+        if (visits.shape!=state.legal.shape or not np.issubdtype(visits.dtype,np.integer)
+                or (visits<0).any() or visits[~state.legal].any() or visits[move]!=visits.max()
+                or visits.sum()!=DESIGN["evaluation"]["uct_simulations"]):
+            raise ValueError("Invalid classical search evidence")
+    elif name in ("kata8","kata64"):
+        from .katago import decode, query
+
+        q = d["query"]
+        if q!=query(state,int(name[4:]),q["id"]) or not q["id"].endswith("-"+str(d["seed"])):
+            raise ValueError("Mismatched engine input")
+        reply = decode(state,q,d["response"])
+        if reply["move"]!=move or any(d[k]!=v for k,v in reply.items()):
+            raise ValueError("Mismatched engine decision")
+    elif basic(name,state,d["seed"])!=move:
+        raise ValueError("Mismatched fixed opponent move")
+
+
+def audit_match(g,verify_opponents=False):
     """Verify game, points, side, turn count, move legality and search budget independently."""
     if g["moves"][:len(g["opening"])] != g["opening"]:
         raise ValueError("Opening was changed")
@@ -120,14 +141,24 @@ def audit_match(g):
         raise ValueError("Points do not agree with game")
     state = replay(g["size"],g["opening"])
     for move,d in zip(g["moves"][len(g["opening"]):], g["decisions"], strict=True):
-        if state.turn == g["color"]:
+        actor = state.turn==g["color"]
+        expected = stable_seed(g["match_seed"],"player" if actor else "bot",len(state.moves))
+        if d["seed"]!=expected or d["source"]!="evaluation":
+            raise ValueError("Changed evaluation stream or source")
+        if actor:
             if d["role"] != "player" or d["legal"] != np.flatnonzero(state.legal).tolist():
                 raise ValueError("Invalid actor or mask")
             key = "visits" if g["mode"] == "puct" else "policy"
-            if d[key][move] != max(d[key]) or sum(d["visits"]) != g["trials"]:
+            visits,policy = np.asarray(d["visits"]),np.asarray(d["policy"])
+            if (d[key][move]!=max(d[key]) or visits.shape!=state.legal.shape or policy.shape!=visits.shape
+                    or not np.issubdtype(visits.dtype,np.integer) or (visits<0).any() or visits[~state.legal].any()
+                    or visits.sum()!=g["trials"] or policy[~state.legal].any() or (policy<0).any()
+                    or not np.isclose(policy.sum(),1.) or not -1<=d["value"]<=1):
                 raise ValueError("Decision differs from evaluation rule")
         elif d["role"] != g["opponent"]:
             raise ValueError("Missing opponent")
+        elif verify_opponents:
+            audit_opponent(state,g["opponent"],move,d)
         state = state.play(move)
 
 
