@@ -9,7 +9,9 @@
 **Evaluation also starts with search enabled.** We compare the starting and trained players, then turn search off and repeat on identical openings. Do the players retain what they learned without looking ahead? That is the [preregistered primary test for Base](reports/preregistration.md#question-and-prediction). We measure the extra strength from search separately. [Execution order and rationale](reports/amendments.md).
 
 <!-- begin status -->
-Model checks are pending.
+**0/180 study runs evaluated** · 0/60 initial · 0/120 deferred · 0 study models trained · 180 evaluations outstanding · 0 development runs trained.
+
+The first model-free test suite passed 63 checks. The example game uses a scripted player. Qwen has no measured score yet.
 <!-- end status -->
 
 [Interactive study](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/) · [Paper](reports/paper.pdf) · [Summary](reports/summary.md) · [Hugging Face collection](https://huggingface.co/collections/BurnyCoder/learning-go-through-self-play-and-mcts-with-qwen-6b302d537f2cb348ec982765) · [Public evidence](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay) · [Glossary](docs/glossary.md)
@@ -60,7 +62,28 @@ Each checkpoint plays both colors against fixed opponents on the same openings. 
 Mean score changes in percentage points on the same tactical and classical MCTS panel. Each player faces both opponents from both sides of the same openings. A positive change means the trained player scored higher. Development games and the [scripted test](results/rehearsal.json) never contribute. [Source records](results/study.json) · [Individual experiments](reports/experiments/experiments.md)
 
 <!-- begin scores -->
-Pending
+| Starting weights | Arm | Intervention | Trained | Evaluated | Search Δ | Direct Δ |
+|---|---|---|---:|---:|---:|---:|
+| Post | A | Self-play | 0/18 | 0/18 | Pending | Pending |
+| Base | A | Self-play | 0/18 | 0/18 | Pending | Pending |
+| Post | B | Token moves | 0/8 | 0/8 | Pending | Pending |
+| Base | B | Token moves | 0/8 | 0/8 | Pending | Pending |
+| Post | H | Heads only | 0/8 | 0/8 | Pending | Pending |
+| Base | H | Heads only | 0/8 | 0/8 | Pending | Pending |
+| Random | A | Self-play | 0/8 | 0/8 | Pending | Pending |
+| Post | G | Gumbel | 0/8 | 0/8 | Pending | Pending |
+| Base | G | Gumbel | 0/8 | 0/8 | Pending | Pending |
+| Post | X | Full training | 0/8 | 0/8 | Pending | Pending |
+| Base | X | Full training | 0/8 | 0/8 | Pending | Pending |
+| Random | X | Full training | 0/8 | 0/8 | Pending | Pending |
+| Post | C | Relabel A | 0/8 | 0/8 | Pending | Pending |
+| Base | C | Relabel A | 0/8 | 0/8 | Pending | Pending |
+| Post | D | Relabel B | 0/8 | 0/8 | Pending | Pending |
+| Base | D | Relabel B | 0/8 | 0/8 | Pending | Pending |
+| Post | E | Imitate, head | 0/8 | 0/8 | Pending | Pending |
+| Base | E | Imitate, head | 0/8 | 0/8 | Pending | Pending |
+| Post | F | Imitate, tokens | 0/8 | 0/8 | Pending | Pending |
+| Base | F | Imitate, tokens | 0/8 | 0/8 | Pending | Pending |
 <!-- end scores -->
 
 ## Read and reproduce the design

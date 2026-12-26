@@ -292,5 +292,8 @@ def build():
     data = collect(records)
     write_json(RESULTS/"study.json",data)
     write_json(DOCS/"data"/"study.json",data)
+    from .visuals import figures
+
     render_reports(data)
+    figures(data,DOCS/"assets")
     return data
