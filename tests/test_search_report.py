@@ -48,3 +48,14 @@ def test_opening_summary_reports_in_both_directions():
     # A PUCT control with just visitor fractions must not imply a paired replay.
     basic = {k:v for k,v in D.items() if k!="early"}
     assert "second traversal" not in report(basic)
+
+
+def test_separate_candidate_from_confirmed_efficacy_and_preserve_counts():
+    from go_study.reports import collect
+    from go_study.search_report import chart
+
+    data = collect([R])
+    assert data["counts"]["evaluated"]==0 and data["counts"]["trained"]==0
+    assert data["runs"][0]["search_diagnostics"]==D
+    assert chart(D).size==(1440,720)
+    assert note(D) in report(D)
