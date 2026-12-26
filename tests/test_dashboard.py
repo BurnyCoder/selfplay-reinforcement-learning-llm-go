@@ -30,7 +30,7 @@ def viewer(live):
         try:
             page = browser.new_page(viewport={"width":390,"height":844})
             page.set_default_timeout(6000)
-            page.goto(f"http://127.0.0.1:{app.server_port}/")
+            page.goto(f"http://127.0.0.1:{app.server_port}/",wait_until="domcontentloaded",timeout=25000)
             yield page
         finally:
             browser.close()
