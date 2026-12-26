@@ -5,7 +5,15 @@
 ## Latest verified results
 
 <!-- begin status -->
-Pending
+**0/180 study runs evaluated** · 0/60 initial · 0/120 deferred · 0 study models trained · 180 evaluations outstanding · 0 development runs trained.
+
+The first model-free test suite passed 63 checks. The example game uses a scripted player. Qwen has no measured score yet.
+
+| Run | Type | Board | Games | Updates | Minutes | Search | Direct |
+|---|---|---:|---:|---:|---:|---|---|
+| Post-trained A | First timing run | 9×9 | Pending | Pending | Pending | Pending | Pending |
+
+No measured speed yet. The pilot target is 12 hours. The one-week study target may extend. We will check the first run as soon as the first move and first update arrive.
 <!-- end status -->
 
 ## Work in order
