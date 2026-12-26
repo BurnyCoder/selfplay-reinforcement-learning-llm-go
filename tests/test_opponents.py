@@ -33,6 +33,13 @@ def test_native_successors(size):
             state = state.play(rng.choice(list(state.placements)))
 
 
+def test_adjacent_group_extends_beyond_neighbors():
+    """Only part of this connected string touches A1. The frontier must strictly shrink."""
+    s = replay(7,[48,1,47,2,46,3])
+    assert s.legal[0]
+    np.testing.assert_array_equal(inspect_native(s)[0],s.legal)
+
+
 def test_native_repetition_and_budget():
     for moves in [[49,7,0,8,49,2], [49,7,49,8,49,2,0,49]]:
         board = replay(7, moves)
