@@ -7,7 +7,7 @@
 
 The first model-free test suite passed 63 checks. The example game uses a scripted player. Qwen has no measured score yet.
 
-**Last operational snapshot** · 2026-12-26 22:30:14 UTC · dev-timing9-post-A-01 · 9×9 timing with 16-simulation search, 0/3 blocks saved, 13 optimizer updates · in progress.
+**Last operational snapshot** · 2026-12-26 22:33:20 UTC · dev-timing9-post-A-01 · 9×9 timing with 16-simulation search, 1/3 blocks saved, 33 optimizer updates · in progress.
 
 No complete timing estimate yet. The pilot target is 12 hours. The one-week study target may extend. Check the first update, each group and the export before starting the pilot.
 
@@ -25,6 +25,7 @@ These are dated observations of the worker. They exclude scores, targets and gam
 <!-- begin history -->
 | Observation (UTC) | Elapsed min | GPU % | GPU W | GPU Wh | VRAM MiB | Peak MiB | CPU % | RAM GiB |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2026-12-26 22:33:20 UTC · dev-timing9-post-A-01 · 9×9 timing with 16-simulation search, 1/3 blocks saved, 33 optimizer updates · in progress. | 17.3 | 78 | 58.748 | 13.2004 | 4235.4 | 4653.2 | 44.0 | 21.156 |
 | 2026-12-26 22:30:14 UTC · dev-timing9-post-A-01 · 9×9 timing with 16-simulation search, 0/3 blocks saved, 13 optimizer updates · in progress. | 14.2 | 16 | 38.394 | 11.1938 | 4208.8 | 4653.2 | 52.4 | 21.669 |
 | 2026-12-26 22:23:55 UTC · dev-timing9-post-A-01 · 9×9 timing with 16-simulation search, 0/3 blocks saved, 0 optimizer updates · in progress. | 7.9 | 61 | 58.281 | 6.7316 | 2359.1 | 2359.1 | 23.6 | 18.062 |
 <!-- end history -->
