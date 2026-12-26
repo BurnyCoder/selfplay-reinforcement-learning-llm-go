@@ -23,7 +23,7 @@ Edit `.env` to point to writable local cache, data and log directories. Keep all
 
 ## Restore a published player
 
-Use a released ID from the [experiment index](../reports/experiments/experiments.md). The following example becomes available with the first timing release. On a working NVIDIA installation, run these from the checkout after syncing the environment.
+Use a released ID from the [experiment index](../reports/experiments/experiments.md). The [signed-out reload check](../results/checks/public-timing.json) used the first timing release. On a working NVIDIA installation, run these from the checkout after syncing the environment.
 
 ```powershell
 uv run --no-sync go-study play dev-timing9-post-A-01

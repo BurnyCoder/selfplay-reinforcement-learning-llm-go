@@ -4,7 +4,7 @@ from statistics import mean
 
 from .analysis import study
 from .evidence import frames
-from .ledger import block_table, match_table, timing_table
+from .ledger import block_table, match_table, runtime_table, timing_table
 from .progress import HISTORY, history_text, scenarios, status_text
 from .records import read_json, write_json
 from .registry import DESIGN, RESULTS, ROOT, jobs, overview
@@ -299,7 +299,8 @@ def render_reports(data,history=()):
                    "![Policy and value losses by update and mean reward and search diversity by block]"
                    "(docs/assets/training.png)")
     update(ROOT/"README.md","diagnostics",diagram)
-    update(REPORTS/"runs.md","status",main+"\n\n"+run+"\n\n"+forecast(data)+"\n\n"+timing_table(data["runs"]))
+    sections = (main,run,forecast(data),timing_table(data["runs"]),runtime_table(data.get("runtime")))
+    update(REPORTS/"runs.md","status","\n\n".join(filter(None,sections)))
     compute = (resources(data["runs"][-1]) if data["runs"] else
                "Local GPU only. No cloud charge. Electricity cost requires a tariff.")
     update(REPORTS/"progress.md","status",main+"\n\n"+forecast(data)+"\n\n"+compute)
@@ -345,6 +346,12 @@ def build():
     records = sorted((read_json(x) for x in (RESULTS/"runs").glob("*.json")),
                      key=lambda r:r.get("evaluation",r["training"])["completed_at"])
     data = collect(records)
+    runtime = RESULTS/"runtime.json"
+    if runtime.exists():
+        data["runtime"] = read_json(runtime)
+        if not any(r["kind"]=="timing" and r["id"]==data["runtime"]["run_id"] and
+                   r["size"]==data["runtime"]["size"] for r in data["runs"]):
+            raise ValueError("Missing timing evidence for the inference check")
     history = read_json(HISTORY) if HISTORY.exists() else []
     # Hide the old in-progress label as soon as its phase has been independently verified.
     if history:

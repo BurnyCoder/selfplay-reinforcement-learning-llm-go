@@ -334,6 +334,10 @@ def manuscript(data,path,assets):
             "The policy and value losses mix changes in the weights and changes in the positions encountered [20].",9.4)
         p.head("Compute and projections",12)
         p.p(forecast(data)+" [17][20]",9.1)
+        # A failed comparison has no measured speed ratio, even if the device completed warmup.
+        if data.get("runtime",{}).get("failure"):
+            p.p("The CUDA graph execution check stopped before paired speed measurements. "
+                "Replay was disabled for the development pilot [18][20].",9.1)
         for index in range(0,len(data["runs"]),15):
             p.page("Appendix   /   Measured runs")
             p.head("Run-level observations and coverage")
