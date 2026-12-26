@@ -1,0 +1,9 @@
+# Downloaded papers, extracts and third-party data used to check the reviews.
+/.research-cache/
+
+# Keep local configuration, credentials and virtual environments private.
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
