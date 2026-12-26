@@ -115,3 +115,41 @@ def report(d):
                   "us what the next leaf would have returned, what later visits would have done or whether that "
                   "alternative would have won. The [registered match test](../../preregistration.md) stays separate.")])
     return "\n".join(lines)
+
+
+def chart(d):
+    """The first two bars measure a paired second choice. The third uses the full observed budget."""
+    from .visuals import CREAM, GREEN, INK, MUTED, PAPER, RUST, Sheet
+
+    s = Sheet(1440,720,PAPER)
+    early = d["early"]["blocks"]
+    s.label(48,50,"EXPLORATORY   /   OPENING DECISIONS     ·     "+d["run_id"],21,GREEN,True)
+    s.label(48,106,"How often did search return to the same move?",43,INK,True,1340)
+    s.label(48,150,f"First {d['opening_plies']} moves per game, where at least two actions were legal.",25,MUTED)
+    colors = (GREEN,RUST,INK)
+    labels = ("Second visit repeats","Repeats without value",f"All {d['trials']} visits on one move")
+    for x,label,color in zip((56,482,925),labels,colors,strict=True):
+        s.rect(x,187,23,23,color,3)
+        s.label(x+36,207,label,24,INK,True,410)
+    left,right,base,height = 131,1390,568,314
+    step = (right-left)/len(early)
+    w = min(90,step*.245)
+    for i in range(5):
+        y = base-height*i/4
+        s.line(left,y,right,y,"#c9d8d2",1.5)
+        s.label(69,y+8,f"{i/4:.0%}",22,MUTED,center=True)
+    for i,(e,x) in enumerate(zip(early,d["blocks"],strict=True)):
+        n = e["decisions"]
+        mid = left+(i+.5)*step
+        for j,count in enumerate((e["repeat"],e["neutral"],x["opening"]["same_target"])):
+            center = mid+(j-1)*1.12*w
+            y = base-height*count/n
+            if count:
+                s.rect(center-w/2,y,w,base-y,colors[j])
+            if w>=55:
+                s.label(center,y-8,f"{count/n:.1%}",20,colors[j],True,w,True)
+        s.label(mid,604,str(e["block"]),23,INK,True,step,True)
+    s.label((left+right)/2,639,"Training block",23,MUTED,center=True)
+    s.rect(0,662,1440,58,CREAM)
+    s.label(48,700,f"All {sum(e['decisions'] for e in early):,} choices are paired. The intervention ends at selection. No game score is predicted.",23,INK,width=1342)
+    return s.raster()

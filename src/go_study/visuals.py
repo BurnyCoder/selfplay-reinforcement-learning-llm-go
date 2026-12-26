@@ -256,4 +256,9 @@ def figures(data,folder):
     if data["runs"]:
         from .diagnostics import chart
 
+        from .search_report import chart as search_chart
+
         chart(data["runs"][-1]).save(folder/"training.png")
+        for r in data["runs"]:
+            if r.get("search_diagnostics",{}).get("early"):
+                search_chart(r["search_diagnostics"]).save(folder/f"search-{r['id']}.png")

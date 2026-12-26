@@ -9,6 +9,9 @@ from .ledger import block_table, match_table, runtime_table, timing_table
 from .progress import HISTORY, history_text, scenarios, status_text
 from .records import read_json, write_json
 from .registry import DESIGN, RESULTS, ROOT, Job, jobs, overview
+from .search_report import check as check_search
+from .search_report import note as search_note
+from .search_report import report as search_report
 
 REPORTS = ROOT/"reports"
 DOCS = ROOT/"docs"
@@ -76,6 +79,10 @@ def collect(records):
                 "audit":raw.get("audit"),"teacher":raw.get("teacher"),"at":stamp,"model":raw["model"]["checkpoint"]["id"],
                 "trainable":sum(raw["model"]["trainable"].values()),"parameters":raw["model"]["parameters"],
                 "revision":raw["model"]["revision"],"graphs":raw["model"].get("inference_graphs",False)}
+        diagnostic = RESULTS/"search"/f"{run}.json"
+        if diagnostic.exists():
+            item["search_diagnostics"] = read_json(diagnostic)
+            check_search(raw,item["search_diagnostics"])
         all_runs.append(item)
         example = {"kind":kind,"label":run,**frames(raw["example"])}
     groups = []
@@ -237,6 +244,9 @@ def experiment(row):
         a,b = row["metrics"][0],row["metrics"][-1]
         learned += (f" First and last minibatch losses were {a['loss']:.4f} and {b['loss']:.4f}. "
                     "These batches differ. They cannot isolate the effect of learning.")
+    if diagnostic:=row.get("search_diagnostics"):
+        save(path/"search.md",search_report(diagnostic))
+        learned += "\n\n"+search_note(diagnostic)+" [Opening analysis and all blocks](search.md)."
     observed = ""
     if row["audit"]:
         audit = row["audit"]
@@ -304,12 +314,26 @@ def render_reports(data,history=()):
                    f"[Verify the updates](docs/audit.md) · [Source data](results/runs/{row['id']}.json).\n\n"
                    "![Policy and value losses by update and mean reward and search diversity by block]"
                    "(docs/assets/training.png)")
+    # Only the development runs have the additional prediction trace for this intervention.
+    diagnostics = [r["search_diagnostics"] for r in data["runs"] if r.get("search_diagnostics",{}).get("early")]
+    insights = []
+    for d in diagnostics:
+        rid = d["run_id"]
+        insights.append(search_note(d)+f" [Positions and paired counts](experiments/{rid}/search.md).")
+    if diagnostics:
+        d = diagnostics[-1]
+        rid = d["run_id"]
+        diagram += ("\n\n### Did search try other moves?\n\n"+search_note(d)
+                    +f" [All blocks and denominators](reports/experiments/{rid}/search.md) · "
+                    f"[Replay the comparison](docs/audit.md#replay-a-search-without-loading-qwen)\n\n"
+                    f"![Opening choices with and without the backed-up value](docs/assets/search-{rid}.png)")
     update(ROOT/"README.md","diagnostics",diagram)
     sections = (main,run,forecast(data),timing_table(data["runs"]),runtime_table(data.get("runtime")))
     update(REPORTS/"runs.md","status","\n\n".join(filter(None,sections)))
     compute = (resources(data["runs"][-1]) if data["runs"] else
                "Local GPU only. No cloud charge. Electricity cost requires a tariff.")
-    update(REPORTS/"progress.md","status",main+"\n\n"+forecast(data)+"\n\n"+compute)
+    status = [main,forecast(data),compute,*insights]
+    update(REPORTS/"progress.md","status","\n\n".join(status))
     update(REPORTS/"progress.md","history",history_text(history) if history else "No snapshots yet.")
     save(REPORTS/"comparisons.md",paired_report(data["assessment"]))
     save(REPORTS/"summary.md",f"""# Study summary
@@ -319,6 +343,8 @@ def render_reports(data,history=()):
 Post-trained Qwen starts with search-guided reinforcement learning. A rule engine supplies legal moves. Training fits the search visits and signed final outcomes. We evaluate with search first, then test direct play. Base starts independently. [Methods](standardized-methods-review.md) · [Order](amendments.md) · [Evidence](../results/study.json) · [Scripted check](../results/rehearsal.json)
 
 {run}
+
+{chr(10).join(insights)}
 
 {forecast(data)}
 
@@ -345,7 +371,8 @@ The initial protocol schedules {c['evaluation_games']:,} study games before reus
     for row in data["runs"]:
         experiment(row)
     links = "\n".join(f"- [{r['id']}]({r['id']}/learnings.md) · {r['kind']}" for r in data["runs"])
-    update(report/"learnings.md","runs",links or "No model observations yet.")
+    lessons = [i.replace("](experiments/","](") for i in insights]
+    update(report/"learnings.md","runs","\n\n".join([*lessons,links]) or "No model observations yet.")
 
 
 def build():
