@@ -90,6 +90,7 @@ def collect(records):
     return {"at":stamp,"counts":counts,"runs":all_runs,"arms":groups,"example":example,
             "checks":{k:fixture["tests"][k] for k in ("passed","seconds")},
             "assessment":study(evaluated),"simulations":DESIGN["search"]["simulations"],
+            "batch_size":DESIGN["training"]["batch"],
             "boards":DESIGN["calibration"]["boards"],"threshold":DESIGN["evaluation"]["threshold_pp"]}
 
 
