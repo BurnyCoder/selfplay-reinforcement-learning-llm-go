@@ -7,9 +7,11 @@
 
 The first model-free test suite passed 63 checks. The example game uses a scripted player. Qwen has no measured score yet.
 
-No measured speed yet. The pilot target is 12 hours. The one-week study target may extend. We will check the first run as soon as the first move and first update arrive.
+**Last operational snapshot** · 2026-12-26 22:23:55 UTC · dev-timing9-post-A-01 · 9×9 timing with 16-simulation search, 0/3 blocks saved, 0 optimizer updates · in progress.
 
-Local compute only. No training charges yet.
+No complete timing estimate yet. The pilot target is 12 hours. The one-week study target may extend. Check the first update, each group and the export before starting the pilot.
+
+Local GPU only. No cloud charge. Electricity cost requires a tariff.
 <!-- end status -->
 
 [Live run instructions](../docs/reproduce.md) · [Frozen evidence](../results/study.json) · [Experiment history](experiments/experiments.md)
@@ -21,7 +23,9 @@ Local compute only. No training charges yet.
 These are dated observations of the worker. They exclude scores, targets and game outcomes. An update is a parameter optimization step. A block ends when all selected positions have been used. Compare the block counts to the [registered timing and training schedule](preregistration.md#pilot-and-final-lock).
 
 <!-- begin history -->
-No snapshots yet.
+| Observation (UTC) | Elapsed min | GPU % | GPU W | GPU Wh | VRAM MiB | Peak MiB | CPU % | RAM GiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2026-12-26 22:23:55 UTC · dev-timing9-post-A-01 · 9×9 timing with 16-simulation search, 0/3 blocks saved, 0 optimizer updates · in progress. | 7.9 | 61 | 58.281 | 6.7316 | 2359.1 | 2359.1 | 23.6 | 18.062 |
 <!-- end history -->
 
 Elapsed time, estimated watt-hours and peak device memory refer to the current process interval and reset on restart. Do not sum successive readings. [NVML](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceQueries.html) samples the whole GPU. [psutil](https://psutil.readthedocs.io/stable/) measures CPU and RAM across the host. Electricity prices and non-GPU energy are unavailable. Model scores enter the report only after the raw games pass verification.
