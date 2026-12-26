@@ -1,0 +1,205 @@
+"""Alternating, restartable blocks of fixed-actor play and fixed-volume optimization."""
+import time
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+import torch
+
+from .calibration import synchronize
+from .records import Snapshots, now, read_json, read_lines, write_json, write_lines
+from .registry import DATA, DESIGN, LOCAL, digest, stable_seed
+from .rollout import new_games, play_batch, samples, select_games
+
+BATCH = DESIGN["training"]["batch"]
+
+
+@dataclass(frozen=True)
+class Spec:
+    """Immutable knobs for one run. Zero volume is reserved for timing calibration."""
+    job: object
+    size: int
+    volume: int
+    blocks: int = DESIGN["training"]["blocks"]
+    parallel: int = 16
+    micro: int = 4
+    trials: int = DESIGN["search"]["simulations"]
+    offload: bool = False
+
+    def __post_init__(self):
+        if self.volume < 0 or self.volume % BATCH or min(self.blocks,self.parallel,self.micro,self.trials) < 1:
+            raise ValueError("Invalid training budget")
+        if not self.job.pilot and (not self.volume or self.blocks != DESIGN["training"]["blocks"]
+                                   or self.trials != DESIGN["search"]["simulations"]):
+            raise ValueError("Study budget differs from registration")
+
+
+@dataclass(frozen=True)
+class Workspace:
+    """Raw results live under results/. Local weights, checkpoints and cursors stay off git."""
+    raw: Path
+    work: Path
+
+    @classmethod
+    def for_job(cls, job):
+        return cls(LOCAL/job.run_id, DATA/"runs"/job.run_id)
+
+    def games(self, block):
+        return self.raw/"blocks"/f"{block:02d}.jsonl.zst"
+
+    def selected(self, block):
+        return self.raw/"blocks"/f"{block:02d}.selection.json"
+
+    def weights(self, name):
+        return self.work/"exports"/f"{name}.safetensors"
+
+
+class Runner:
+    """The cursor and optimizer snapshot always describe the same completed update."""
+
+    def __init__(self, spec, player, log, space=None, instructor=None):
+        self.spec, self.job, self.player, self.log = spec, spec.job, player, log
+        self.space = space or Workspace.for_job(spec.job)
+        self.instructor = instructor
+        self.saves = Snapshots(self.space.work/"recovery", str(stable_seed("train-v1", asdict(spec))))
+        self.optimizer = self.player.optimizer(spec.offload)
+        self.hook = lambda stage: None
+        self.last = time.monotonic()
+        self.timer = self.last
+        self.cursor = {"block": 1, "phase": "collect", "games": [], "active": [],
+                       "offset": 0, "updates": 0, "examples": 0, "metrics": [], "blocks": [],
+                       "duration": 0., "reset_count": 0}
+
+    def save(self):
+        """Persist the in-progress game batch or update cursor plus both random generators."""
+        synchronize()
+        t = time.monotonic()
+        self.cursor["duration"] += t - self.timer
+        self.timer = t
+        payload = {"progress": self.cursor, "model": self.player.weights(),
+                   "optimizer": self.optimizer.state_dict(), "cpu_rng": torch.get_rng_state(),
+                   "cuda_rng": torch.cuda.get_rng_state() if torch.cuda.is_available() else None,
+                   "journal_sequence": getattr(self.log, "events", 0)}
+        self.saves.save(payload)
+        self.last = time.monotonic()
+        self.log.emit("checkpoint", phase=self.cursor["phase"], block=self.cursor["block"],
+                      updates=self.cursor["updates"], examples=self.cursor["examples"])
+
+    def tick(self, stage):
+        """Check time after each simultaneous ply and each optimizer step."""
+        if time.monotonic() - self.last >= 480:
+            self.save()
+        self.hook(stage)
+
+    def start(self):
+        """Restore exact parameters and progress or publish a local initialization snapshot."""
+        saved = self.saves.restore()
+        if saved is not None:
+            self.cursor = saved["progress"]
+            self.player.restore(saved["model"])
+            self.optimizer.load_state_dict(saved["optimizer"])
+            torch.set_rng_state(saved["cpu_rng"])
+            if saved["cuda_rng"] is not None:
+                torch.cuda.set_rng_state(saved["cuda_rng"])
+            self.cursor["reset_count"] += 1
+            self.log.emit("resumed", block=self.cursor["block"], phase=self.cursor["phase"],
+                          updates=self.cursor["updates"], previous_sequence=saved["journal_sequence"])
+        else:
+            if (self.space.raw/"training.json").exists():
+                raise RuntimeError("Completed run exists without local recovery, refusing overwrite")
+            write_json(self.space.raw/"config.json", asdict(self.spec))
+            self.player.export(self.space.weights("start"))
+            self.save()
+        synchronize()
+        self.timer = self.last = time.monotonic()
+
+    def collect(self, source):
+        """Keep the actor unchanged until complete games supply the block's labels."""
+        c, spec = self.cursor, self.spec
+        block = c["block"]
+        if source != "pure":
+            if self.instructor is None:
+                raise RuntimeError("Expert required for this first block")
+            games, ids = self.instructor.provide(spec, self.space)
+        else:
+            games = c["games"]
+            count = sum(len(g["moves"]) for g in games)
+            while not games or count < spec.volume:
+                if not c["active"]:
+                    c["active"] = new_games(spec, block, len(games))
+                play_batch(c["active"], spec, block, self.player.predict, self.log, self.tick)
+                count += sum(len(g["moves"]) for g in c["active"])
+                games.extend(c["active"])
+                c["active"] = []
+                self.log.emit("collected", block=block, games=len(games), positions=count, goal=spec.volume)
+            volume = spec.volume or count//BATCH * BATCH
+            ids = select_games(games, volume, self.job.seed, block)
+        if spec.volume and len(ids) != spec.volume:
+            raise RuntimeError("Selection does not match registered volume")
+        write_lines(self.space.games(block), games)
+        write_json(self.space.selected(block), ids)
+        c.update(phase="learn", games=[], active=[], offset=0,
+                 raw_hash=digest(self.space.games(block)), selection_hash=digest(self.space.selected(block)))
+        self.save()
+
+    def learn(self, source):
+        """Replay the exact block on disk. A resumed update begins at the next unused example."""
+        c, spec = self.cursor, self.spec
+        b = c["block"]
+        if (digest(self.space.games(b)) != c["raw_hash"]
+                or digest(self.space.selected(b)) != c["selection_hash"]):
+            raise ValueError("Source data changed during recovery")
+        games = list(read_lines(self.space.games(b)))
+        ids = read_json(self.space.selected(b))
+        rows = samples(games, ids, source)
+        for start in range(c["offset"], len(rows), BATCH):
+            metrics = self.player.update(rows[start:start+BATCH], self.optimizer, spec.micro)
+            c["offset"] += BATCH
+            c["examples"] += BATCH
+            c["updates"] += 1
+            stats = {"block": b, "step": c["updates"], "examples": c["examples"], **metrics}
+            c["metrics"].append(stats)
+            self.log.emit("update", **stats, blocks=spec.blocks)
+            self.tick("update")
+        if b == 1 and self.job.arm in "ABCDEF" and self.job.start != "random":
+            self.player.export(self.space.weights("first"))
+        if b == spec.blocks:
+            self.player.export(self.space.weights("final"))
+        stats = {"block": b, "games": len(games), "source": source, "examples": len(rows),
+                 "positions": sum(len(g["moves"]) for g in games),
+                 "evaluations": sum(d.get("evaluations",0) for g in games for d in g["decisions"]),
+                 "raw_sha256": c["raw_hash"], "selection_sha256": c["selection_hash"]}
+        c.update(phase="collect" if b<spec.blocks else "complete", block=b+1, offset=0)
+        synchronize()
+        # The collection snapshot is included. Time the final block write separately as well.
+        stats["seconds"] = c["duration"] + time.monotonic()-self.timer
+        c["blocks"].append(stats)
+        c["duration"] = 0.
+        self.timer = time.monotonic()
+        self.save()
+        stats["seconds"] += time.monotonic()-self.timer
+        self.timer = time.monotonic()
+        write_json(self.space.raw/f"timing-{b:02d}.json", stats)
+        self.log.emit("block", **stats, total_blocks=spec.blocks)
+        self.hook("block")
+
+    def run(self):
+        """Execute all phases. Reopening a completed snapshot performs no further updates."""
+        self.start()
+        c = self.cursor
+        while c["phase"] != "complete":
+            source = self.job.block_one if c["block"] == 1 else "pure"
+            if c["phase"] == "collect":
+                self.collect(source)
+            if c["phase"] == "learn":
+                self.learn(source)
+        summary = {k:c[k] for k in ("updates","examples","metrics","reset_count")}
+        summary["blocks"] = [read_json(self.space.raw/f"timing-{b['block']:02d}.json")
+                             if (self.space.raw/f"timing-{b['block']:02d}.json").exists() else b
+                             for b in c["blocks"]]
+        summary.update(run_id=self.job.run_id, completed_at=now(),
+                       seconds=sum(row["seconds"] for row in summary["blocks"]))
+        if hasattr(self.log, "meter"):
+            summary["resources"] = self.log.meter.sample()
+        write_json(self.space.raw/"training.json", summary)
+        self.log.emit("complete", updates=c["updates"], examples=c["examples"], seconds=summary["seconds"])
+        return summary
