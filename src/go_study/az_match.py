@@ -14,7 +14,7 @@ from .head_to_head import InitialPlayer
 from .openings import bank
 from .records import read_json, read_lines, write_json, write_lines
 from .registry import DESIGN, digest, stable_seed
-from .verbal import CFG, NAME, settings
+from .verbal import CFG, NAME, NUMBERS, TERMINAL_RUN, settings
 
 ORDER = ("primary","repeat","uniform-start","uniform-final")
 
@@ -24,6 +24,8 @@ def bank_for(label,run=NAME):
     n, m = CFG["pairs_per_length"], CFG["uniform_pairs_per_length"]
     start, stop = {"primary":(0,n),"repeat":(n,2*n),"uniform":(2*n,2*n+m)}[label]
     seeds = [CFG["opening_seed"]]
+    if run==TERMINAL_RUN:
+        seeds.append(NUMBERS["opening_seed"])
     if run!=NAME:
         seeds.append(settings(run)["opening_seed"])
     rows = bank(CFG["size"],tuple(seeds))[-1]
