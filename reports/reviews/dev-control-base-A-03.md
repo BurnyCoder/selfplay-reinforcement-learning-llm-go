@@ -1,0 +1,19 @@
+# Base Qwen after one block of self-play
+
+**Training review · 27 December 2026.** This is the [planned Base control](../runs.md#head-to-head-priority), recorded before the first Base match. The [configuration and raw counts](../../results/runs/dev-control-base-A-03.json), [experiment](../experiments/dev-control-base-A-03/experiment.md), [opening analysis](../experiments/dev-control-base-A-03/search.md) and [training archive](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay/tree/main/runs/dev-control-base-A-03) describe the same development seed. This run cannot enter the [registered analysis](../preregistration.md).
+
+## What was held fixed?
+
+The [specification](../../src/go_study/study_lock.py) uses the Base language checkpoint. The first collection uses its initialized Go policy and value heads with LoRA on the decoder. Alternating colors share a single frozen player in each game. [Search](../../src/go_study/search.py) supplies the policy target and a completed [Tromp–Taylor game](https://tromp.github.io/go.html) supplies the value target. The first block has the same board, simulation, example and optimizer budgets as the [first post-trained block](../experiments/dev-pilot-post-A-02/experiment.md#training-blocks). It uses a different seed as well as a different language model. A comparison across the two runs cannot isolate the effect of post-training. No expert predictions, earlier pilot weights or match openings were provided to this player.
+
+## Could a mismatch in weights, replay or role explain an apparent change?
+
+Both heads and every effective LoRA matrix changed. The [first and final export hashes](../../results/runs/dev-control-base-A-03.json) agree because this run contains just one block. The start differs from both. The [fresh reload](../../src/go_study/phases.py) matched predicted scores to the fixed tolerances, search visit counts and selected moves. Even the reloaded player chose the same point across all probe inputs. These probes test serialization. They do not establish that the policy is responsive to changes in the board.
+
+I compared the complete terminal output to the archived journal. I checked the [block audit](../../src/go_study/evidence.py) and [loss reconstruction](../../src/go_study/audit.py) against a separate replay using sets of connected stones and empty regions, position history, side-to-move rewards and scalar log-sum-exp. Replayed margins and selected inputs matched, with the same maximum discrepancy in loss shown in the [training audit](../experiments/dev-control-base-A-03/experiment.md#verifying-the-reinforcement-learning-update). This checks observed predictions and labels. It does not independently reproduce GPU gradients or model fitting.
+
+## What might distinguish the players?
+
+[Base opening searches](../experiments/dev-control-base-A-03/search.md) always tried alternatives here. The [first block of the post-trained pilot](../experiments/dev-pilot-post-A-02/search.md) put every opening visit on its initial edge. Both sets of searches used the **pre-update** player. A difference at that point precedes Go learning. The games also differed in duration and outcome balance. [Uniform sampling of positions](../../src/go_study/rollout.py) makes long games count more, so a game-level win percentage does not measure the balance of rewards in the optimizer.
+
+The [prospective head-to-head comparison](17-recovery-matches.md) tests whether the trained Base player beats its own original export under identical search. A comparison only to the earlier post-trained pilot would confound weight initialization, training duration and which openings were played. Keep both post-trained comparisons on the same fresh openings and both colors regardless of the Base result. Keep the [fixed opponents](../preregistration.md) separate.
