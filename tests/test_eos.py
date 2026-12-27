@@ -18,6 +18,11 @@ class Decoder:
         self.embed_tokens = SimpleNamespace(weight=torch.eye(5))
         self.config = SimpleNamespace(max_position_embeddings=20000)
         self.step = 0
+        self.active = [0,1]
+
+    def reorder_cache(self,index):
+        assert self.step==3 and index.tolist()==[1]
+        self.active = [1]
 
     def __call__(self,input_ids,attention_mask,position_ids,cache,use_cache):
         assert use_cache
@@ -27,14 +32,14 @@ class Decoder:
             assert attention_mask.tolist()==[[0,0,1],[1,1,1]]
             assert position_ids[:,-1].tolist()==[0,2]
         else:
-            assert cache==self.step
-            assert input_ids.shape==(2,1) and position_ids.shape==(2,1)
-            assert position_ids[:,-1].tolist()==[self.step,2+self.step]
+            assert cache is self
+            assert input_ids.shape==position_ids.shape==(len(self.active),1)
+            assert position_ids[:,-1].tolist()==[self.step+2*i for i in self.active]
         self.step+=1
         logits = torch.full((2,1,5),-1000.)
         for i,end in enumerate((3,140)):
             logits[i,0,(4 if i==0 else 0) if self.step==end else 1]=1.
-        return SimpleNamespace(last_hidden_state=logits,cache=self.step)
+        return SimpleNamespace(last_hidden_state=logits[self.active],cache=self)
 
 
 def test_no_length_cap_or_punctuation_stop_in_the_real_generation_loop():

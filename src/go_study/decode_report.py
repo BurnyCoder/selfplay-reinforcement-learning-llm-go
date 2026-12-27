@@ -2,7 +2,7 @@
 from statistics import median
 
 from . import az_greedy
-from .decode_check import FILE, STEPS, WIDTHS, decide
+from .decode_check import ALL_WIDTHS, FILE, STEPS, WIDTHS, decide
 from .registry import DESIGN, digest
 
 __all__ = ["FILE", "LINK", "checked", "describe", "write"]
@@ -28,10 +28,11 @@ def checked(r):
         if (item["exact"]!=all(p["exact"] for p in pairs)
                 or item["max_abs"]!=max(p["max_abs"] for p in pairs)):
             raise ValueError("Inconsistent numerical measurements")
-    result = decide(r["rows"])
+    widths = ALL_WIDTHS if r.get("design")=="all-widths" else WIDTHS
+    result = decide(r["rows"],widths)
     if r["decision"]!=result:
         raise ValueError("Changed activation criterion")
-    return WIDTHS if result["enable"] else ()
+    return widths if result["enable"] else ()
 
 
 def describe(r):
