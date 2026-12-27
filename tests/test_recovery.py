@@ -45,3 +45,47 @@ def test_refuse_changed_data_or_lost_updates():
     for other in ([], [step(4, 0.5, 0.1)], [entry, entry]):
         with pytest.raises(ValueError):
             summarize(batch, [entry], other, 2, 1)
+
+
+def test_archive_reconstructs_both_trajectories(tmp_path, monkeypatch):
+    """The public check must consume the retained run and refuse a replacement for the failed trace."""
+    from go_study import recovery
+    from go_study.records import write_json, write_lines
+    from go_study.registry import digest
+
+    summary = tmp_path/"pilot-recovery.json"
+    monkeypatch.setattr(recovery, "SUMMARY", summary)
+    monkeypatch.setattr(recovery, "examples", lambda *args: [position("3") for _ in range(64)])
+
+    def repeated(score):
+        r = step(3, score, 0.1)
+        return {k: v*64 if isinstance(v, list) else v for k,v in r.items()}
+
+    attempted, retained = repeated(0.5), repeated(-0.25)
+    path = tmp_path/recovery.DISCARDED
+    write_lines(path, [attempted])
+    write_lines(tmp_path/"updates.jsonl.zst", [{}, {}, retained])
+    block = {"selection_sha256": "selection", "raw_sha256": "games"}
+    write_json(tmp_path/"training.json", {"run_id":"pilot","blocks":[{}, block],
+               "metrics":[{}, {}, retained["metrics"]]})
+    expected = recovery.summarize(recovery.examples(), [attempted], [retained], 2)
+    write_json(summary, {"run_id":"pilot", "block":2, "resume_step":2,
+                         "sha256":digest(path), **block, **expected})
+    assert recovery.verify(tmp_path)==expected
+    write_lines(path, [retained])
+    with pytest.raises(ValueError, match="sources changed"):
+        recovery.verify(tmp_path)
+
+
+def test_plot_preserves_first_retried_step_and_validates_peak():
+    """The step number must stay on the original timeline. Never average away a changed decision."""
+    from go_study.recovery import check, note, plot
+
+    expected = summarize([position("3")], [step(3, 0.5, 0.1)], [step(3, -0.5, 0.1)], 2, 1)
+    data = {"run_id":"pilot", "resume_step":2, "block":2, **expected}
+    check(data, batch=1)
+    assert "1 of 1" in note(data)
+    assert plot(data).size == (1440, 535)
+    data["peak"]["logit"] = 0
+    with pytest.raises(ValueError, match="summary"):
+        check(data, batch=1)
