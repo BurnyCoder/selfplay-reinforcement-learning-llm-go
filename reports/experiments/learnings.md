@@ -29,7 +29,7 @@ Wins, draws and losses refer to the trained player. A draw earns half a point. E
 |---|---:|---:|---:|---:|---:|
 | [Base, first block](dev-match-base/experiment.md) | 48 | 11/0/21 | 11/32 | 1/0/31 | 1/32 |
 
-[Primary language player](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-language-post-L-plain-02/experiment.md) · Primary language experiment · 2026-12-27 13:35:51 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 0/2 blocks saved, 0 optimizer updates · paused. At the 13:35:51 UTC save for this block, 11/16 games had ended, with 237 moves and 3,792 simulations across all started games.
+[Primary language player](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-language-post-L-plain-02/experiment.md) · Primary language experiment · 2026-12-27 13:49:38 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 0/2 blocks saved, 0 optimizer updates, 3/16 games entering move 27 in the current batch · in progress. At the 13:47:41 UTC save for this block, 13/16 games had ended, with 258 moves and 4,128 simulations across all started games.
 
 [Written move scores and value](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-language-post-N-digits-02/experiment.md) · Numeric experiment · training and matched results pending.
 
