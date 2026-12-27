@@ -1,5 +1,9 @@
 # Training Qwen to play Go through self-play and MCTS
 
+<!-- begin hold -->
+**2026-12-27 · All runs postponed. The primary Qwen player completed 31/32 self-play games and 4 AdamW updates to its LoRA parameters. The remaining game is saved through move 84. No head-to-head games have been played with this player. Nothing is scheduled to restart.** [Saved state](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/results/checks/language-postponed.json) · [What remains](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/59-postponement.md)
+<!-- end hold -->
+
 The [primary player](language-protocol.md) uses next-token probabilities after explaining the board. If it fails either majority, first try [training with proven pass outcomes](terminal-protocol.md). In either case test the [written digits](numeric-protocol.md) under the same learning rule against their own starting interface. Each English answer ends at Qwen’s own message boundary. [Current matrix](runs.md#one-reason-and-one-move).
 
 The [CPU check](experiments/dev-language-post-S-terminal-02/experiment.md#before-training) tests the new pass targets on the shared starting block. The training trigger uses only the completed primary panels. It does not depend on the preview. [Implementation review](reviews/57-terminal-implementation.md) · [Run instructions](../docs/reproduce.md#conditional-training-with-proven-pass-outcomes).
