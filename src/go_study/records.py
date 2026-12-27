@@ -150,6 +150,16 @@ def request_pause(run,root=LOGS):
     return f"Requested a pause of {run} after a recoverable {phase} step. Check live.json for paused."
 
 
+def sync_journal(log):
+    """Make the prediction and update records readable before committing a newer cursor."""
+    if isinstance(log, Journal) and log.handle is not None:
+        # A block alone can leave a partial frame after a hard stop. End it, then sync the file.
+        # https://python-zstandard.readthedocs.io/en/latest/compressor.html#zstandard.ZstdCompressionWriter.flush
+        # https://docs.python.org/3.12/library/os.html#os.fsync
+        log.handle.flush(zstd.FLUSH_FRAME)
+        os.fsync(log.handle.fileno())
+
+
 def pause_requested(log):
     """One local file lookup at a safe boundary. Scripted and test journals need no signal."""
     if not isinstance(log,Journal) or "starting" not in log.live:
