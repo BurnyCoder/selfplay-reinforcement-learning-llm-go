@@ -512,13 +512,13 @@ def render_reports(data,history=()):
     diagnostics = [r["search_diagnostics"] for r in data["runs"] if r.get("search_diagnostics",{}).get("early")]
     insights = [f"[Primary language player]({az_report.LINK}) · {status}",
                 f"[Written move scores and value]({az_report.link(numeric)}) · {n_status}"]
-    for experiment in (az,numbers):
-        if not experiment:
+    for language_row in (az,numbers):
+        if not language_row:
             continue
         for stage in ("training","evaluation"):
-            if stage in experiment:
-                item = experiment[stage]
-                label = az_report.identity(experiment)+" "+stage
+            if stage in language_row:
+                item = language_row[stage]
+                label = az_report.identity(language_row)+" "+stage
                 if item.get("reset_count"):
                     label += " (last process only)"
                 insights.append(resources({"id":label,"resources":item["resources"]}))
