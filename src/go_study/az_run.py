@@ -236,7 +236,10 @@ def freeze(spec,space,*,verify_only=False):
         raise ValueError("Different player, tokenizer or weights")
     if run==DIGIT_RUN:
         match_start(check["exports"]["start"])
+    from .az_trace import audit_search
+
     data["observed"] = inspect_training(spec,raw,codec,stats)
+    data["tree_replay"] = audit_search(raw,spec,codec,rebuild=not verify_only)
     if verify_only:
         reference = read_json(path)
         data["audit"] = {**reference["audit"],"replay":audit.verify_updates(raw,stats)}
@@ -247,6 +250,8 @@ def freeze(spec,space,*,verify_only=False):
     if (raw/"evaluation.json").exists():
         data["evaluation"] = read_json(raw/"evaluation.json")
         verify_evaluation(spec,raw,codec,data["evaluation"],check["exports"])
+        data["evaluation_trees"] = audit_search(raw,spec,codec,panels=data["evaluation"]["panels"],
+                                                rebuild=not verify_only)
     data["files"] = {name:digest(raw/name) for name in names(data)}
     if verify_only:
         if data!=reference:

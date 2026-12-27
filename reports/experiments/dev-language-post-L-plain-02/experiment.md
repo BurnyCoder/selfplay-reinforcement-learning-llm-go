@@ -2,7 +2,7 @@
 
 [Protocol](../../language-protocol.md) · [Implementation check](../../reviews/30-alphazero.md) · [Settings](../../../protocol/language.toml)
 
-Primary language experiment · 2026-12-27 14:00:40 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 0/2 blocks saved, 0 optimizer updates, 1/16 games entering move 36 in the current batch · in progress. At the 13:55:44 UTC save for this block, 15/16 games had ended, with 270 moves and 4,320 simulations across all started games.
+Primary language experiment · 2026-12-27 14:28:36 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates · in progress.
 
 Use the released post-trained decoder and a fresh adapter. Every self-play decision for both colors uses search. AdamW updates LoRA. The [design](../../language-protocol.md) fixes the update schedule, signs, batch floor, opening separation, decision rule and comparison with uniform legal play.
 
@@ -30,6 +30,8 @@ Process through the second pause. Sampled peaks for dev-language-post-L-plain-02
 ## Long explanations and training memory
 
 At 13:26:47 UTC, 214 played positions had a median explanation of 192 tokens excluding the end marker. The longest complete input had 181 prompt tokens, 7,902 generated tokens and a cue of 3 tokens. If selected alongside a shorter answer, the two positions and their two continuations would require 32,344 padded token slots at once. Processing the long position separately requires 16,172 for it. No explanation is shortened. These are input shapes, not measured GPU memory. [Input lengths](../../../results/checks/language-accumulation.json) · [Gradient check](../../reviews/44-long-replay.md)
+
+Before the first update, an independent CPU replay reproduced all 237 moves and 3,792 simulations through the 13:35:51 UTC save. On 111/237 turns (46.8%), each simulation chose a different root move. In 109 of those turns every visited edge had a negative return for the mover. Search averaged 1.21 edges per simulation. These exploratory measurements describe the starting player. [Early searches](../../../results/checks/language-search-prefix.json) · [Reconstruction](../../reviews/48-search-replay.md)
 
 ### A correct move can follow a wrong explanation
 

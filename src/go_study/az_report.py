@@ -102,7 +102,13 @@ def schedule_note(raw):
 
 def names(row):
     """The verifier and publisher share an explicit allowlist. No logs or recovery files."""
+    from .az_trace import MATCH, TRAIN
+
     yield from ("config.json","model.json","training.json","reload.json","updates.jsonl.zst")
+    if "tree_replay" in row:
+        yield TRAIN
+    if "evaluation_trees" in row:
+        yield MATCH
     for b in range(1,CFG["blocks"]+1):
         yield from (f"blocks/{b:02d}.jsonl.zst",f"blocks/{b:02d}.selection.json",f"timing-{b:02d}.json")
     if "evaluation" in row:
@@ -326,11 +332,20 @@ def write(row,folder,status=None,opening=None,early=None,*,run=NAME):
             parts.append(az_width.summary(read_json(az_width.FILE))+
                          " [Input lengths](../../../results/checks/language-accumulation.json) · "
                          "[Gradient check](../../reviews/44-long-replay.md)")
+    if run==NAME:
+        from . import az_depth
+        from .records import read_json
+
+        if az_depth.PREFIX.exists():
+            parts.append(az_depth.prefix_note(read_json(az_depth.PREFIX))+
+                         " [Early searches](../../../results/checks/language-search-prefix.json) · "
+                         "[Reconstruction](../../reviews/48-search-replay.md)")
     if early:
         from .az_early import markdown as paired_passes
 
         parts.append(paired_passes(early["games"],full=True))
     if row:
+        from .az_depth import report as searches
         from .az_diagnostics import table
 
         trace = row["audit"]["replay"]
@@ -345,6 +360,8 @@ def write(row,folder,status=None,opening=None,early=None,*,run=NAME):
                       table(row["observed"]["blocks"])])
         if run==DIGIT_RUN:
             parts.append(rating_table(row["observed"]["blocks"]))
+        if "tree_replay" in row:
+            parts.append(searches(row))
         for k in ("training","evaluation"):
             if k in row:
                 if k=="evaluation":

@@ -575,6 +575,13 @@ function passExamples(examples) {
 function populate(){
   passExamples(data.early_passes);
   if(data.primary_status)put("primaryStatus",data.primary_status);
+  if(data.early_searches){
+    put("replayNote",data.early_searches+" ");
+    const a=make("a","Independent search replay ↗");
+    a.href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/48-search-replay.md";
+    el("replayNote").append(a);
+    el("replayNote").hidden=false;
+  }
   if(data.numeric_status){
     el("numericStatus").hidden=false;
     put("numericStatus",data.numeric_status);
