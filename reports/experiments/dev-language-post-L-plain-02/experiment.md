@@ -2,7 +2,7 @@
 
 [Protocol](../../language-protocol.md) · [Implementation check](../../reviews/30-alphazero.md) · [Settings](../../../protocol/language.toml)
 
-Primary language experiment · 2026-12-27 16:06:26 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates, 11/16 games entering move 23 in the current batch · in progress. At the 16:00:59 UTC save for this block, 5/16 games had ended, with 276 moves and 4,416 simulations across all started games. Across 4 recorded training intervals through 2026-12-27 16:06:26 UTC, the meter covered 3.87 hours. Estimated whole-GPU energy was 212.35 Wh and sampled peak VRAM was 8,063 MiB. These readings include other GPU use and exclude CPU power and gaps between processes.
+Primary language experiment · 2026-12-27 16:54:20 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates, 7/16 games entering move 37 in the current batch · in progress. At the 16:50:09 UTC save for this block, 9/16 games had ended, with 414 moves and 6,624 simulations across all started games. Across 4 recorded training intervals through 2026-12-27 16:54:20 UTC, the meter covered 4.67 hours. Estimated whole-GPU energy was 259.23 Wh and sampled peak VRAM was 8,063 MiB. These readings include other GPU use and exclude CPU power and gaps between processes.
 
 Use the released post-trained decoder and a fresh adapter. Every self-play decision for both colors uses search. AdamW updates LoRA. The [design](../../language-protocol.md) fixes the update schedule, signs, batch floor, opening separation, decision rule and comparison with uniform legal play.
 
@@ -250,3 +250,91 @@ Reason:</pre>
 - A sensible strategy for Black today would be to place several stones on one side of the board—perhaps around corners or near an edge—to limit white's ability to control many intersections, while still maintaining a solid base.
 - Avoiding a draw-by-drawing line or giving white immediate access to many points by simply passing would also be good if needed.&#32;&#32;
 In short: build enough density to outsmart white through terrain shape rather than relying solely on number, because here it comes down to winning areas, not just getting too far from each other.</pre>
+
+### When search overruled Qwen and when it missed a win
+
+After 4 AdamW updates, both players used the same Qwen weights. Black on move 31 played J5. A pass would have lost by 5 points. White on move 32 played B6. A pass would have won by 7 points. Black on move 35 passed and lost by 1 point. These examples were selected after inspection. Only immediate scores are known at these decisions.
+
+Self-play mixed 25% Dirichlet noise into the probabilities before search. After move 30, the most visited move was played. Evaluation adds no noise.
+
+[Explore all three boards](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#latePasses) · [Raw positions and predictions](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/results/checks/language-late-passes.json) · [Checks and limitations](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/54-late-passes.md)
+
+**Avoided a loss.** Black on move 31 played J5. A pass would have lost by 5 points. The probability of pass went from 97.78% to 73.33% after noise. For J5 it went from 0.014% to 4.69%. Pass received 3 visits and J5 received 11. The proposed third consecutive pass is impossible. A second pass ends the game.
+
+**Black · 194 tokens · Qwen’s explanation before search**
+
+<pre>&lt;|im_start|&gt;user
+You are playing the board game Go (Weiqi) as Black on a 9x9 board.
+Score one point per stone and per empty point surrounded by your color. White receives 7 extra points.
+Two consecutive passes end the game. A point is written as column a to i from left to right, then row a to i from top to bottom.
+History to undo, newest first (X restores Black, O White, . empty): pass / .ci / pass / .ii / .ai / .hi Oii / .ii.
+Black stones (15): ci di hi ii dh hh ih cf df hf ce de bd dd hd
+White stones (12): ai eh af if ad cd ic bb db eb da fa
+Every other intersection is empty.
+White passed. Black to play.
+As the player to move, explain in English what you want to achieve on this turn and why.&lt;|im_end|&gt;
+&lt;|im_start|&gt;assistant
+&lt;think&gt;
+
+&lt;/think&gt;
+
+Reason:</pre>
+<pre> My goal on this last turn is to **break the deadlock at the center** by creating a sudden separation of my own stones from White's long board.&#32;
+
+In the history, I have been attempting to maintain tension and control over the center (like in the .ci / .ai passes where I wanted to push up), but the current board state shows that any single local move will likely be immediately undone by White's counter-challenge with two consecutive passes (.ii). If I continue passing through the center without forcing an actual invasion or making heavy sacrifices that prevent White's immediate response, White will simply follow my pattern repeatedly.
+
+I want to force a **three-in-a-line pass**. By executing Pass III (the second half of the next line), I am attempting to create enough pressure to stop White's defensive sequence and potentially break their cohesion, thereby opening crucial points for Black later or securing a decisive advantage in the surrounding area while denying White an easy retreat option.</pre>
+
+Root move tried on each simulation, in order · pass, E4, G2, J5, J5, J5, J5, J5, J5, J5, pass, J5, J5, J5, J5, pass.
+
+**Missed a win.** White on move 32 played B6. A pass would have won by 7 points. The probability of pass went from 4.33% to 3.25% after noise. For B6 it went from 8.710% to 12.15%. Pass received 0 visits and B6 received 12. Passing awards no points. White gets 7 points of komi once, regardless of how often either player passes.
+
+**White · 76 tokens · Qwen’s explanation before search**
+
+<pre>&lt;|im_start|&gt;user
+You are playing the board game Go (Weiqi) as White on a 9x9 board.
+Score one point per stone and per empty point surrounded by your color. White receives 7 extra points.
+Two consecutive passes end the game. A point is written as column a to i from left to right, then row a to i from top to bottom.
+History to undo, newest first (X restores Black, O White, . empty): pass / .dd / .be / .ei / .ef / .eg / .fg.
+Black stones (15): bi ci ii dh bg fg gg ef ff gf hf be cc bb ea
+White stones (15): ai ei gi ah hh cg dg eg hg af cf df dd ab hb
+Every other intersection is empty.
+Black passed. White to play.
+As the player to move, explain in English what you want to achieve on this turn and why.&lt;|im_end|&gt;
+&lt;|im_start|&gt;assistant
+&lt;think&gt;
+
+&lt;/think&gt;
+
+Reason:</pre>
+<pre> You want to play in the center of the board. If you played in a corner or on an edge square, your points would be limited (7 extra points per pass + 1 base point). To maximize your score in this game and ensure a strong position for yourself, you will aim to expand your influence into the open space near the center, thereby securing more total points.</pre>
+
+Root move tried on each simulation, in order · D1, A5, B6, B6, B6, J4, B6, B6, B6, F2, B6, B6, B6, B6, B6, B6.
+
+**Lost by passing.** Black on move 35 passed and lost by 1 point. The probability of pass went from 90.12% to 67.59% after noise. For E6 it went from 0.013% to 13.76%. Pass received 3 visits and E6 received 1. The answer describes a placement as a short pass. Passing places no stone. The search recognized the loss on every visit to pass.
+
+Pass received 3 visits, the upper bound here. Of 53 legal placements, 13 were tried once each. Their estimated returns ranged from -0.933 to -0.068, all above the known loss of -1. Pass had the most visits. E6 was the first placement tried.
+
+**Black · 160 tokens · Qwen’s explanation before search**
+
+<pre>&lt;|im_start|&gt;user
+You are playing the board game Go (Weiqi) as Black on a 9x9 board.
+Score one point per stone and per empty point surrounded by your color. White receives 7 extra points.
+Two consecutive passes end the game. A point is written as column a to i from left to right, then row a to i from top to bottom.
+History to undo, newest first (X restores Black, O White, . empty): pass / .ei / .ii / .ba / pass / .ie / pass.
+Black stones (17): ai bi ei ah ff gf be ce ie ad dd cc dc bb ib ba ea
+White stones (11): ci di ii ch eg cf ac bc hc ab cb
+Every other intersection is empty.
+White passed. Black to play.
+As the player to move, explain in English what you want to achieve on this turn and why.&lt;|im_end|&gt;
+&lt;|im_start|&gt;assistant
+&lt;think&gt;
+
+&lt;/think&gt;
+
+Reason:</pre>
+<pre>
+- The history shows a pattern of "pass" moves that have not yet led to two consecutive passes, and the move now follows naturally after those earlier actions. Black's stones are heavily concentrated in two diagonals (ea, ii) plus surrounding pieces on the main diagonal and anti-diagonal, leaving few open spaces near the boundaries of their dominance.
+- My goal is to maintain control of the diagonal while creating immediate threats or forming a chain of attacks against White's strong center stones. I will place a stone at **di b c** (a short pass), increasing pressure there since it sits on one of my long dominion axes but avoids the densest cluster yet. This keeps Black's edge intact while forcing White into limited movement or blocking a potential dual-stone opportunity elsewhere.</pre>
+
+Root move tried on each simulation, in order · pass, E6, D9, H3, B6, D8, F5, pass, E8, G1, A5, D5, J9, pass, A9, C9.
