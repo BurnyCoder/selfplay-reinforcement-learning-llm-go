@@ -22,3 +22,11 @@ For a uniform digit distribution, tie breaking returns zero but the mean is four
 ## Reproduction
 
 After [environment setup](../../docs/reproduce.md) and fetching the tokenizer, run `uv run --no-sync python -m pytest -q tests/test_az_numbers.py tests/test_digit_player.py tests/test_digit_release.py tests/test_digit_reporting.py`. The [production steps](../../docs/reproduce.md#written-move-scores-and-value) require a published evaluated probability run. No score in a synthetic fixture is a research observation.
+
+## Follow-up export check
+
+The [full CPU suite](../../results/checks/digits-tests.json) on [the initial implementation](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/commit/98415efb87027003a5d6891c360475cf06188671) passed before the additional test below. It checked the numeric decoder and the primary training workflow separately. It missed a compatibility issue. The first-block export condition used the earlier arm letters, so the numeric interface could finish both blocks but only write start and final exports. That would have failed the three-checkpoint verification at release.
+
+A new [two-block temporary replay](../../tests/test_digit_training.py) uses a scripted digit actor, the real runner and search, independent game checks, digit parsing and three export reads. It [failed at the missing intermediate checkpoint](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/commit/94021e0) before [the export condition was fixed](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/commit/0f91931). The code now uses the language interface to identify both players. This does not change the probability player's schedule. No numeric Qwen training occurred before the fix.
+
+Both the new scripted digit test and the primary restart test passed together after the fix. Reproduce with `uv run --no-sync python -m pytest -q tests/test_digit_training.py tests/test_az_training.py::test_train_both_colors_with_search_and_restore`.
