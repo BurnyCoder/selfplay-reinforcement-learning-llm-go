@@ -77,6 +77,7 @@ REFS = [
     ("Qwen. Sampling settings for text generation.","https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/2fc06364715b967f1860aea9cf38778875588b17/README.md"),
     ("Sampled decoding. Full answer, remaining replies and memory failure.",BASE+"results/checks/language-sampling.json"),
     ("Board representation, operational checks and recovery.",BASE+"reports/reviews/36-board-prompt.md"),
+    ("First searched move. Exact prompts, vocabulary predictions and visits.",BASE+"results/checks/language-opening.json"),
 ]
 
 
@@ -274,8 +275,6 @@ def manuscript(data,path,assets):
             "to eventual termination. No incomplete response enters training. The next attempt sampled text "
             "using the model card settings, discouraging repeated tokens without imposing a length limit. "
             "Both prediction branches still read unmodified token scores [34][40][41].",9.6)
-        if opening:=data.get("language_opening"):
-            p.p(opening["summary"]+" [20]",9.6)
         if timing:=data.get("decode"):
             p.p(timing["summary"]+" [20]",9.2)
     if trial:=data.get("sampled_failure"):
@@ -296,6 +295,15 @@ def manuscript(data,path,assets):
             "Neither this attempt nor the greedy run establishes a win rate [42][43].",9.6)
         if compact:=data.get("compact_decode"):
             p.p(compact["summary"]+" [43]",9.2)
+    if opening:=data.get("language_opening"):
+        p.page("Primary experiment   /   First full search")
+        p.head("From an English plan to one move",16)
+        p.p(opening["summary"]+" [44]",9.5)
+        p.figure(assets/"first-language.png",660/1440)
+        p.p(opening["search"]+" [44]",9.3)
+        p.head("The full explanation before search",12)
+        p.p(opening["reason"],8.7,9,literal=True)
+        p.p(opening["check"]+" [43][44]",9.1)
     p.page("Earlier protocol   /   Learning algorithm")
     p.head("3   Numerical model and self-play reinforcement learning")
     p.p("The model reads an absolute-color text board, turn, komi, board size, previous move and pass state. "

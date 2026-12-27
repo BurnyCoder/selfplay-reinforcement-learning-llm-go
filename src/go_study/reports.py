@@ -397,6 +397,8 @@ def render_reports(data,history=()):
                   f"{sample['check']} [Exact response and memory use]({sample_link}).")
     if opening:
         entry += "\n\n"+az_opening.markdown(opening)
+        entry += ("\n\n![Opening move, all visited points and policy before and after search]"
+                  "(docs/assets/first-language.png)")
     if greedy:=data.get("greedy_language"):
         az_greedy.write(greedy,report/greedy["id"])
         extra_records.append(f"[Greedy decoding]({greedy['id']}/experiment.md) · "

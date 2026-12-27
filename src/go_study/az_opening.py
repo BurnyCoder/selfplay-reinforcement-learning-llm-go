@@ -70,7 +70,24 @@ def verify(raw):
             or any(not np.allclose(restored[k],raw["decision"][k],atol=1e-12,rtol=1e-10)
                    for k in ("policy","q"))):
         raise ValueError("First turn could not be reproduced")
-    return display(first)
+    row = display(first)
+    visits,q = first.visits,first.q
+    row.update(distinct=int(np.count_nonzero(visits)),ties=int((visits==visits.max()).sum()),
+               negative=int(((visits>0)&(q<0)).sum()),q=q.tolist(),unique=len(seen),token=first.text["move"])
+    if ("80 points available" not in row["reason"] or "adjacent to existing ones" not in row["reason"]
+            or "No move has been played" not in row["prompt"]):
+        raise ValueError("Recheck the board facts for the new opening")
+    initial = State(spec.size)
+    empty = int(initial.legal[:-1].sum())
+    row["check"] = (f"The board has {empty} empty points plus the option to pass. Qwen says 80 points and "
+                    "suggests playing next to existing stones. There are none. Two consecutive passes end "
+                    "play regardless of the arrangement of stones. The explanation is unreliable.")
+    row["search"] = (f"The parallel opening searches used {row['unique']} distinct prompts. In the first game, "
+                     f"{row['ties']} moves tied for the most visits. On {row['negative']} of the "
+                     f"{row['distinct']} visited actions the backed-up value was negative for Black. "
+                     "The high initial value for Black does not agree with those immediate estimates. "
+                     "These are model predictions before play, not final results.")
+    return row
 
 
 def capture():
@@ -108,13 +125,59 @@ def capture():
 
 def markdown(x):
     """An unedited public explanation. Escape HTML in model outputs."""
-    text = (f"### The first uncapped explanation\n\n{x['summary']} "
+    text = (f"### The first completed search without a length limit\n\n{x['summary']} "
             f"[Prompt, exact output, policy and visits]({LINK}).\n\n<pre>{escape(x['reason'],quote=False)}</pre>")
-    if "last move, which is a pass" in x["reason"] and "Last move: none." in x["prompt"]:
-        text += ("\n\n**Board check.** Qwen correctly calls the board empty, then invents a previous pass. "
-                 "The game has just started. The prompt says `Last move: none.` The generated words are "
-                 "input to both predictions. They do not establish why search chose its move.")
+    if x.get("check"):
+        text += f"\n\n**Board check.** {x['check']}\n\n{x['search']}"
     return text
+
+
+def highlighted(x):
+    """Show six high priors plus pass and the selected move. Label the subset in the figure."""
+    chosen = set(np.argsort(-np.array(x["policy"]),kind="stable")[:6].tolist())
+    chosen.update((81,x["move"]))
+    return sorted(chosen,key=lambda i:(-x["policy"][i],i))
+
+
+def figure(x):
+    """One full board for visited intersections. Every displayed bar uses an absolute 0–100% axis."""
+    from .visuals import CREAM, GREEN, INK, MINT, MUTED, OCHRE, PAPER, RUST, Sheet, board
+
+    s = Sheet(1440,660,CREAM)
+    s.rect(0,0,1440,103,INK)
+    s.label(42,40,"QWEN   /   FIRST COMPLETE SEARCH   /   BEFORE GO TRAINING",19,MINT,True)
+    s.label(42,82,"Which move did the search play?",37,PAPER,True)
+    s.label(1090,65,f"Black played {x['action']}",29,OCHRE,True,300)
+    total = sum(x["visits"])
+    board(s,42,128,426,{"board":State(9).rows})
+    for i,n in enumerate(x["visits"][:-1]):
+        if n:
+            cx,cy = 42+42.6*(i%9+1),128+42.6*(9-i//9)
+            if i==x["move"]:
+                s.dot(cx,cy,20,RUST)
+            s.dot(cx,cy,16,INK)
+            s.label(cx,cy+6,str(n),17,MINT,True,center=True)
+    s.label(45,592,f"Visits per point    ·    pass {x['visits'][-1]}/{total}",23,INK,True,418)
+    s.label(45,625,"The ring marks the sampled point.",19,MUTED,width=418)
+    s.label(528,153,"Move",21,INK,True)
+    s.label(637,153,"Before search",21,GREEN,True)
+    s.label(1041,153,"Share of visits",21,RUST,True)
+    for i,move in enumerate(highlighted(x)):
+        y = 201+47*i
+        if move==x["move"]:
+            s.rect(512,y-29,876,42,"#f1dfca",7)
+        s.label(528,y,coordinate(9,move),21,INK,True)
+        for start,value,color in ((637,x["policy"][move],GREEN),(1041,x["visits"][move]/total,RUST)):
+            s.rect(start,y-15,240,13,"#d4e0da",2)
+            if value:
+                s.rect(start,y-15,240*value,13,color)
+            s.label(start+254,y,f"{value:.2%}",19,color,True)
+    s.line(525,567,1381,567,"#b7c8bf",1)
+    s.label(528,596,"Top six initial probabilities, pass and the move played. Both scales run from 0 to 100%.",
+            19,MUTED,width=840)
+    s.label(528,630,f"{x['ties']} actions tied for most visits. The game sampled from all {total} visits.",
+            21,INK,True,840)
+    return s.raster()
 
 
 if __name__=="__main__":
