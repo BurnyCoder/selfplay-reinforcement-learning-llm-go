@@ -11,7 +11,7 @@
 
 Latest record **dev-control-base-A-03**. It completed 32 games and 48 optimizer updates in 62.1 minutes of recorded block time. Scores against the fixed opponents are pending. This is development evidence only.
 
-**Last operational snapshot** · 2026-12-27 08:00:40 UTC · dev-match-base · 9×9 PUCT evaluation, final checkpoint vs start · in progress. At 21.8 min in this process, GPU 22%, VRAM 3873.1 MiB, CPU 60.5%, system RAM 20.67 GiB.
+**Last operational snapshot** · 2026-12-27 08:15:35 UTC · dev-match-base · 9×9 PUCT evaluation, final checkpoint vs start · in progress. At 36.7 min in this process, GPU 11%, VRAM 3877.1 MiB, CPU 37.6%, system RAM 20.753 GiB.
 
 **Time estimate** · Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions. In dev-pilot-post-A-02, searched matches took 53.8 min and direct matches 3.2 min. Scaling from 8 to 16 games per batch for 582,656 outstanding study games gives 1,377 h of matches at fixed time per batch or 2,754 h at fixed time per game. Including training gives 99.2 or 156.6 continuous days, respectively. Neither scenario is a bound.
 
@@ -95,6 +95,7 @@ These are dated observations of the worker. They exclude scores, targets and gam
 <!-- begin history -->
 | Observation (UTC) | Elapsed min | GPU % | GPU W | GPU Wh | VRAM MiB | Peak MiB | CPU % | RAM GiB |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2026-12-27 08:15:35 UTC · dev-match-base · 9×9 PUCT evaluation, final checkpoint vs start · in progress. | 36.7 | 11 | 28.825 | 28.1401 | 3877.1 | 3877.1 | 37.6 | 20.753 |
 | 2026-12-27 08:00:40 UTC · dev-match-base · 9×9 PUCT evaluation, final checkpoint vs start · in progress. | 21.8 | 22 | 40.348 | 19.4768 | 3873.1 | 3873.1 | 60.5 | 20.67 |
 | 2026-12-27 07:49:50 UTC · dev-match-base · 9×9 PUCT evaluation, final checkpoint vs start · in progress. | 11.0 | 94 | 58.98 | 10.3083 | 3869.1 | 3869.1 | 30.4 | 20.278 |
 | 2026-12-27 07:45:28 UTC · dev-match-base · 9×9 PUCT evaluation, final checkpoint vs start · in progress. | 6.6 | 88 | 58.583 | 6.0435 | 3869.1 | 3869.1 | 26.4 | 20.085 |
