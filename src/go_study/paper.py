@@ -379,7 +379,7 @@ def manuscript(data,path,assets):
         "has zero derivative almost everywhere. For each cue let r be the softmax over the nine digits "
         "and m the expected digit. The forward calculation uses the written digit. Its gradient uses m "
         "as a differentiable surrogate [49][50].",9.6)
-    p.formula("m = Σ k r(k)        d* = d + (m − stop_gradient(m))")
+    p.formula("m = ∑ k r(k)        d* = d + (m − stop_gradient(m))")
     p.p("For digit logit l(k), the substituted derivative is r(k)(k − m). The correction vanishes "
         "in the forward pass. The derivative is biased. The outcome derivative also includes the scale "
         "factor 1/4. The only targets are the search visit distribution and final signed score. No "
