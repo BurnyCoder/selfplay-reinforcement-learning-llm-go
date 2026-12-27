@@ -31,8 +31,12 @@ def release(run,repeat):
         label = "uniform" if key.startswith("uniform-") else key
         games = [dict(g,points=int(repeat) if key=="primary" else .5)
                  for side in plan(label,run) for g in side]
-        panels[key] = {"scores":summary(games,[]),"sensitivity":summary(games,[])}
-    sample["evaluation"] = {"panels":panels,"difference":{"change":0.,"interval":[0.,0.]}}
+        players = (key.split("-")[1],"uniform") if key.startswith("uniform-") else ("final","start")
+        panels[key] = {"scores":summary(games,[]),"sensitivity":summary(games,[]),
+                       "choices":{a:{"player":27,"passes":3,"uniform_on_player":1.1} for a in players}}
+    effect = {"positions":8,"changed_text":6,"changed_top":1,"mean_tv":.057,"mean_absolute_value_change":.14}
+    sample["evaluation"] = {"panels":panels,"difference":{"change":0.,"interval":[0.,0.]},
+                            "reason_effect":{"start":effect,"final":effect}}
     return sample
 
 
@@ -53,7 +57,8 @@ def test_complete_training_and_match_figures_in_manuscript(tmp_path,run,repeat):
     az_plots.pages(p,r,tmp_path)
     p.finish()
     with pymupdf.open(tmp_path/"test.pdf") as doc:
-        assert len(doc)==2
+        assert len(doc)==3
+        assert "second pass" in doc[-1].get_text().lower() and "total variation" in doc[-1].get_text().lower()
         text = " ".join(page.get_text() for page in doc)
         assert "Self-play" in text and "95%" in text
         assert run in {a["uri"].split("/")[-2] for page in doc for a in page.get_links() if "uri" in a}

@@ -51,3 +51,18 @@ def test_display_keeps_uniform_opponent_and_no_choice_cases_separate():
     assert len(d["rows"])==6 and d["rows"][0][1:] == ["1/7","0.12",1,0,0,"1/1",0]
     assert d["rows"][-1][1]=="0/0" and d["rows"][-1][-1]==1 and "Bot" in d["rows"][-1][0]
     assert all("Reserve" not in row[0] for row in d["rows"])
+
+def test_render_does_not_combine_roles_or_treat_simulation_as_match():
+    from test_az_plots import release
+
+    from go_study.az_report import brief, card, evaluation
+    from go_study.verbal import NAME
+
+    sample = release(NAME,True)
+    p = sample["evaluation"]
+    for document in (brief(sample),card(sample,"a"*40),evaluation(p)):
+        assert "When did each player pass?" in document
+        assert "Final · Primary" in document and "Start · Reserve" in document
+        assert "Bot vs start" in document and "Bot vs final" in document
+        assert "0/0" in document and "3/27" in document
+    assert "tied" in evaluation(p) and "unvisited" in evaluation(p)
