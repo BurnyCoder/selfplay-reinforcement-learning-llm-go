@@ -90,7 +90,7 @@ class Position:
         return maximum(self.mean()+c*self.p*(math.sqrt(n)/(1+self.n)),rng)
 
 
-def reconstruct(state,d,action,seed,train,trials,answers):
+def reconstruct(state,d,action,seed,train,trials,answers,*,trace=None):
     """Replay every path, explicitly signing each value by comparing the movers' colors."""
     rng = np.random.default_rng(seed)
     root = Position(state,answers)
@@ -102,11 +102,17 @@ def reconstruct(state,d,action,seed,train,trials,answers):
         noise = rng.dirichlet([CFG["dirichlet_alpha"]]*len(root.legal))
         eps = CFG["noise_fraction"]
         root.p = (1-eps)*root.p+eps*noise
+    if trace is not None:
+        # Only the two reported illustrations request this view. No new random draws.
+        trace["prior"] = {int(i):float(p) for i,p in zip(root.legal,root.p,strict=True)}
+        trace["sequence"] = []
     counts = Counter(moves=1,simulations=trials,queries=1)
     for _ in range(trials):
         node,path = root,[]
         while True:
             index = node.select(rng,node is root)
+            if trace is not None and node is root:
+                trace["sequence"].append(int(node.legal[index]))
             path.append((node,index))
             if index in node.children:
                 node = node.children[index]
