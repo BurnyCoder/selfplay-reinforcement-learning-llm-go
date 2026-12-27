@@ -457,7 +457,7 @@ def render_reports(data,history=()):
         from . import az_late
 
         entry += "\n\n"+az_late.markdown(late)
-        entry += "\n\n![An avoided loss, a missed win and an actual loss by passing](docs/assets/late-passes.png)"
+        # The comparison and the three boards appear together at the top of the README.
     if early:=data.get("early_passes"):
         from .az_early import markdown as paired_passes
 
@@ -522,6 +522,9 @@ def render_reports(data,history=()):
         overview += ("\n\n**How can Qwen lose to a random bot?** "+u["note"]+
                      f" [Why all simulations chose a losing pass]({SITE}#randomPlay) · "
                      "[Replay and limits](reports/experiments/uniform-opponent/experiment.md)")
+    from . import readme
+
+    readme.render(data)
     update(ROOT/"README.md","checkpoint-results",overview)
     update(ROOT/"README.md","language-az",entry)
     # The README opens with the goal in plain language. Keep it once on each surface.
@@ -550,9 +553,7 @@ def render_reports(data,history=()):
                         f" [Block averages](reports/experiments/{rid}/experiment.md#training-blocks) · "
                         "[Head-to-head results](reports/experiments/head-to-head/experiment.md)\n\n"
                         "![Original post-trained pilot losses, rewards and search coverage]"
-                        f"(docs/assets/training-{rid}.png)\n\n"
-                        "![Complete self-play game from the original pilot with actual visits]"
-                        "(docs/assets/game-pilot.gif)")
+                        f"(docs/assets/training-{rid}.png)")
     matches = [r for r in data["runs"] if r.get("paired")]
     if matches:
         from .match_report import note as pass_note

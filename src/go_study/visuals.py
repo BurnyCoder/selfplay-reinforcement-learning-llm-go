@@ -280,6 +280,9 @@ def figures(data,folder):
     flow().save(folder/"architecture.png")
     brief(data,False).save(folder/"share.png")
     brief(data,True).save(folder/"poster.png")
+    from . import readme_figures
+
+    readme_figures.draw(data,folder)
     replay_figure(data,folder)
     if data.get("values"):
         from .value_report import figure as value_plot

@@ -1,10 +1,70 @@
 # Can Qwen learn Go by playing itself?
 
+<!-- begin verdict -->
+**Both trained pilots lost to their own starting models.** With equal search, post-trained Qwen lost all 32 games. Base Qwen won 11 and lost 21. **The new English-language player has no match result yet.**
+
+Can Qwen get better at 9×9 Go by playing both sides, without expert games? We compare each trained player with **the same Qwen before Go training**. Each side gets 16 search simulations per move. The players swap colors on every opening. [Match rules](reports/language-protocol.md#question-and-decision)
+
+| Player after self-play | Trained wins | Draws | Starting wins | Result |
+|---|---:|---:|---:|---|
+| [Post-trained Qwen, Go heads](reports/experiments/head-to-head/experiment.md) | **0** | 0 | 32 | Lost |
+| [Base, first block](reports/experiments/dev-match-base/experiment.md) | **11** | 0 | 21 | Lost |
+| [English + token probabilities](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-language-post-L-plain-02/experiment.md) | — | — | — | **Pending** |
+
+**Against random legal moves**, the post-trained pilot won 1/8 games before Go training and 0/8 after it, with search in both cases. [Direct play and bot results](#all-checkpoint-comparisons)
+
+We tested [two Qwen releases](reports/state-of-the-art-review.md#the-two-qwen-releases). Base comes from pretraining alone. The post-trained version went through an additional training stage before our study. Both pilots added **Go heads**, two layers that score moves and predict the winner. The pilots used different training budgets and openings, so we cannot rank the two releases.
+<!-- end verdict -->
+
+**How the new player works.** [Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) explains the board, then uses its own vocabulary to predict promising moves and the likely winner. As in [AlphaZero](https://arxiv.org/pdf/1712.01815#page=3), Monte Carlo tree search (MCTS) tries possible continuations and chooses one move. Qwen learns from how often search visited each move and who won the game. Our [PyTorch implementation](src/go_study/az_model.py) trains small [LoRA adapters](https://arxiv.org/abs/2106.09685) inside Qwen while keeping the original weights fixed. This is self-play reinforcement learning.
+
+**What worked?** The [first training block](reports/experiments/dev-language-post-L-plain-02/experiment.md#first-block) changed the model’s trainable parameters. Search sometimes avoided an immediate loss and sometimes missed a guaranteed win. Only games against the starting player can answer whether the update made Qwen stronger in this matchup.
+
 <!-- begin hold -->
 **2026-12-27 · All runs postponed. The primary Qwen player completed 31/32 self-play games and 4 AdamW updates to its LoRA parameters. The remaining game is saved through move 84. No head-to-head games have been played with this player. Nothing is scheduled to restart.** [Saved state](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/results/checks/language-postponed.json) · [What remains](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/59-postponement.md)
 <!-- end hold -->
 
-**The goal is for Qwen trained by self-play reinforcement learning with Monte Carlo tree search (MCTS) to beat the same Qwen before Go training.** Both sides get the same search budget. They play each opening twice and swap colors. We retest the first trained checkpoint to win a majority of the games on a fresh set of openings. [Run plan](reports/runs.md#one-reason-and-one-move) · [Decision rule](reports/language-protocol.md#question-and-decision).
+[Interactive study](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/) · [Paper](reports/paper.pdf) · [Summary](reports/summary.md) · [Hugging Face collection](https://huggingface.co/collections/BurnyCoder/learning-go-through-self-play-and-mcts-with-qwen-6b302d537f2cb348ec982765) · [Public evidence](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay) · [Glossary](docs/glossary.md)
+
+[See the moves](#what-happened-on-the-board) · [View the dashboard](#inspect-the-board-and-training-run) · [Watch a game](#watch-a-game) · [Compare opponents](#all-checkpoint-comparisons) · [How it learns](#what-changes-during-learning) · [Reproduce the study](#read-and-reproduce-the-design) · [Next milestones](#next-milestones)
+
+## The study in pictures
+
+[![Summary graphic showing both earlier matches, the equal-search comparison and the language experiment](docs/assets/results-card.png)](docs/assets/results-card.png)
+
+[Share graphic for X](docs/assets/results-card.png) · [Conference poster with results](docs/assets/results-poster.png) · [Study design poster](docs/assets/poster.png) · [Paper](reports/paper.pdf)
+
+## What happened on the board?
+
+In these self-play positions, the opponent just passed. Under the [Go rules used here](https://tromp.github.io/go.html), another pass ends the game. We can calculate the exact score for passing. If Qwen places a stone instead, the result still depends on later moves. These are selected examples from the language player, separate from the earlier matches.
+
+<!-- begin turns -->
+**Avoided an immediate loss.** Black on move 31 played J5. A pass would have lost by 5 points. The game continued. That does not establish a win.
+
+**Missed a guaranteed win.** White on move 32 played B6. A pass would have won by 7 points. None of the 16 simulations tried passing. Qwen’s explanation claimed “7 extra points per pass”. Passing awards no points. White gets 7 points of komi once, regardless of how often either player passes.
+
+**Played a losing move.** Black on move 35 passed and lost by 1 point. Search correctly scored the loss but visited pass more often than any single placement.
+
+[![An avoided loss, a missed win and an actual loss by passing](docs/assets/late-passes.png)](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#latePasses)
+<!-- end turns -->
+
+[Replay the searches](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#latePasses) · [Read Qwen’s actual answers](#when-search-overruled-qwen-and-when-it-missed-a-win) · [Recorded inputs and predictions](results/checks/language-late-passes.json) · [Independent replay](reports/reviews/54-late-passes.md)
+
+### Watch a game
+
+The animation follows a complete self-play game from the **earlier post-trained pilot**. The ring marks the move played. The bars count how often search tried each option. [Move-by-move viewer](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#replay) · [Training record](reports/experiments/dev-pilot-post-A-02/experiment.md)
+
+![Complete self-play game from the original pilot with actual visits](docs/assets/game-pilot.gif)
+
+[Watch a full pilot game with the score explained](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#drawMovie) · [Download the silent video](docs/assets/draw.webm) · [Read the moves and text description](reports/reviews/14-drawn-games.md#example-game-with-both-conditions)
+
+In this self-play game, Black places more stones. White passes more often. The video follows every move and shows why White’s starting compensation makes the score even. The [paired examples](reports/reviews/14-drawn-games.md) show how another draw can involve captures and territory.
+
+[![Watch the video of a drawn pilot game with commentary on the final area score](docs/assets/draw-cover.png)](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#drawMovie)
+
+## All checkpoint comparisons
+
+The **starting player** already contains the released language model. It has had no Go updates in this project. The **uniform bot** is a different opponent that picks a legal move at random. Compare each trained player with its own start first. The bot columns answer a separate question.
 
 <!-- begin checkpoint-results -->
 | Training condition | Updates | Vs start, search | Vs start, direct | Start vs bot | Trained vs bot |
@@ -20,6 +80,47 @@ Each cell shows wins / draws / losses for the named player. “Start” means th
 **How can Qwen lose to a random bot?** The earlier post-trained player lost all 8 searched games against a uniform random bot. Qwen passed on 201/270 turns with a choice (74.4%). The bot passed on 8/273 (2.9%). On Qwen’s exact positions, one independent uniform choice per turn would give 6.36 expected passes. Qwen was behind on the current area count for 173 passes. On 114 it could have captured a stone. Those counts can overlap. [Why all simulations chose a losing pass](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#randomPlay) · [Replay and limits](reports/experiments/uniform-opponent/experiment.md)
 <!-- end checkpoint-results -->
 
+### Did the pilot get better against fixed opponents?
+
+<!-- begin fixed-controls -->
+The post-trained pilot faced the same opponents on the same openings before and after training. Each entry gives **Qwen wins / games**. The first pair of columns uses Qwen with search. The last pair uses its policy directly. The opponent keeps its own rules.
+
+| Fixed opponent | Before, search | After, search | Before, direct | After, direct |
+|---|---:|---:|---:|---:|
+| Uniform legal moves | 1/8 | 0/8 | 0/8 | 1/8 |
+| Tactical bot | 0/8 | 0/8 | 0/8 | 0/8 |
+| Eye-preserving bot | 0/8 | 0/8 | 0/8 | 0/8 |
+| Classical MCTS | 0/8 | 0/8 | 0/8 | 0/8 |
+| KataGo, 8 visits | 0/8 | 0/8 | 0/8 | 0/8 |
+| KataGo, 64 visits | 0/8 | 0/8 | 0/8 | 0/8 |
+
+Against uniform play, wins went from **1 to 0** with search and **0 to 1** without it. Neither version won against the other opponents. This small panel cannot establish a general change in strength. [All games](reports/experiments/dev-pilot-post-A-02/experiment.md#matched-evaluation) · [Bot rules](src/go_study/bots.py) · [Evaluation settings](protocol/study.toml)
+<!-- end fixed-controls -->
+
+### What can we conclude?
+
+The two completed head-to-head matches used the **earlier numerical players**. The Base player won individual games but lost the series. Neither comparison is an independent replication across training seeds. The [registered study](reports/preregistration.md) also has a different endpoint, improvement against fixed opponents. [Results by color](#trained-qwen-against-its-own-starting-weights) · [Follow-up matches](#follow-up-results-against-the-starting-weights) · [Uncertainty and paired openings](reports/comparisons.md)
+
+## Inspect the board and training run
+
+[![Public Qwen replay with the recorded board, selected move, search visits, value estimate and final reward](docs/assets/player.png)](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/)
+
+[Phone view with the exact input](docs/assets/phone-player.png) · [Local live monitor](docs/reproduce.md#local-dashboard) · [Sources](reports/literature-review.md)
+
+The public viewer replays released games. To monitor a worker during a future run, use `uv run --no-sync go-study serve` and open [the local dashboard](http://127.0.0.1:8875/). It shows the board, prompts and outputs, optimizer progress, saved checkpoints, losses, reward and hardware samples. The time estimate uses completed self-play blocks and distinguishes collected positions from examples used for training. During evaluation the latest batch score names its opponent and checkpoint. The full paired comparison appears after independent verification.
+
+## What changes during learning?
+
+### Follow one move
+
+In a recorded self-play game, White placed a stone at G3. Black then wrote “I want to play gg.” Here `gg` is the text code for G3. The rules excluded that occupied point. Qwen gave J1 the highest probability among legal moves, and search chose D2. [See the board, the full explanations and the search results](#what-qwen-actually-said-and-played).
+
+![Qwen generates an English reason before the move and outcome branches. Search uses both, chooses one move and returns learning targets after play.](docs/assets/language-az.png)
+
+**What survives a game?** The program records each board, the moves the search tried and the final result. A move explored more often gets more weight in the training target. The result is scored from the point of view of the player who was about to move. The updated model then plays another set of games. [Data and learning loop](src/go_study/training.py) · [How the referee scores](src/go_study/go.py)
+
+At a position with 81 intersections, a player can place a stone or pass. For instance, if standard search visits D5 eight times in 16 attempts, the move gets half the training probability. If Black eventually wins, each Black position gets a value target of +1 and each White position gets −1. This is an illustration of [AlphaZero's training objective](https://arxiv.org/pdf/1712.01815#page=3).
+
 ## Primary experiment · Qwen as AlphaZero’s network
 
 **Qwen explains how it would approach the board in English, then its own vocabulary supplies both predictions that [AlphaZero](https://arxiv.org/pdf/1712.01815#page=3) needs.** On each new position, the model estimates which moves look promising and how well the player to move will do. Tree search uses both and plays **one move**. This happens for both colors during training, starting with [post-trained Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B).
@@ -31,13 +132,43 @@ Each cell shows wins / draws / losses for the named player. “Start” means th
 
 **Qwen decides when the explanation is complete.** Both versions generate until Qwen emits its [end of chat](https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/2fc06364715b967f1860aea9cf38778875588b17/tokenizer_config.json) or [end of text](https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/2fc06364715b967f1860aea9cf38778875588b17/config.json) token. There is no token, word or sentence limit. Qwen can discuss coordinates and alternatives. We use its [recommended text sampling settings](https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/2fc06364715b967f1860aea9cf38778875588b17/README.md) to discourage repetition during the explanation. The two prediction branches still read unmodified token scores. We save the exact words and fork both predictions from them. The [live monitor](http://127.0.0.1:8875/) shows the explanation as it develops. The [chat template](src/go_study/language_probe.py#L134) uses Qwen’s non-thinking mode. The visible explanation is the analysis that both branches use. There is no separate hidden reasoning stream. A longer answer can still be wrong.
 
-The [first sampled search](results/checks/language-sampling.json) exhausted GPU memory before it could select a move. It produced no training examples. The [updated decoder](reports/reviews/35-decode-acceleration.md#prospective-extension-after-the-allocation-failure) removes each completed reply from the active batch as soon as the model ends it. All other replies keep their full history. Because Qwen described imaginary stones on an empty board, the [new prompt](reports/reviews/36-board-prompt.md) lists each color’s stones and states who played last. The [test](tests/test_decode_compact.py) checks this when replies finish out of order. A [separate GPU comparison](reports/reviews/38-graph-boundaries.md) tests whether more operations can be reused while preserving every tested output and the full attention history.
+**Self-play reinforcement learning updates only [LoRA adapters](https://arxiv.org/pdf/2106.09685v2) inside Qwen.** The referee checks how the finished game turned out. The policy learns from the fraction of searches that tried each move. The value learns the final win, draw or loss. The updated player generates the next games. This version has no new Go output layers, expert moves, capture bonus or separate reward for the wording. A win cannot establish that the reason is true.
+
+### From search visits to a parameter update
+
+For a position `s`, let `N(a)` be the number of root visits to move `a`. The target policy is `π(a) = N(a) / Σᵦ N(b)`. Qwen assigns probabilities `p(a)` to legal moves and predicts a signed value `v`. The observed result `z` is +1 for a win, 0 for a draw and −1 for a loss from the mover’s perspective. The [training loss](src/go_study/learning.py) is `−Σₐ π(a) log p(a) + (z − v)²`. Lower loss means a closer fit to these targets. Match results measure playing strength.
+
+The shared explanation is part of the input when the [learner scores both continuations](src/go_study/az_model.py). The optimizer receives gradients through those predictions. The sampled words themselves have no separate correctness labels. A factually wrong explanation can precede a winning move. [Training protocol](reports/language-protocol.md) · [Model outputs](#a-correct-move-can-follow-a-wrong-explanation)
+
+**How closely does it follow AlphaZero?** Both colors search every turn using [Michael Hu’s AlphaZero code](https://github.com/michaelnny/alpha_zero/blob/41ec8d65b3db3ef94949e006f25475c0a4624bb0/alpha_zero/core/mcts_v2.py#L56-L298) for tree selection, expansion, backup and visit targets. [What we reused and changed](reports/reviews/31-upstream.md) · [Comparison with the paper](reports/reviews/30-alphazero.md). The player explores with root noise in self-play and samples from visits for the opening 30 turns. In matches it uses no noise and plays a most visited move from the start. We sample positions from completed games and use [AdamW](https://docs.pytorch.org/docs/2.16/generated/torch.optim.AdamW.html) to fit the visit distribution and final result. The optimizer differs from AlphaZero’s momentum SGD. This local version uses 9×9, 16 search traversals and pretrained Qwen with LoRA. [Silver et al.](https://jeromehubert.ovh/Go/Text/AlphaGo/alphazero_preprint-7Dec2018.pdf#page=17) trained a 19×19 network from scratch with 800 simulations per move.
 
 **Two ways to use Qwen tokens.** We start with the probability version above. It preserves continuous predictions. In a separate experiment Qwen will write a numeric score for each point and pass, plus a numeric value. Search will read those numbers. Both versions use a reason first, the same search budget and exactly one played move. The [written-score experiment](reports/numeric-protocol.md) asks for one digit from 0 to 8 at each fixed cue. A higher move rating means a stronger preference. An outcome of 0 means loss, 4 means draw and 8 means win. Only this output format is fixed. The explanation ends when Qwen finishes it.
 
-**Self-play reinforcement learning updates only [LoRA adapters](https://arxiv.org/pdf/2106.09685v2) inside Qwen.** The referee checks how the finished game turned out. The policy learns from the fraction of searches that tried each move. The value learns the final win, draw or loss. The updated player generates the next games. This version has no new Go output layers, expert moves, capture bonus or separate reward for the wording. A win cannot establish that the reason is true.
+[Primary protocol and exact loss](reports/language-protocol.md) · [Settings](protocol/language.toml) · [Design review](reports/reviews/29-language-design.md) · [Interactive comparison](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#methods)
 
-**How closely does it follow AlphaZero?** Both colors search every turn using [Michael Hu’s AlphaZero code](https://github.com/michaelnny/alpha_zero/blob/41ec8d65b3db3ef94949e006f25475c0a4624bb0/alpha_zero/core/mcts_v2.py#L56-L298) for tree selection, expansion, backup and visit targets. [What we reused and changed](reports/reviews/31-upstream.md) · [Comparison with the paper](reports/reviews/30-alphazero.md). The player explores with root noise in self-play and samples from visits for the opening 30 turns. In matches it uses no noise and plays a most visited move from the start. We sample positions from completed games and use [AdamW](https://docs.pytorch.org/docs/2.16/generated/torch.optim.AdamW.html) to fit the visit distribution and final result. The optimizer differs from AlphaZero’s momentum SGD. This local version uses 9×9, 16 search traversals and pretrained Qwen with LoRA. [Silver et al.](https://jeromehubert.ovh/Go/Text/AlphaGo/alphazero_preprint-7Dec2018.pdf#page=17) trained a 19×19 network from scratch with 800 simulations per move.
+### How does this compare with AlphaGo and AlphaZero?
+
+<!-- begin methods -->
+| System | Neural network | How it learns Go | Who chooses the move? | English reason? |
+|---|---|---|---|---|
+| [Qwen language player](reports/language-protocol.md) | Qwen vocabulary for policy and value | Self-play updates LoRA from search visits and game outcomes | MCTS chooses one move | Yes, before both predictions |
+| [AlphaZero](https://arxiv.org/pdf/1712.01815#page=3) | One network, two heads | Self-play from random weights | MCTS | No |
+| [AlphaGo Zero](https://deepmind.google/blog/alphago-zero-starting-from-scratch/) | One Go network, two heads | Self-play from random weights | MCTS | No |
+| [AlphaGo](https://www.nature.com/articles/nature16961) | Separate policy and value networks | Human games and self-play RL | MCTS with fast rollouts | No |
+| [Qwen pilot](src/go_study/model.py) | Released Qwen and two new Go heads | Self-play updates adapters and heads | MCTS, or policy alone in direct tests | No |
+<!-- end methods -->
+
+### What counts as a win for this project?
+
+**The goal is for Qwen trained by self-play reinforcement learning with Monte Carlo tree search (MCTS) to beat the same Qwen before Go training.** Both sides get the same search budget. They play each opening twice and swap colors. We retest the first trained checkpoint to win a majority of the games on a fresh set of openings. [Run plan](reports/runs.md#one-reason-and-one-move) · [Decision rule](reports/language-protocol.md#question-and-decision).
+
+**Can this player already beat random play? Does training help?** The released [post-trained Qwen](https://huggingface.co/Qwen/Qwen3.5-0.8B) already knows how to produce language. We will measure how often it beats the same uniform-random bot before and after Go training. The main test is whether the updated player beats its own starting checkpoint with equal search and both colors. We know neither answer yet.
+
+We chose this [new priority](reports/runs.md#one-reason-and-one-move) after seeing the losses below. Those games used numerical scores alone. A [separate chat probe](reports/reviews/27-language-probe.md) asks what Qwen would recommend on recorded positions. We keep the [original preregistered study](reports/preregistration.md) intact.
+
+## What Qwen actually said and played
+
+The following examples use the text generated **inside** self-play. Open an answer to see the words Qwen produced. The [separate chat probe](#what-would-qwen-say-about-this-board) later in the README asks an earlier model to describe an archived board.
 
 <!-- begin language-az -->
 The first block supplied 256 training examples. In the second block, 15/16 games ended and supplied 512 positions with known outcomes. Across both blocks the checkpoint covers 880 moves and 14,080 MCTS simulations. Moves 85 and 86 appear only in the log. They are excluded. The second block has no optimizer updates yet.
@@ -127,8 +258,6 @@ Pass received 3 visits, the upper bound here. Of 53 legal placements, 13 were tr
 
 Root move tried on each simulation, in order · pass, E6, D9, H3, B6, D8, F5, pass, E8, G1, A5, D5, J9, pass, A9, C9.
 </details>
-
-![An avoided loss, a missed win and an actual loss by passing](docs/assets/late-passes.png)
 
 ### A correct move can follow a wrong explanation
 
@@ -240,29 +369,11 @@ Reusing exact-size graphs was rejected. 60/96 changing batches matched throughou
 Reusing exact-size graphs was accepted. 96/96 changing batches matched throughout. 0 hidden features and 0 cached tensors differed across checks. The ratio of rebuilding to reuse time was 34.21× in the median pass with one step per width. The test stresses capture cost and does not measure game speed. [Measurements](reports/experiments/flow-check-retest/experiment.md).
 <!-- end language-az -->
 
-[Primary protocol and exact loss](reports/language-protocol.md) · [Settings](protocol/language.toml) · [Design review](reports/reviews/29-language-design.md) · [Interactive comparison](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#methods)
+### Why the generation code changed
 
-![Qwen generates an English reason before the move and outcome branches. Search uses both, chooses one move and returns learning targets after play.](docs/assets/language-az.png)
-
-### How does this compare with AlphaGo and AlphaZero?
-
-<!-- begin methods -->
-| System | Neural network | How it learns Go | Who chooses the move? | English reason? |
-|---|---|---|---|---|
-| [Qwen language player](reports/language-protocol.md) | Qwen vocabulary for policy and value | Self-play updates LoRA from search visits and game outcomes | MCTS chooses one move | Yes, before both predictions |
-| [AlphaZero](https://arxiv.org/pdf/1712.01815#page=3) | One network, two heads | Self-play from random weights | MCTS | No |
-| [AlphaGo Zero](https://deepmind.google/blog/alphago-zero-starting-from-scratch/) | One Go network, two heads | Self-play from random weights | MCTS | No |
-| [AlphaGo](https://www.nature.com/articles/nature16961) | Separate policy and value networks | Human games and self-play RL | MCTS with fast rollouts | No |
-| [Qwen pilot](src/go_study/model.py) | Released Qwen and two new Go heads | Self-play updates adapters and heads | MCTS, or policy alone in direct tests | No |
-<!-- end methods -->
-
-**Can this player already beat random play? Does training help?** The released [post-trained Qwen](https://huggingface.co/Qwen/Qwen3.5-0.8B) already knows how to produce language. We will measure how often it beats the same uniform-random bot before and after Go training. The main test is whether the updated player beats its own starting checkpoint with equal search and both colors. We know neither answer yet.
-
-We chose this [new priority](reports/runs.md#one-reason-and-one-move) after seeing the losses below. Those games used numerical scores alone. A [separate chat probe](reports/reviews/27-language-probe.md) asks what Qwen would recommend on recorded positions. We keep the [original preregistered study](reports/preregistration.md) intact.
+The [first sampled search](results/checks/language-sampling.json) exhausted GPU memory before it could select a move. It produced no training examples. The [updated decoder](reports/reviews/35-decode-acceleration.md#prospective-extension-after-the-allocation-failure) removes each completed reply from the active batch as soon as the model ends it. All other replies keep their full history. Because Qwen described imaginary stones on an empty board, the [new prompt](reports/reviews/36-board-prompt.md) lists each color’s stones and states who played last. The [test](tests/test_decode_compact.py) checks this when replies finish out of order. A [separate GPU comparison](reports/reviews/38-graph-boundaries.md) tests whether more operations can be reused while preserving every tested output and the full attention history.
 
 ## Earlier players and comparison experiments
-
-If none of the first three ordinary follow-ups wins a majority, we will test [Gumbel AlphaZero](https://openreview.net/pdf?id=bERaNdoegnO) earlier. It tries several candidate moves before spending more search on the most promising ones. We change how Qwen trains and give both players the same ordinary search in the match. [What we can learn from self-play chess](reports/reviews/21-chess-transfer.md) · [Checking for a chess search bug in Go](reports/reviews/25-chess-history.md) · [Conditional run matrix](reports/runs.md#conditional-gumbel-training) · [Check the algorithm](reports/reviews/24-gumbel-training.md).
 
 **The earlier pilot trained [post-trained Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) with search.** The model plays both Black and White on a 9×9 Go board. Before every self-play move, [AlphaZero-style Monte Carlo tree search](https://arxiv.org/pdf/1712.01815#page=3) tries 16 continuations, using Qwen’s move probabilities and estimated game outcome to guide the search.
 
@@ -275,6 +386,34 @@ If none of the first three ordinary follow-ups wins a majority, we will test [Gu
 **How did the pilot play before Go training?** Qwen starts with its released language weights. We attach two small layers with [random weights and zero biases](src/go_study/model.py#L77-L103). One assigns a score to each board point and to pass. The other estimates the outcome. They produce numbers immediately, even though neither layer has learned Go. The [referee](src/go_study/go.py) rules out illegal moves, and [search](src/go_study/search.py) can use exact results when it reaches the end of a game. The software turns the chosen move into a coordinate. This player generates no text tokens.
 
 **What does “untrained” mean here?** We save that exact player before its first Go update. Its preferences can be consistent even when they are wrong. We also play against a [different bot that picks uniformly at random](src/go_study/bots.py#L23-L29) from the legal moves, including pass. Both Qwen checkpoints get the same search budget and swap colors on every opening. [All games by color](reports/experiments/head-to-head/experiment.md) · [Reproduce the comparison](docs/audit.md#head-to-head) · [Follow-up tests with Base and different training lengths](reports/reviews/17-recovery-matches.md).
+
+If none of the first three ordinary follow-ups wins a majority, we will test [Gumbel AlphaZero](https://openreview.net/pdf?id=bERaNdoegnO) earlier. It tries several candidate moves before spending more search on the most promising ones. We change how Qwen trains and give both players the same ordinary search in the match. [What we can learn from self-play chess](reports/reviews/21-chess-transfer.md) · [Checking for a chess search bug in Go](reports/reviews/25-chess-history.md) · [Conditional run matrix](reports/runs.md#conditional-gumbel-training) · [Check the algorithm](reports/reviews/24-gumbel-training.md).
+
+### How the original training and evaluation pipeline differs
+
+The earlier pilot used [low-rank adaptation](https://arxiv.org/pdf/2106.09685v2#page=4) together with separate move and value layers. In another planned design, selected vocabulary tokens represent moves while a separate layer still estimates the result. The primary language player instead reads **both** outputs from the vocabulary after its explanation. All use a referee to filter illegal moves. Playing well with this help would leave independent knowledge of the rules unproven.
+
+![Qwen, the Go referee, tree search, game outcomes, parameter updates and frozen-player matches](docs/assets/architecture.png)
+
+```mermaid
+flowchart LR
+  R[Go rules and history] -->|Legal choices| M[Masked move probabilities]
+  R -->|Text board| Q[Qwen3.5 text decoder]
+  Q -->|Go head or selected vocabulary rows| M
+  Q --> V[Expected outcome]
+  M --> S[Search 16 continuations]
+  V --> S
+  S -->|Play both colors| R
+  S -->|Desired moves| U[Update on complete games]
+  R -->|Final outcome| U
+  U --> Q
+  S -->|Evaluate first| F[Searched play against fixed bots]
+  M -->|Evaluate second| E[Direct play against the same bots]
+```
+
+### Progress and resource estimates
+
+The estimates here refer to the original numerical study. Generating English for every searched position adds work that those estimates omit. [Current progress](reports/progress.md) · [Training records](reports/experiments/experiments.md)
 
 <!-- begin status -->
 **Latest head-to-head** · Base, first block against its own start. Wins/draws/losses with search 11/0/21 (34.38% of points), without search 1/0/31 (3.12%). No searched majority for a trained player in the completed follow-ups.
@@ -291,8 +430,6 @@ Latest record **dev-control-base-A-03**. It completed 32 games and 48 optimizer 
 
 **Time estimate** · Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions. In dev-pilot-post-A-02, searched matches took 53.8 min and direct matches 3.2 min. Scaling from 8 to 16 games per batch for 582,656 outstanding study games gives 1,377 h of matches at fixed time per batch or 2,754 h at fixed time per game. Including training gives 99.2 or 156.6 continuous days, respectively. Neither scenario is a bound.
 <!-- end status -->
-
-[Interactive study](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/) · [Paper](reports/paper.pdf) · [Summary](reports/summary.md) · [Hugging Face collection](https://huggingface.co/collections/BurnyCoder/learning-go-through-self-play-and-mcts-with-qwen-6b302d537f2cb348ec982765) · [Public evidence](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay) · [Glossary](docs/glossary.md)
 
 [Protocol](reports/preregistration.md) · [Plan](reports/plan.md) · [Run matrix](reports/runs.md) · [Progress](reports/progress.md) · [Time and resources](docs/audit.md#time-and-resource-estimates) · [Amendments](reports/amendments.md)
 
@@ -426,8 +563,6 @@ The pilot's mean training loss fell from 4.445 in the first block to 0.899 in th
 
 ![Original post-trained pilot losses, rewards and search coverage](docs/assets/training-dev-pilot-post-A-02.png)
 
-![Complete self-play game from the original pilot with actual visits](docs/assets/game-pilot.gif)
-
 ### Did search try other moves?
 
 In the last block of dev-pilot-post-A-02, 1,065/1,440 opening decisions with alternatives put all 16 visits on the first move explored. The second traversal repeated that move 1,439/1,440 times with the recorded value term and 1,435/1,440 times with that term set to zero. Removing it prevented 4 repeats and introduced 0. This exploratory replay measures search behavior. It cannot establish a change in playing strength. [All blocks and denominators](reports/experiments/dev-pilot-post-A-02/search.md) · [Replay the comparison](docs/audit.md#replay-a-search-without-loading-qwen)
@@ -473,57 +608,17 @@ The initial post-trained player met the fixed-batch criteria after 128 updates o
 [Try the other move on the board](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#captureReplay). These are deliberately large captures from the first qualifying match series. The game score belongs only to the actual move sequence. [How the examples were chosen](reports/reviews/26-captures.md).
 <!-- end diagnostics -->
 
-### Reproduce the first Qwen run
+## More saved replays
 
-Try the [public post-trained Go player](https://huggingface.co/BurnyCoder/qwen-go-selfplay-dev-post-a) with `uv run --no-sync go-study play dev-timing9-post-A-01` after [setup](docs/reproduce.md#restore-a-published-player). On the [empty board](results/checks/public-timing.json) it chose A9 with search. That is a repeatable example. There is no optimal-move label. The [game and update archive](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay/tree/main/runs/dev-timing9-post-A-01) supports a separate [CPU-only check of the training losses](docs/audit.md).
-
-The [first execution comparison](reports/reviews/03-execution.md) failed the exact prediction check for CUDA graph replay. We kept ordinary PyTorch execution. The [measured training budget](reports/runs.md#board-and-training-volume) is unchanged.
-
-### Watch a game
-
-[Watch a full pilot game with the score explained](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#drawMovie) · [Download the silent video](docs/assets/draw.webm) · [Read the moves and text description](reports/reviews/14-drawn-games.md#example-game-with-both-conditions)
-
-In this self-play game, Black places more stones. White passes more often. The video follows every move and shows why White’s starting compensation makes the score even. The [paired examples](reports/reviews/14-drawn-games.md) show how another draw can involve captures and territory.
+The next animation comes from the earlier Base development run. Its search and learner used numerical outputs. This is a different trajectory from the post-trained pilot video above.
 
 ![Recorded board, next move and actual root visits at every turn](docs/assets/game.gif)
 
 The ring marks the move that was played. A capture removes stones from the next board. The label distinguishes the [scripted example](results/rehearsal.json) from Qwen runs. Explore every position in the [interactive replay](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/). [Full-size conference poster](docs/assets/poster.png).
 
-### Inspect the board and training run
-
-[![Public Qwen replay with the recorded board, selected move, search visits, value estimate and final reward](docs/assets/player.png)](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/)
-
-[Phone view with the exact input](docs/assets/phone-player.png) · [Local live monitor](docs/reproduce.md#local-dashboard) · [Sources](reports/literature-review.md)
-
-The public viewer replays released games. For the current worker, run `uv run --no-sync go-study serve` and open [the local dashboard](http://127.0.0.1:8875/). It shows the board, prompts and outputs, optimizer progress, saved checkpoints, losses, reward and hardware samples. The time estimate uses completed self-play blocks and distinguishes collected positions from examples used for training. During evaluation the latest batch score names its opponent and checkpoint. The full paired comparison appears after independent verification.
-
 The original scripted check is preserved for comparison.
 
 [![Preflight dashboard with a scripted player](docs/assets/dashboard.png)](docs/assets/mobile.png)
-
-## What changes during learning?
-
-![Qwen, the Go referee, tree search, game outcomes, parameter updates and frozen-player matches](docs/assets/architecture.png)
-
-```mermaid
-flowchart LR
-  R[Go rules and history] -->|Legal choices| M[Masked move probabilities]
-  R -->|Text board| Q[Qwen3.5 text decoder]
-  Q -->|Go head or selected vocabulary rows| M
-  Q --> V[Expected outcome]
-  M --> S[Search 16 continuations]
-  V --> S
-  S -->|Play both colors| R
-  S -->|Desired moves| U[Update on complete games]
-  R -->|Final outcome| U
-  U --> Q
-  S -->|Evaluate first| F[Searched play against fixed bots]
-  M -->|Evaluate second| E[Direct play against the same bots]
-```
-
-At a position with 81 intersections, a player can place a stone or pass. For instance, if standard search visits D5 eight times in 16 attempts, the move gets half the training probability. If Black eventually wins, each Black position gets a value target of +1 and each White position gets −1. This is an illustration of [AlphaZero's training objective](https://arxiv.org/pdf/1712.01815#page=3).
-
-The main player learns small changes to its text model through [low-rank adaptation](https://arxiv.org/pdf/2106.09685v2#page=4), plus separate move and value outputs. A second design scores existing vocabulary tokens assigned to moves. Only legal actions enter either distribution. The rules engine means that success would establish playing ability with a referee. It cannot establish independent rule knowledge.
 
 ## Development before the registered study
 
@@ -534,6 +629,8 @@ The [development matrix](reports/runs.md#development-before-the-study-lock) sepa
 Before the first study seed, the [study lock](docs/reproduce.md#study-lock) will freeze the measured budget, opening histories, move codes, model and engine revisions, and optimizer settings. Use `uv run --no-sync go-study lock --check` to inspect progress without making a model call. [Original file verification](results/checks/qwen-cache.json) · [Scope and limitations](reports/reviews/06-study-lock.md).
 
 ## Planned comparisons
+
+These are the original study arms. They include controls that freeze Qwen, remove language pretraining or change the search. Pending cells have no observed effect size. The language player and its two follow-ups use [separate protocols](reports/runs.md#one-reason-and-one-move).
 
 | Arm | First training block | What learns | Search | Runs | Score |
 |---|---|---|---|---:|---|
@@ -581,18 +678,48 @@ Mean score changes in percentage points on the same tactical and classical MCTS 
 | Base | F | Imitate, tokens | 0/8 | 0/8 | Pending | Pending |
 <!-- end scores -->
 
+## Poster and study materials
+
+[![Conference poster with matched results, the language player’s learning loop, saved move examples and limits](docs/assets/results-poster.png)](docs/assets/results-poster.png)
+
+[Full-size results poster](docs/assets/results-poster.png) · [Original design poster](docs/assets/poster.png) · [Paper and references](reports/paper.pdf) · [Experiments and lessons](reports/experiments/learnings.md)
+
 ## Read and reproduce the design
 
-Clone this repository and run `python protocol/register.py` with Python 3.11 or newer. This rebuilds [jobs.csv](protocol/jobs.csv) from [study.toml](protocol/study.toml) without loading a model. The [installation and reproduction guide](docs/reproduce.md) covers the scripted test, search-guided training, recovery and evaluation. Use [uv](https://docs.astral.sh/uv/) in a local virtual environment.
+### Features and tools
+
+| Task | Implementation | What you can inspect |
+|---|---|---|
+| Replay a game | [Python referee](src/go_study/go.py) and [browser viewer](docs/study.js) | Stones, captures, legal turns and results |
+| Follow a search | [AlphaZero search](src/go_study/az_search.py) and [original comparison algorithms](src/go_study/search.py) | Candidate moves, visit counts and values |
+| Inspect learning | [PyTorch, Transformers and PEFT](pyproject.toml) | Qwen outputs, replay samples, LoRA updates and saved checkpoints |
+| Check the evidence | [Independent replay](docs/audit.md) and [report builder](src/go_study/reports.py) | Game histories, loss calculations, tables, figures and manuscript |
+
+### Install and replay a scripted example
+
+The [setup guide](docs/reproduce.md#local-setup) covers Python, [uv](https://docs.astral.sh/uv/getting-started/installation/), Git, the C++ compiler, GPU requirements and video tools. Use a fresh clone for the commands below. Set writable local storage paths in `.env` before the rehearsal. It uses no Qwen weights.
+
+After cloning, run `python protocol/register.py` with Python 3.11 or newer. This rebuilds [jobs.csv](protocol/jobs.csv) from [study.toml](protocol/study.toml) without loading a model. The [installation and reproduction guide](docs/reproduce.md) covers the scripted test, search-guided training, recovery and evaluation. Use [uv](https://docs.astral.sh/uv/) in a local virtual environment.
 
 ```powershell
+git clone https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go.git
+Set-Location selfplay-reinforcement-learning-llm-go
+Copy-Item .env.example .env
 uv sync --frozen --group reference
 uv run --no-sync go-study plan
 uv run --no-sync go-study check --folder .runtime/check
 uv run --no-sync go-study replay .runtime/check/results/blocks/01.jsonl.zst
 ```
 
-For any released ID in the [experiment index](reports/experiments/experiments.md), use `uv run --no-sync go-study play RUN_ID --moves D4 E4` to [load its public weights and search a position](docs/reproduce.md#restore-a-published-player). Omit `--moves` to reproduce the published empty-board example.
+### Reproduce the first Qwen run
+
+Try the [public post-trained Go player](https://huggingface.co/BurnyCoder/qwen-go-selfplay-dev-post-a) with `uv run --no-sync go-study play dev-timing9-post-A-01` after [setup](docs/reproduce.md#restore-a-published-player). On the [empty board](results/checks/public-timing.json) it chose A9 with search. That is a repeatable example. There is no optimal-move label. The [game and update archive](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay/tree/main/runs/dev-timing9-post-A-01) supports a separate [CPU-only check of the training losses](docs/audit.md).
+
+The [first execution comparison](reports/reviews/03-execution.md) failed the exact prediction check for CUDA graph replay. We kept ordinary PyTorch execution. The [measured training budget](reports/runs.md#board-and-training-volume) is unchanged.
+
+For a published numerical player in the [experiment index](reports/experiments/experiments.md), use `uv run --no-sync go-study play RUN_ID --moves D4 E4` to [load its public weights and search a position](docs/reproduce.md#restore-a-published-player). Omit `--moves` to reproduce the published empty-board example.
+
+For the primary language player, see the [training, checkpoint recovery and evaluation sequence](docs/reproduce.md#primary-language-player). The [public verification procedure](docs/audit.md#primary-language-player) requires a released training record. The archived results in this README can be read without those weights.
 
 With [FFmpeg installed](docs/reproduce.md#local-setup), regenerate tables, diagrams, the animation, video and manuscript from the checked-in records with `uv run --no-sync go-study report`. [Reproduction and publication guide](docs/reproduce.md).
 
