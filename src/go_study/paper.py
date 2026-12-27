@@ -323,7 +323,7 @@ def manuscript(data,path,assets):
     if not data["runs"]:
         p.p(forecast(data)+" [17][20]",9.2)
     if data["runs"]:
-        from .diagnostics import interpretation
+        from .diagnostics import interpretation, pilot_comparison, pilot_row
 
         latest = data["runs"][-1]
         p.page("Appendix   /   Learning diagnostics")
@@ -349,6 +349,20 @@ def manuscript(data,path,assets):
         if data.get("runtime",{}).get("failure"):
             p.p("The CUDA graph execution check stopped before paired speed measurements. "
                 "Replay was disabled for the development pilot [18][20].",9.1)
+        if original:=pilot_row(data):
+            p.page("Appendix   /   Original development pilot")
+            p.head("Training loss and strength can diverge")
+            p.p(pilot_comparison(original)+" [20][24][26]")
+            p.figure(assets/f"training-{original['id']}.png",850/1440)
+            p.p(f"The complete training trajectory of {original['id']} uses the definitions in Figure 3. "
+                "Each point in the first row uses a new minibatch. The second row summarizes each block. "
+                "Actor weights change only after a block of games has finished [20][26].",8.7,color=MUTED)
+            p.head("What the update checks establish",12)
+            p.p(interpretation(original)+" [20][24][26]")
+            p.p("The trained policy can agree with concentrated search targets even if those moves lead to "
+                "poor play. These observations cannot separate inaccurate values, limited exploration and "
+                "specialization to the evolving self-play opponent. We retain all games in the comparison "
+                "against the starting checkpoint [16][20].")
         for index in range(0,len(data["runs"]),15):
             p.page("Appendix   /   Measured runs")
             p.head("Run-level observations and coverage")
