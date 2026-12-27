@@ -62,34 +62,34 @@ def report(d):
     """Provide every block, with raw denominators, including short games and unforced losses."""
     t = totals(d)
     lines = ["# Could the player anticipate a win?","",note(d),"",
-             "[Method and timeline](../../reviews/10-development-values.md) · "
+             ("[Method and timeline](../../reviews/10-development-values.md) · "
              "[Block records](../../../results/checks/pilot-values.json) · "
-             "[Verify after release](../../../docs/audit.md#outcome-predictions-and-second-passes)","",
+             "[Verify after release](../../../docs/audit.md#outcome-predictions-and-second-passes)"),"",
              "## Predicting the result before each move","",
-             "The network predicts a signed outcome. Search averages it with the outcomes backed up from "
+             ("The network predicts a signed outcome. Search averages it with the outcomes backed up from "
              "its simulations. We square the gap to the actual signed result, average within each game, "
              "then average equally across games. Smaller errors are better. The two references always "
              "predict zero or use the best constant for Black with its sign reversed for White. The latter "
-             "knows all results in the block. The same references apply to both sets of moves.","",
+             "knows all results in the block. The same references apply to both sets of moves."),"",
              "![Mean squared error on all moves and the opening subset](../../../docs/assets/values.png)","",
-             "| Block | Games | Black wins | White wins | Draws | Two moves | Moves | Opening moves | "
-             "Zero | Color in hindsight | Network | Search | Opening network | Opening search |",
+             ("| Block | Games | Black wins | White wins | Draws | Two moves | Moves | Opening moves | "
+             "Zero | Color in hindsight | Network | Search | Opening network | Opening search |"),
              "|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for b in d["blocks"]:
         counts = [b[k] for k in ("block","games","black","white","draws","two_pass_games",
                                     "positions","opening_positions")]
         errs = [b["zero"],b["color"],*[b[group][k] for group in ("all","opening") for k in ("network","search")]]
         lines.append("| "+" | ".join([*(f"{v:,}" for v in counts),*(f"{v:.6f}" for v in errs)])+" |")
-    lines += ["",f"Opening means the first {d['opening_plies']} moves or the whole game if shorter. "
+    lines += ["",(f"Opening means the first {d['opening_plies']} moves or the whole game if shorter. "
               f"The table covers {t['positions']:,} moves before sampling for training. A higher draw rate "
               "improves the zero reference automatically. Positions and playing policies change between blocks. "
-              "A reduction in these errors alone cannot demonstrate learning.","",
+              "A reduction in these errors alone cannot demonstrate learning."),"",
               "## What would a second pass do?","",
-              "A pass immediately after another pass ends the game. Counts below are decisions for the "
+              ("A pass immediately after another pass ends the game. Counts below are decisions for the "
               "player to move. Each cell gives **opportunities / visited by search / played / forced**. "
               "The opportunities include unvisited legal passes. Every visited terminal pass returned "
               "the signed outcome for its mover. The distinct board count uses exact stone locations "
-              "within each block and includes drawn games only.","",
+              "within each block and includes drawn games only."),"",
               "| Block | Winning pass | Drawing pass | Losing pass | Distinct drawn boards |",
               "|---:|---:|---:|---:|---:|"]
     for b in d["blocks"]:
@@ -97,28 +97,28 @@ def report(d):
         cells = [" / ".join(str(p[k][m]) for m in ("opportunities","visited","played","forced")) for k in KINDS]
         lines.append(f"| {b['block']} | "+" | ".join(cells)+f" | {p['distinct_draw_boards']} |")
     lines += ["","## Count each game once","",
-              "At the first opportunity for either color to win by ending play, replace the actual "
+              ("At the first opportunity for either color to win by ending play, replace the actual "
               "choice with pass. The game ends there. Each column describes the real continuation for "
-              "that player. Only the last two columns change who won. A delayed win is still a win.","",
+              "that player. Only the last two columns change who won. A delayed win is still a win."),"",
               "| Block | No such choice | Took win | Won later | Drew instead | Lost instead |",
               "|---:|---:|---:|---:|---:|---:|"]
     for b in d["blocks"]:
         f = b["passes"]["first"]
         lines.append(f"| {b['block']} | {f['none']} | {f['taken']} | {f['delayed']} | {f['draw']} | {f['loss']} |")
-    lines += ["","This exploratory rule applies to the saved prefix only. The result of alternative play "
+    lines += ["",("This exploratory rule applies to the saved prefix only. The result of alternative play "
               "after declining a drawn or losing pass is unknown. The [registered player](../../preregistration.md) "
               "does not have this intervention. [Explore each block](https://burnycoder.github.io/"
-              "selfplay-reinforcement-learning-llm-go/#valueReplay)."]
+              "selfplay-reinforcement-learning-llm-go/#valueReplay).")]
     ex = next((b["passes"]["example"] for b in d["blocks"] if b["passes"]["example"]),None)
     if ex:
         lines += ["","## First missed winning pass in order","",
-                  f"Game `{ex['id']}`, move {ex['ply']}. X is Black, O is White. The top row is north. "
-                  "The model input ends with a move request.","","```text",ex["prompt"].rstrip(),"```","",
-                  f"The player chose **{ex['actual']}** with {ex['actual_visits']} visits. Pass had "
+                  (f"Game `{ex['id']}`, move {ex['ply']}. X is Black, O is White. The top row is north. "
+                  "The model input ends with a move request."),"","```text",ex["prompt"].rstrip(),"```","",
+                  (f"The player chose **{ex['actual']}** with {ex['actual_visits']} visits. Pass had "
                   f"{ex['pass_visits']} visits and a network probability of {ex['pass_prior']:.3%} "
                   f"before exploration noise. Passing would have ended at Black minus White "
                   f"{ex['pass_margin']:+d} after komi. The actual final margin was {ex['margin']:+d}. "
-                  "A guaranteed win is one correct action. It need not be the only winning move."]
+                  "A guaranteed win is one correct action. It need not be the only winning move.")]
     return "\n".join(lines)
 
 
