@@ -255,8 +255,10 @@ def decision_link(data,revision):
         return (f"[How the post-trained pilot found a win and missed another]({GIT}/blob/{revision}/"
                 f"reports/experiments/{d['run_id']}/decisions.md) · [Interactive boards]({SITE}#moveTrace). "
                 "The original player starts with random Go heads on released Qwen weights. It generates "
-                "no words when it plays. Our new primary experiment trains Qwen to give a short reason "
-                "and one move in MCTS self-play. Test both initial and trained players against uniform "
+                "no words when it plays. In the "
+                f"[primary experiment]({GIT}/blob/{revision}/reports/language-protocol.md), Qwen writes a short "
+                "reason and its language tokens supply AlphaZero's policy and value. MCTS selects one move. "
+                "LoRA learns from visits and game results. Test both initial and trained players against uniform "
                 "random play and compare them head to head with equal search. "
                 + (f"[Independent chat answers on these positions]({SITE}#languageProbe). "+data["language"]["note"]
                    if data.get("language") else f"[Plan for the independent language probe]({GIT}/blob/{revision}/"

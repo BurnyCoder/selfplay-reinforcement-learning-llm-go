@@ -566,6 +566,15 @@ function populate(){
   index=Math.max(0,Math.floor(data.example.states.length/2)-1);
   controls();render();plot();table();searchReplay();moveTrace();valueReplay();restartReplay();fixedBatch();matchReplay(data.runs);showDuel(data.duel,data.challenges);
   captureReplay([data.duel,...(data.challenges||[])]);
+  const methods=el("methodRows");
+  for(const entry of data.methods||[]){
+    const tr=make("tr"),th=make("th"),link=make("a",entry.name);
+    link.href=entry.link.startsWith("https://")?entry.link:
+      "https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/"+entry.link;
+    th.scope="row";th.append(link);tr.append(th);
+    for(const key of ["network","training","choice","reason"])tr.append(make("td",entry[key]));
+    methods.append(tr);
+  }
   languageReplay(data.language);
 }
 
