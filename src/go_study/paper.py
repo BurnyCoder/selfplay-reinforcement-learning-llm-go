@@ -192,6 +192,9 @@ def manuscript(data,path,assets):
         +("The primary result is pending." if not data["assessment"]["decisions"]["base-A"]["p"]
           else "Section 5 reports the preregistered test."),9.7,18)
     p.head("1   Motivation and contribution")
+    p.p("Our development goal is to train Qwen through self-play so it beats its own initial network "
+        "under equal search. After the pilot loss we specified a repeat of the first majority of wins "
+        "on fresh openings. This exploratory goal is separate from the registered fixed-opponent test [16][20].")
     p.p("A better search algorithm can win more games without improving its underlying player. Conversely, "
         "a learned policy might reuse the results of earlier searches on unfamiliar positions. We separate "
         "these effects by matching openings, opponents, colors and initializations and by evaluating the same "

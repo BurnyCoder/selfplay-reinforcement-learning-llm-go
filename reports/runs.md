@@ -2,14 +2,33 @@
 
 [Machine-readable assignments](../protocol/jobs.csv) · [Design](../protocol/study.toml) · [Execution rules](preregistration.md) · [Progress](progress.md)
 
+## Head-to-head priority
+
+**Can self-play reinforcement learning with MCTS make Qwen beat its own pre-RL checkpoint at Go?** The opponent starts with exactly the same released text weights, Go heads and adapters as its paired candidate before its first update. Use equal search on both sides, then repeat without search. Swap colors and keep draws. The [prospective follow-up rule](reviews/17-recovery-matches.md) requires a majority of outright wins with search, followed by another majority on reserved development openings. Show match points alongside wins. Never count an inference-only advantage as an improvement learned through training.
+
+| Order | Trained player | Opponent | What the comparison tests |
+|---|---|---|---|
+| Original | Post-trained pilot, final | Its own initial export | [Completed loss with search](experiments/head-to-head/experiment.md). Retain this separate opening set. |
+| Next | Base, first complete block | Initial Base | Can the other language checkpoint learn an advantage from its first block of self-play? |
+| Then | Post-trained pilot, first block | Initial post-trained player | Did its early training help? |
+| Then | Post-trained pilot, final | Same initial post-trained player | Did continued training change the early advantage or deficit on the same new openings? |
+| Conditional | First trained player to win a searched majority | Its own initial export | Does the win repeat on unseen openings? |
+| Development follow-up | Separate self-play training changes if needed | Matching pre-RL export | Can changes to training address [passing and concentrated search](experiments/head-to-head/experiment.md#passes-after-the-opening) without weakening the opponent? |
+
+These follow-ups take priority over the remaining fixed-opponent checks. The [original opponent panel](preregistration.md#question-and-prediction) remains a separate test of transfer to direct play. Its registered seeds and analysis stay intact. The [amendment log](amendments.md) records which outcomes were already known.
+
 ## Latest verified results
 
 <!-- begin status -->
+**Development goal** · Can Qwen trained by self-play reinforcement learning with MCTS beat its own starting checkpoint with equal search on both sides? Test both colors and try to repeat the first majority of wins on new openings. [Head-to-head schedule](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/runs.md#head-to-head-priority)
+
 **Post-trained pilot** · With search on both sides, trained Qwen lost all 32 games to its starting checkpoint. Without search the trained player scored 1.5/32 points (4.69%, wins / draws / losses = 1 / 1 / 30). The initial checkpoint scored higher in both modes. This comparison uses one development seed.
 
 **0/180 study runs evaluated** · 0/60 initial · 0/120 deferred · 0 study models trained · 180 evaluations outstanding · 2 development runs trained.
 
 Latest record **dev-pilot-post-A-02**. It completed 1,728 games and 768 optimizer updates in 334.4 minutes of recorded block time. Primary pair with search 0.00% → 0.00% (+0.00 pp). Direct play 0.00% → 0.00% (+0.00 pp). Both players lost every game against the tactical bot and classical search in both modes. These results cannot rank the two checkpoints. This is development evidence only.
+
+**Last operational snapshot** · 2026-12-27 06:35:19 UTC · dev-control-base-A-03 · 9×9 training with 16-simulation search, 0/1 blocks saved, 0/48 optimizer updates, 0/3,072 training positions processed · in progress. At 2.5 min in this process, GPU 72%, VRAM 2357.1 MiB, CPU 38.7%, system RAM 19.938 GiB.
 
 **Time estimate** · Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions. In dev-pilot-post-A-02, searched matches took 53.8 min and direct matches 3.2 min. Scaling from 8 to 16 games per batch for 582,656 outstanding study games gives 1,377 h of matches at fixed time per batch or 2,754 h at fixed time per game. Including training gives 99.2 or 156.6 continuous days, respectively. Neither scenario is a bound.
 
@@ -55,7 +74,7 @@ Each row restarts Qwen. The numbers are planned budgets. The pilot measures the 
 | Development ID | Weights and move interface | Blocks | Fitted positions | Updates | Matches | Status |
 |---|---|---:|---:|---:|---:|---|
 | dev-pilot-post-A-02 | LoRA, Go heads | 16 | 49,152 | 768 | 192 | [Evaluated](experiments/dev-pilot-post-A-02/experiment.md) |
-| dev-control-base-A-03 | LoRA, Go heads | 1 | 3,072 | 48 | 192 | Planned |
+| dev-control-base-A-03 | LoRA, Go heads | 1 | 3,072 | 48 | 192 | Logged in progress |
 | dev-control-post-H-03 | Frozen text model, Go heads | 1 | 128 | 2 | 192 | Planned |
 | dev-control-post-B-03 | LoRA, move tokens and value head | 1 | 128 | 2 | 192 | Planned |
 | dev-control-post-X-03 | Full text model, Go heads | 1 | 128 | 2 | 192 | Planned |
@@ -71,7 +90,7 @@ CUDA graph replay disabled. The comparison stopped with `ValueError`. There is n
 
 ## Work in order
 
-The [fixed-batch optimization check](reviews/07-fixed-batch.md) follows the first pilot's evaluation and publication. It reuses that player's original initialization and a balanced sample of its initial self-play labels. It does not collect another game, enter the registered panel, or initialize any comparison. The [full procedure](../docs/audit.md#fixed-batch-diagnostic) separates this check from the Base and control players.
+The [fixed-batch optimization check](experiments/fixed-batch/experiment.md) followed the first pilot's evaluation and publication. It reuses that player's original initialization and a balanced sample of its initial self-play labels. It does not collect another game, enter the registered panel, or initialize any comparison. The [full procedure](../docs/audit.md#fixed-batch-diagnostic) separates this check from the Base and control players.
 
 **Train with search first.** Start on 9×9 with post-trained Qwen3.5-0.8B in A. Both colors use [AlphaZero-style MCTS](standardized-methods-review.md#what-the-two-searches-teach-qwen) with 16 simulations per move. The reinforcement learning update fits the visit distribution and a win, draw or loss reward of +1, 0 or −1 for the side to play. The updated LoRA adapters and policy and value heads generate the next self-play block. Apply the 7×7 fallback only by the registered timing rule. Evaluate with search first, then without it. Repeat from the original Base checkpoint on the same board. See [the dated order](amendments.md).
 

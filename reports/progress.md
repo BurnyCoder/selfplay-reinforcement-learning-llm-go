@@ -3,11 +3,15 @@
 ## Latest verified status
 
 <!-- begin status -->
+**Development goal** · Can Qwen trained by self-play reinforcement learning with MCTS beat its own starting checkpoint with equal search on both sides? Test both colors and try to repeat the first majority of wins on new openings. [Head-to-head schedule](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/runs.md#head-to-head-priority)
+
 **Post-trained pilot** · With search on both sides, trained Qwen lost all 32 games to its starting checkpoint. Without search the trained player scored 1.5/32 points (4.69%, wins / draws / losses = 1 / 1 / 30). The initial checkpoint scored higher in both modes. This comparison uses one development seed.
 
 **0/180 study runs evaluated** · 0/60 initial · 0/120 deferred · 0 study models trained · 180 evaluations outstanding · 2 development runs trained.
 
 Latest record **dev-pilot-post-A-02**. It completed 1,728 games and 768 optimizer updates in 334.4 minutes of recorded block time. Primary pair with search 0.00% → 0.00% (+0.00 pp). Direct play 0.00% → 0.00% (+0.00 pp). Both players lost every game against the tactical bot and classical search in both modes. These results cannot rank the two checkpoints. This is development evidence only.
+
+**Last operational snapshot** · 2026-12-27 06:35:19 UTC · dev-control-base-A-03 · 9×9 training with 16-simulation search, 0/1 blocks saved, 0/48 optimizer updates, 0/3,072 training positions processed · in progress. At 2.5 min in this process, GPU 72%, VRAM 2357.1 MiB, CPU 38.7%, system RAM 19.938 GiB.
 
 **Time estimate** · Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions. In dev-pilot-post-A-02, searched matches took 53.8 min and direct matches 3.2 min. Scaling from 8 to 16 games per batch for 582,656 outstanding study games gives 1,377 h of matches at fixed time per batch or 2,754 h at fixed time per game. Including training gives 99.2 or 156.6 continuous days, respectively. Neither scenario is a bound.
 
@@ -76,6 +80,10 @@ The [fixed opponents](experiments/dev-pilot-post-A-02/experiment.md#matched-eval
 
 The [memorization check](experiments/fixed-batch/experiment.md) met the [criteria set before training](reviews/07-fixed-batch.md). This rules out a complete failure to fit the selected training examples. It does not show generalization to other positions. The [independent review](reviews/dev-fit-post-A-02.md) describes the source games and the limits of this check. The separate Base run starts from the original Base release, with new Go parameters and its own self-play.
 
+### 27 December 2026 · Base begins its own searched self-play
+
+After verifying the [public post-trained results](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/pull/59), the next player started from [Qwen3.5-0.8B-Base](https://huggingface.co/Qwen/Qwen3.5-0.8B-Base). Its [published training schedule](runs.md#development-before-the-study-lock) uses a full block of search-guided self-play. Check the [dated snapshots](../results/progress.json) during training. After publication compare each trained checkpoint to its own starting weights under [equal search](runs.md#head-to-head-priority). Keep the original fixed-opponent comparison as a separate task.
+
 ## Operating history
 
 [Recorded snapshots](../results/progress.json) · [Capture and estimates](../src/go_study/progress.py) · [Local monitor](../docs/reproduce.md#local-dashboard)
@@ -85,6 +93,7 @@ These are dated observations of the worker. They exclude scores, targets and gam
 <!-- begin history -->
 | Observation (UTC) | Elapsed min | GPU % | GPU W | GPU Wh | VRAM MiB | Peak MiB | CPU % | RAM GiB |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2026-12-27 06:35:19 UTC · dev-control-base-A-03 · 9×9 training with 16-simulation search, 0/1 blocks saved, 0/48 optimizer updates · in progress. | 2.5 | 72 | 59.163 | 2.1202 | 2357.1 | 2357.1 | 38.7 | 19.938 |
 | 2026-12-27 06:17:34 UTC · dev-pair-post-A-02 · 9×9 DIRECT evaluation, final checkpoint vs start, 64/64 games recorded · finished. | 6.5 | 0 | 2.87 | 5.2878 | 3885.1 | 3885.1 | 0.0 | 20.319 |
 | 2026-12-27 06:05:00 UTC · dev-pilot-post-A-02 · 9×9 DIRECT evaluation, final checkpoint vs kata64, 192/192 games recorded · finished. | 57.6 | 0 | 5.052 | 35.6257 | 2402.2 | 2402.2 | 60.0 | 21.215 |
 | 2026-12-27 05:45:44 UTC · dev-pilot-post-A-02 · 9×9 PUCT evaluation, final checkpoint vs uct, 56/192 games recorded · in progress. | 38.3 | 18 | 35.064 | 24.0291 | 2402.2 | 2402.2 | 36.7 | 20.772 |
