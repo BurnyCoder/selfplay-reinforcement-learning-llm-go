@@ -248,7 +248,7 @@ def projection(data):
             f"{(total+game)/86400:.1f} continuous days, respectively. Neither scenario is a bound.")
 
 
-def study_text(data):
+def study_text(data,*,goal=True):
     """The same human-readable status appears above all comparison tables."""
     text = progress(data)+"\n\n"+findings(data)
     if data.get("snapshot"):
@@ -259,6 +259,11 @@ def study_text(data):
         text = "**Post-trained pilot** · "+note(data["duel"])+"\n\n"+text
     if data.get("projection"):
         text += "\n\n**Time estimate** · "+data["projection"]
+    if goal:
+        text = ("**Development goal** · Can Qwen trained by self-play reinforcement learning with MCTS "
+                "beat its own starting checkpoint with equal search on both sides? Test both colors and "
+                "try to repeat the first majority of wins on new openings. "
+                f"[Head-to-head schedule]({GIT}/blob/main/reports/runs.md#head-to-head-priority)\n\n"+text)
     return text
 
 
@@ -351,7 +356,8 @@ def render_reports(data,history=()):
     comparison = arm_table(data)
     report = REPORTS/"experiments"
     extra_records = []
-    update(ROOT/"README.md","status",main)
+    # The README opens with the goal in plain language. Keep it once on each surface.
+    update(ROOT/"README.md","status",study_text(data,goal=False))
     update(ROOT/"README.md","scores",comparison)
     diagram = ""
     if data["runs"]:
