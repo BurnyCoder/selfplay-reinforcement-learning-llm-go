@@ -19,7 +19,7 @@ def test_point_axis_and_exact_natural_vocabulary():
     assert codec.moves[-1] == 1440
     assert codec.outcomes == [3063,3902,4557]
     s = State(9).play(0).play(81)
-    assert "Black" in question(s) and "pass" in question(s) and "i X" in question(s)
+    assert "Black" in question(s) and "pass" in question(s) and "Black stones (1): ai" in question(s)
     reason = codec.ids(" Connect my stones.")
     prompt = codec.prefix(s)
     assert " Connect my stones." == codec.decode(reason)

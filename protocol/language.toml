@@ -1,5 +1,5 @@
 # Prospective language-first primary experiment, separate from the archived v1 jobs.
-run = "dev-language-post-L-sample-02"
+run = "dev-language-post-L-plain-02"
 revision = "2fc06364715b967f1860aea9cf38778875588b17"
 size = 9
 blocks = 2

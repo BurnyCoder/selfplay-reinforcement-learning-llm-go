@@ -31,7 +31,7 @@ def history(state):
     return changes
 
 
-def question(state):
+def diagram_question(state):
     """Expose the board and prior action, leaving history, scoring and legality to the referee."""
     if state.size != 9 or state.done:
         raise ValueError("Expected a nonterminal 9x9 game")
@@ -47,6 +47,36 @@ def question(state):
             f"Explain in English how {mover} should approach this position. Reason about the board, "
             "possible plays and their consequences as needed. Leave the final move and outcome "
             "estimate to the separate prompts after your explanation.")
+
+
+def question(state):
+    """Describe only observable Go facts. The previous visual encoding confused stones and komi."""
+    if state.size!=9 or state.done:
+        raise ValueError("Expected a nonterminal 9x9 game")
+    mover,other = ("Black","White") if state.turn==1 else ("White","Black")
+    facts = [f"You are playing the board game Go (Weiqi) as {mover} on a 9x9 board.",
+             f"Score one point per stone and per empty point surrounded by your color. White receives {KOMI[9]:g} extra points.",
+             "Two consecutive passes end the game. A point is written as column a to i from left to right, "
+             "then row a to i from top to bottom."]
+    # SGF points are the same single-token labels used for the policy readout (FF[4]).
+    if state.recent:
+        facts.append("History to undo, newest first (X restores Black, O White, . empty): "
+                     +" / ".join(history(state))+".")
+    if state.black or state.white:
+        for color,stones in zip(("Black","White"),state.stones,strict=True):
+            labels = " ".join(point(a) for a in points(stones)) or "none"
+            facts.append(f"{color} stones ({stones.bit_count()}): {labels}")
+        facts.append("Every other intersection is empty.")
+    else:
+        facts.append("The entire board is empty.")
+    if state.moves:
+        last = state.moves[-1]
+        previous = "passed" if last==state.pass_move else "played "+point(last)
+        facts.append(f"{other} {previous}. {mover} to play.")
+    else:
+        facts.append("No move has been played. Black moves first.")
+    facts.append("As the player to move, explain in English what you want to achieve on this turn and why.")
+    return "\n".join(facts)
 
 
 class Codec:
@@ -91,6 +121,10 @@ class Codec:
 
     def decode(self, tokens):
         return self.tok.decode(tokens,skip_special_tokens=False,clean_up_tokenization_spaces=False)
+
+    def diagram_prefix(self,state):
+        """Reproduce the two archived launches with the original prompt, for audit only."""
+        return chat(self.tok,diagram_question(state))+"Reason:"
 
     def prefix(self, state):
         """Use the chat template to request a public explanation of the current board."""
