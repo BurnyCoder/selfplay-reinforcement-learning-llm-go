@@ -641,13 +641,25 @@ function populate(){
     if(!experiment)continue;
     const box=el("primaryExamples");
     box.append(make("h3",label));
+    const charts=[["training","Losses, signed reward and search diversity"]];
+    if(experiment.evaluation)charts.push(["match","Paired scores with opening intervals"]);
+    if(Object.keys(experiment.observed.examples).length)charts.push(["examples","Moves before and after search"]);
+    for(const [key,caption] of charts){
+      const a=make("a"),figure=make("img");
+      figure.src="assets/"+key+"-"+experiment.training.run_id+".png";
+      figure.alt=label+" · "+caption;
+      a.href=figure.src;
+      a.append(figure);
+      box.append(a);
+    }
     for(const x of Object.values(experiment.observed.examples)){
       const sample=make("article"),score=x.reward===1?"Win":x.reward===-1?"Loss":"Draw";
       const cap=x.stop==="eos"?"":" [incomplete]";
       sample.append(make("h3",score+" for the mover · turn "+x.ply),
-        make("p","Qwen · “"+x.reason.trim()+cap+"”"),
+        make("pre","Qwen · “"+x.reason.trim()+cap+"”"),
         make("p","Favorite "+x.favorite+" · value "+sign(x.value,3)+". Search played "+x.token.trim()+
           " ("+x.action+") with "+x.visits[x.move]+" / "+x.visits.reduce((a,b)=>a+b,0)+" visits."));
+      sample.querySelector("pre").classList.add("response");
       if(x.digits)sample.append(make("pre","Move digits A1 to J9, then pass\n"+
         x.digits.slice(0,-1).match(/.{1,9}/g).join("\n")+"\nOutcome digit "+x.digits.at(-1)));
       const detail=make("details");

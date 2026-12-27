@@ -87,7 +87,11 @@ def inspect_training(spec, raw, codec, stats):
                 counts["evaluations"]!=info["evaluations"] or info["examples"]!=n//BATCH*BATCH
                 or len(games)%spec.parallel or sum(len(g["moves"]) for g in games[:-spec.parallel])>=spec.volume):
             raise ValueError("Wrong block size or training exposure")
+        # Count a repeated position every time it influenced training, exactly as in the loss audit.
+        sample = audit.examples(raw,block,info)
         rows.append({"block":block,"games":len(games),"positions":n,"examples":info["examples"],
+                     "distinct_examples":len({x["id"] for x in sample}),
+                     "mean_reward":mean(x["outcome"] for x in sample),
                      "distinct_reasons":len(phrases),"most_common":phrases.most_common(1)[0][0],
                      "most_common_count":max(phrases.values()),"mean_length":counts["reason_tokens"]/n,
                      "longest":counts["longest"],"empty":counts["empty"],
