@@ -85,6 +85,11 @@ def test_eval_snapshot_excludes_partial_outcomes():
     row = snapshot(live)
     assert "8/192" in status_text(row) and "PUCT" in status_text(row)
     assert "batch_points" not in json.dumps(row)
+    assert "final" in status_text(row) and "eye" in status_text(row)
+    assert "GPU 95%" in status_text(row) and "CPU 25%" in status_text(row)
+    assert "1.6 min" in status_text(row) and "GPU 95%" not in status_text(row,brief=True)
+    live["move"].update(checkpoint="SECRET",opponent="SECRET")
+    assert "SECRET" not in json.dumps(snapshot(live))
     live["error"] = {"message":"SECRET"}
     assert "SECRET" not in json.dumps(snapshot(live))
 

@@ -14,6 +14,13 @@ def test_pending_release_has_no_invented_scores():
     assert data["assessment"]["decisions"]["base-A"]["p"] is None
     assert data["batch_size"]==64
     assert data["runs"]==[] and data["example"]["kind"]=="scripted"
+    from go_study.publication import dataset_card
+    from go_study.reports import study_text
+
+    data.update(snapshot="Dated snapshot",projection="Conditional cost")
+    card = dataset_card(data,"revision").decode()
+    assert study_text(data) in card
+    assert "Dated snapshot" in card and "Conditional cost" in card
     assert sum(r["jobs"] for r in data["arms"])==180
     assert data["example"]["states"][0]["board"][0]=="........."
     with pytest.raises(ValueError):
