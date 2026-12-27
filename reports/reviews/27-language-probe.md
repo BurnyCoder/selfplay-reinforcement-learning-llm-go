@@ -1,0 +1,15 @@
+# What does the same Qwen say about a move?
+
+**27 December 2026 · before any language answers.** The user asked for a genuine natural-language recommendation on a current board and a subsequent training variant where one reason and one move are part of self-play. We had already seen the game histories and outputs of the [two self-play decisions](22-decisions.md) and [the missed capture in the original match](26-captures.md). These are selected examples. We are still evaluating Base. This probe fits no parameters. The next **training** run is the language variant, ahead of the remaining [ordinary comparisons](17-recovery-matches.md).
+
+## Two different interfaces
+
+The [ordinary player](../../src/go_study/model.py) consumes text but samples no language tokens. It reads a hidden vector and uses two new layers to predict the score of each move and an outcome value. MCTS uses those predictions. The planned tied-token policy scores a restricted vocabulary in a single forward pass. Neither interface produces English as part of the decision.
+
+For this check restore the same decoder and each published adapter from the [post-trained pilot](../experiments/dev-pilot-post-A-02/experiment.md). Use the [tied vocabulary projection](https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/2fc06364715b967f1860aea9cf38778875588b17/config.json) and [standard chat template](https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/2fc06364715b967f1860aea9cf38778875588b17/chat_template.jinja) with thinking disabled. Ask for a single move and a short public justification. Show the side to play, board, legal actions and rules without the historical action, visit counts, calculated score or eventual outcome. Compare start, first-block and final adapters on all three positions. [Greedy decoding](https://huggingface.co/docs/transformers/main/en/main_classes/text_generation) with a 128-token cap fixes a simple response rule. It is not a claim about optimal decoding. Keep malformed answers and indicate any reached cap. These outputs do not change the move played or a match result.
+
+## Check before interpreting
+
+The two self-play examples are immediate wins by passing, one found and one missed. The actor used the first-block adapter. The later pilot adapter may have trained on those positions. In the matched game D3 would capture one stone. The final adapter played Black. Capturing does not prove D3 optimal. Report legality, agreement with the actual action and whether the answer takes a known immediate win. Do not equate any of these with the truth of every word in the reason. No statistical inference from this small selected sample.
+
+[Hwang et al.](https://arxiv.org/pdf/2507.00726v3#page=12) motivate showing legal moves. Their [examples](https://arxiv.org/pdf/2507.00726v3#page=16) also motivate checking claims independently. A statement from a separate prompt cannot identify how a past action was chosen. The planned language self-play player must produce its reason before the action is applied. Test playing strength against its own starting player with both interfaces held identical.
