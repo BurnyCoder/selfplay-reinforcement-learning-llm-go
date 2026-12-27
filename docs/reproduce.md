@@ -2,7 +2,17 @@
 
 [Research design](../reports/preregistration.md) · [Study settings](../protocol/study.toml) · [Job register](../protocol/jobs.csv) · [Run order](../reports/amendments.md)
 
-The first player is post-trained Qwen3.5-0.8B with two new Go heads. Reinforcement learning uses 16-simulation Monte Carlo tree search for both colors in every self-play game. A complete game provides all rewards. We evaluate first with search, then without it. Base starts independently from its own published weights.
+The [current primary player](../reports/language-protocol.md) generates an English reason and uses Qwen tokens for policy and value. The earlier reference player is post-trained Qwen3.5-0.8B with two new Go heads. Reinforcement learning uses 16-simulation Monte Carlo tree search for both colors in every self-play game. A complete game provides all rewards. We evaluate first with search, then without it. Base starts independently from its own published weights.
+
+## Primary language player
+
+Use the setup below, including the pinned post-trained tokenizer and weights, and the publication procedure for each stage. The release guard in [phases.py](../src/go_study/phases.py) checks for a clean, published checkout, a local release receipt and the previous pilot. A fresh clone can verify public games on CPU without those receipts. Reproducing the production training sequence under another account requires changing the repository, dataset and collection in the configuration and rebuilding the prerequisite releases.
+
+1. Start the local monitor as described below, then run `uv run --no-sync go-study az train`. Every turn for both colors includes search. For a controlled pause run `uv run --no-sync go-study pause dev-language-post-L-02`. After a stop or reboot use `uv run --no-sync go-study az resume` with the same configuration. The runner saves after each stage and periodically within long games or updates.
+2. Run `uv run --no-sync go-study status`, `uv run --no-sync go-study az freeze`, `uv run --no-sync go-study az verify` and `uv run --no-sync go-study report --screenshots`. Inspect the results, commit and merge, then run `uv run --no-sync go-study publish trained dev-language-post-L-02`.
+3. Run `uv run --no-sync go-study az evaluate`. Use the same command after interruption. The first opponent is the same player at initialization. A majority of outright wins triggers a fresh comparison. Both exports also face a uniformly random legal player. Repeat the checks in step 2 and publish as `evaluated`.
+
+[Implementation comparison with AlphaZero](../reports/reviews/30-alphazero.md) · [Independent replay](audit.md) · [Settings](../protocol/language.toml)
 
 ## Local setup
 

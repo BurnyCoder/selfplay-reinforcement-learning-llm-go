@@ -82,7 +82,8 @@ def select_games(games, count, seed, block):
 def samples(games, ids, source):
     """Rebuild inputs independently of the model stream and preserve the exact selected order."""
     selected = set(ids)
-    if len(selected) != len(ids):
+    repeat = games and all(g["search"]=="alphazero" for g in games)
+    if len(selected) != len(ids) and not repeat:
         raise ValueError("Duplicate training position")
     rows = {}
     for g in games:

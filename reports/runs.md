@@ -39,6 +39,8 @@ The [language probe](reviews/27-language-probe.md) compares the starting, first-
 | Second interface | Fresh post-trained Qwen and LoRA. Generate a numeric token for each move score and for the value after the reason | Compare with its own start under the same search and with uniform play. [Plan](language-protocol.md#second-interface-written-numbers). |
 | Later | Additional seeds and a matched no-reason ablation, Base comparison, outstanding earlier tests | Keep all comparisons separate from the [original matrix](../protocol/jobs.csv). |
 
+[Search, inference and training](reviews/30-alphazero.md) follow the AlphaZero equations and sampling schedule. Train on complete positions from the cumulative replay buffer with momentum SGD. Search adds root noise only during self-play. Draw from visits for the first 30 plies of self-play. All subsequent actions and every match action maximize visits. [Commands and restart procedure](../docs/reproduce.md#primary-language-player).
+
 The first run uses the local GPU. There is no cloud rental. Measure time, energy, utilization and memory for this architecture directly. Prior estimates for numerical players omit the cost of generating text. Check the [live dashboard](../docs/reproduce.md) during training and verify the completed exports before evaluation.
 
 ## Latest verified results

@@ -72,9 +72,14 @@ def snapshot(live):
     if phase=="training" and cfg["volume"]:
         batch = DESIGN["training"]["batch"]
         planned = cfg["volume"]*cfg["blocks"]
-        if cfg["volume"]%batch or not 0<=updates*batch<=planned:
+        variable = job.get("output")=="language"
+        if cfg["volume"]%batch or updates<0 or (not variable and updates*batch>planned):
             raise ValueError("Update count or block volume outside the training budget")
-        extra = {"target_updates":planned//batch,"examples":updates*batch,"target_examples":planned}
+        extra = {"examples":updates*batch}
+        if variable:
+            extra["minimum"] = cfg["volume"]
+        else:
+            extra.update(target_updates=planned//batch,target_examples=planned)
         if state=="in progress":
             extra["pace"] = pace(live,finished,cfg["blocks"])
             # Self-play advances all active games by one ply. Completed batches have a newer collection event.
@@ -86,7 +91,7 @@ def snapshot(live):
             "model":job["start"],"size":cfg["size"],"trials":cfg["trials"],"volume":cfg["volume"],
             "finished":finished,"block":block,"blocks":cfg["blocks"],"updates":updates,
             "positions":collected["positions"] if collected.get("block")==block else 0,
-            "mode":mode if mode in ("puct","direct") else None,"completed":matches.get("completed",0),
+            "mode":mode if mode in ("puct","direct","alphazero") else None,"completed":matches.get("completed",0),
             "scheduled":matches.get("scheduled"),"resources":metrics}
 
 
@@ -118,9 +123,11 @@ def status_text(row,brief=False):
             steps += f"/{row['target_updates']:,}"
         detail = (f"{phase} with {row['trials']}-simulation search, {row['finished']}/{row['blocks']} "
                   f"blocks saved, {steps} optimizer updates")
-        if "examples" in row and not brief:
+        if row.get("minimum") and not brief:
+            detail += f", {row['examples']:,} positions processed, minimum {row['minimum']} per block"
+        elif "examples" in row and not brief:
             detail += f", {row['examples']:,}/{row['target_examples']:,} training positions processed"
-        if row["volume"] and row["finished"]<row["blocks"] and row["positions"]:
+        if row["volume"] and not row.get("minimum") and row["finished"]<row["blocks"] and row["positions"]:
             detail += f", {row['positions']:,} collected for a {row['volume']:,}-position sample in this block"
         if "active" in row:
             detail += f", {row['active']}/{row['width']} games active at move {row['ply']} in the current batch"

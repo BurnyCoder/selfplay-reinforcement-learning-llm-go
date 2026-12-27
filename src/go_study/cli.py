@@ -71,6 +71,9 @@ def main(argv=None):
     matches.add_argument("--folder",type=Path,help="Local directory containing the public run files")
     recovery = sub.add_parser("verify-recovery",help="Reconstruct both attempts at the interrupted pilot block")
     recovery.add_argument("--folder",type=Path,help="Directory containing the public pilot files")
+    az = sub.add_parser("az",help="Primary reasoning-first AlphaZero experiment")
+    az.add_argument("stage",choices=["train","resume","freeze","evaluate","verify"])
+    az.add_argument("--folder",type=Path,help="Verify against an anonymous Hub download")
     verbal = sub.add_parser("language",help="Check real public move recommendations against saved Go boards")
     verbal.add_argument("--generate",action="store_true",help="Generate the initial archive once on the verified GPU")
     examples = sub.add_parser("decisions",help="Verify two training-time move choices and their alternatives")
@@ -162,6 +165,13 @@ def main(argv=None):
         if any(result[k]!=saved["audit"]["replay"][k] for k in ("steps","examples","sha256")):
             raise ValueError("Replayed outputs differ from the frozen result")
         print(json.dumps(result,indent=2))
+        return
+    if args.command=="az":
+        from .az_run import dispatch
+
+        result = dispatch(args.stage,args.folder)
+        if result is not None:
+            print(json.dumps(result,indent=2))
         return
     if args.command=="language":
         from .language_probe import check_tokens, generate

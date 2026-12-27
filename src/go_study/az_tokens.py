@@ -2,7 +2,7 @@
 import re
 from functools import cached_property, lru_cache
 
-from .go import KOMI
+from .go import KOMI, coordinate, points
 from .language_probe import chat, chat_tokenizer
 from .registry import DESIGN
 from .verbal import CFG
@@ -20,17 +20,31 @@ def point(move):
     return ABC[col] + ABC[8-row]
 
 
+def history(state):
+    """Lossless changes, newest first. Include captured stones and self-capture (Silver, Table S1)."""
+    changes = []
+    x,o = state.stones
+    for black,white in state.recent:
+        delta = (x ^ black) | (o ^ white)
+        edits = [("X" if black>>a & 1 else "O" if white>>a & 1 else ".")+point(a) for a in points(delta)]
+        changes.append(" ".join(edits) or "pass")
+        x,o = black,white
+    return changes
+
+
 def question(state):
     """Expose the board and prior action, leaving history, scoring and legality to the referee."""
     if state.size != 9 or state.done:
         raise ValueError("Expected a nonterminal 9x9 game")
     mover = "Black" if state.turn==1 else "White"
     last = point(state.moves[-1]) if state.moves else "none"
+    previous = " / ".join(history(state)) or "none"
     rows = [key+" "+" ".join(row) for key,row in zip(ABC,state.rows,strict=True)]
     board = "  "+" ".join(ABC)+"\n"+"\n".join(rows)
     return (f"Play 9x9 Go as {mover}. X is Black, O is White, . is empty. "
             f"Area scoring, White gets {KOMI[9]} komi. Two passes end play. Last move: {last}.\n"
-            f"{board}\nUse two lowercase letters for a point, column then row, or pass. "
+            f"{board}\nPrevious boards, undo newest first by restoring each listed point: {previous}.\n"
+            "Use two lowercase letters for a point, column then row, or pass. "
             f"In one very short English sentence give your aim for {mover} without naming a move. "
             f"Estimate the outcome for {mover} (win, draw or loss) and choose a move.")
 
@@ -49,6 +63,10 @@ class Codec:
             raise ValueError("Repeated labels")
         self.suffixes = [self.ids(CFG[f"{k}_suffix"]) for k in ("move","outcome")]
         self.period, = self.ids(".")
+
+    def mapping(self):
+        return [{"action":m,"point":coordinate(9,m),"code":" "+point(m),"token_id":token}
+                for m,token in enumerate(self.moves)]
 
     def labels(self, cue, words):
         """Check the precise leading-space tokens in their actual suffix context."""

@@ -22,13 +22,14 @@ def family(state):
 
 
 @cache
-def bank(size):
+def bank(size, extra=()):
     """Generate the locked test set first, then reject overlapping development families."""
     ev = DESIGN["evaluation"]
     positions, prefixes = set(), set()
     banks = []
-    for key in ("test_seed", "development_seed"):
-        rng = random.Random(stable_seed("openings", size, ev[key]))
+    # Generate extra families last, without perturbing either of the original banks.
+    for seed in (ev["test_seed"], ev["development_seed"], *extra):
+        rng = random.Random(stable_seed("openings", size, seed))
         histories = []
         for length in ev["lengths"]:
             filled = 0

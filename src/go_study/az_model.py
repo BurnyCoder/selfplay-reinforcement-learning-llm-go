@@ -82,6 +82,13 @@ class LanguagePlayer(Player):
                  trainable=sum(p.numel() for p in self.learnable().values()),
                  move_tokens=self.codec.moves, outcome_tokens=self.codec.outcomes, backend=str(self.device))
 
+    def optimizer(self, offload=False):
+        """Momentum SGD with coupled half-squared L2 on adapters, following the Go pseudocode."""
+        if offload:
+            raise ValueError("This actor keeps its momentum on the local device")
+        return torch.optim.SGD(list(self.learnable().values()),lr=CFG["learning_rate"],
+                               momentum=CFG["momentum"],weight_decay=CFG["weight_decay"])
+
     def restore(self, weights, export=False):
         self.memo.clear()
         super().restore(weights,export)

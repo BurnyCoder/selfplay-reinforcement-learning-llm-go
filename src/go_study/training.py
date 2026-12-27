@@ -148,7 +148,12 @@ class Runner:
                 self.log.emit("collected", block=block, games=len(games), positions=count, goal=spec.volume)
             variable = self.job.search=="alphazero" or not spec.volume
             volume = count//BATCH*BATCH if variable else spec.volume
-            ids = select_games(games, volume, self.job.seed, block)
+            if self.job.search=="alphazero":
+                from .az_replay import draw, pool
+
+                ids = draw(pool(self.space.raw,block,games),volume,self.job.seed,block)
+            else:
+                ids = select_games(games, volume, self.job.seed, block)
         if self.job.search=="alphazero":
             if source!="pure" or len(ids)<spec.volume:
                 raise ValueError("Language player requires its own complete games")
@@ -169,7 +174,14 @@ class Runner:
             raise ValueError("Source data changed during recovery")
         games = list(read_lines(self.space.games(b)))
         ids = read_json(self.space.selected(b))
-        rows = samples(games, ids, source)
+        replay = games
+        if self.job.search=="alphazero":
+            from .az_replay import draw, pool
+
+            replay = pool(self.space.raw,b,games)
+            if ids!=draw(replay,len(ids),self.job.seed,b):
+                raise ValueError("Replay draw changed")
+        rows = samples(replay, ids, source)
         for start in range(c["offset"], len(rows), BATCH):
             metrics = self.player.update(rows[start:start+BATCH], self.optimizer, spec.micro)
             c["offset"] += BATCH

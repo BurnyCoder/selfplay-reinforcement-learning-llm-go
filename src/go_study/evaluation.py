@@ -149,7 +149,7 @@ def audit_match(g,verify_opponents=False):
         if actor or g["opponent"]=="start":
             if d["role"] != ("player" if actor else "start") or d["legal"] != np.flatnonzero(state.legal).tolist():
                 raise ValueError("Invalid actor or mask")
-            key = "visits" if g["mode"] == "puct" else "policy"
+            key = "visits" if g["mode"] in ("puct","alphazero") else "policy"
             visits,policy = np.asarray(d["visits"]),np.asarray(d["policy"])
             if (d[key][move]!=max(d[key]) or visits.shape!=state.legal.shape or policy.shape!=visits.shape
                     or not np.issubdtype(visits.dtype,np.integer) or (visits<0).any() or visits[~state.legal].any()
@@ -186,7 +186,7 @@ class Evaluator:
         """One synchronous ply at a time. Every decision is labeled by side and role."""
         self.batch_id += 1
         path = self.folder/f"{self.batch_id:05d}.jsonl.zst"
-        trials = self.spec.trials if mode == "puct" else 0
+        trials = self.spec.trials if mode in ("puct","alphazero") else 0
         schedule = [dict(g, mode=mode, checkpoint=checkpoint, trials=trials, batch=self.batch_id,
                          run_id=self.spec.job.run_id) for g in schedule]
         complete = path.exists()
@@ -231,7 +231,8 @@ class Evaluator:
                 i = group[0]
                 self.log.emit("move", game=str(games[i]["match_seed"]), mode=mode, checkpoint=checkpoint,
                               opponent=bot, moves=games[i]["moves"].copy(), turn=batch[0].turn,
-                              ply=len(games[i]["moves"]), board=batch[0].rows, prompt=batch[0].prompt, last=responses[0][0],
+                              ply=len(games[i]["moves"]), board=batch[0].rows, last=responses[0][0],
+                              prompt=responses[0][1].get("text",{}).get("prompt",batch[0].prompt),
                               action=coordinate(self.spec.size,responses[0][0]), **responses[0][1])
             pause = pause_requested(self.log)
             if pause or time.monotonic()-mark > 300:
