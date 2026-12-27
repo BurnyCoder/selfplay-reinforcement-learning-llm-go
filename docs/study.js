@@ -720,7 +720,8 @@ async function poll(){
       const item=make("div");item.append(make("small",k),make("strong",v??"—"));readings.append(item);
     }
     put("events",JSON.stringify({run:live.run_id,at:live.at,loading:live.loading,error:live.error,
-      prediction:live.prediction,training:live.train_batch,recent:live.events},null,2));
+      prompts:live.reason_prompts,inProgress:live.explaining,prediction:live.prediction,
+      training:live.train_batch,recent:live.events},null,2));
     if(changed||live.move?.at!==lastMoveTime){render(); lastMoveTime=live.move?.at;}
     plot();
   }catch{
