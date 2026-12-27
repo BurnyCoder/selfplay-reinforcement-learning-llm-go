@@ -345,9 +345,8 @@ def write(row,folder,status=None,opening=None,early=None,*,run=NAME):
 
         parts.append(paired_passes(early["games"],full=True))
     if row:
-        from .az_diagnostics import table
-
         from .az_depth import report as searches
+        from .az_diagnostics import table
 
         trace = row["audit"]["replay"]
         errors = trace["maximum_error"]

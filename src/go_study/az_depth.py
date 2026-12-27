@@ -66,11 +66,11 @@ def report(row):
                 raise ValueError("Impossible search coverage")
             out.append(f"| {name} | {turns:,} | {trials:,} | {s['queries']:,} | {s.get('terminal',0):,} | "
                        f"{s['depth_sum']/trials:.2f} | {s['visit_tie']/turns:.1%} | {s['all_single']/turns:.1%} |")
-    out.extend(["","The CPU replay used the saved replies, including cache hits, and independently reconstructed "
+    out.extend(["",("The CPU replay used the saved replies, including cache hits, and independently reconstructed "
                 "the selected moves, all root visits, average edge returns and training targets. Each search "
                 "requests a root prediction. Each simulation then needs either one new leaf prediction or "
                 "the exact terminal result. Depth counts edges traversed. A top tie means more than one move "
                 "received the maximum number of visits. The final column requires every visit to go to a "
                 "different move. The head-to-head counts include both checkpoints. The random opponent never "
-                "searches. [Protocol and limitations](../../reviews/48-search-replay.md)."])
+                "searches. [Protocol and limitations](../../reviews/48-search-replay.md).")])
     return "\n".join(out)
