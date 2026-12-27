@@ -74,3 +74,24 @@ def test_real_hybrid_cache_with_shorter_and_longer_new_prompts(admitted):
         torch.testing.assert_close(h,torch.cat((first,last)),atol=2e-6,rtol=2e-5)
         assert merged.get_seq_length()==m.shape[1]
         assert merged.layers[1].get_seq_length()==m.shape[1]
+
+def test_masked_kv_storage_is_zero_even_if_left_padding_generated_nonzero_values():
+    """An ordinary activation at a padding position need not be zero after projections."""
+    from types import SimpleNamespace
+
+    from go_study.flow_check import reference_append
+
+    def fake(rows):
+        kv = torch.tensor(rows)[:,None,:,None]
+        return SimpleNamespace(layers=[SimpleNamespace(keys=kv,values=kv+10)])
+
+    x,y = fake([[61,62,1,2,3],[4,5,6,7,8]]),fake([[99,9]])
+    a,b = torch.tensor([[0,0,1,1,1],[1,1,1,1,1]]),torch.tensor([[0,1]])
+    ref,expected = reference_append(deepcopy(x),a,deepcopy(y),b)
+    merged,mask = combine(x,a,y,b)
+    assert torch.equal(mask,expected)
+    for name in ("keys","values"):
+        actual = getattr(merged.layers[0],name)
+        wanted = getattr(ref.layers[0],name)
+        assert torch.equal(actual[:,0,:,0][mask.bool()],wanted[:,0,:,0][mask.bool()])
+        assert torch.equal(actual,wanted)
