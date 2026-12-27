@@ -4,6 +4,8 @@ The player generates its own games, uses search to improve the move distribution
 
 ## Primary language player
 
+For the [conditional pass experiment](../reports/terminal-protocol.md), use `--terminal` with `az verify`. The [first-block replay](../src/go_study/az_shared.py) checks a byte-for-byte shared game file plus a digest of every ordered root and leaf response in the first block. The ordinary probability release supplies both reference digests. The public verifier also requires the primary match to have triggered the experiment. The second actor plays fresh games. The [loss audit](../src/go_study/audit.py) obtains the corrected policy from integer visits and independently scored pass continuations. Raw game targets are the unmodified visit fractions. [Check the planned selection](reproduce.md#conditional-training-with-proven-pass-outcomes) without an optimizer or a GPU.
+
 After a release, check out its GitHub revision and use the [local setup](reproduce.md#local-setup). Run the first command for the probability player or the second for the written-score player after its own release. These commands do not start a match or train a model.
 
 ```powershell
