@@ -95,10 +95,11 @@ def note(rows):
         turns = [r for r in rows if r["side"]==actor and r["mode"]=="puct"]
         first = turns[0]
         count = sum(r["move"]==first["move"] for r in turns)
-        parts.append(f"{actor} chose {first['move']} ({first['p']:.2%} policy probability, "
+        label = "starting" if actor=="Initial" else "trained"
+        parts.append(f"The {label} player chose {first['move']} ({first['p']:.2%} policy probability, "
                      f"{first['visits']} visits, mean return {first['q']:+.3f}). "
                      f"It played that move on {count}/{len(turns)} openings as Black.")
-    return "On the first scheduled board, both checkpoints played Black in separate games with search. "+" ".join(parts)
+    return "Both players had the same first opening as Black in separate games with search. "+" ".join(parts)
 
 
 def table(d):

@@ -408,12 +408,32 @@ function showDuel(original,more=[]){
   picker.onchange();
 }
 
+// In both games Black moves first. Order the two columns by which checkpoint plays Black.
+function showFirstMoves(d,i,mode){
+  const block=el("firstMoves");
+  block.hidden=!d.first_moves;
+  if(block.hidden)return;
+  for(const role of ["Trained","Initial"]){
+    const r=d.first_moves.find(x=>x.i===i && x.mode===mode && x.side===role);
+    const visits=r.counts;
+    draw({board:r.board,move:r.action,visits},"first"+role,mode==="puct");
+    put("pick"+role,role+" as Black · "+r.move);
+    let status="Value "+sign(r.value,3)+". Top policy move "+r.top+" at "+num(100*r.top_p)+"%.";
+    if(r.top!==r.move)status+=" Played "+r.move+" at "+num(100*r.p)+"%.";
+    if(r.q!==null)status+=" "+r.visits+" of "+d.trials+" visits to "+r.move+", mean return "+sign(r.q,3)+".";
+    else status+=" Direct play uses the policy alone.";
+    if(r.ties>1)status+=" Tied with "+(r.ties-1)+" other moves.";
+    put("stats"+role,status);
+  }
+}
+
 function showPair(d){
   const opening=el("duelOpening"),mode=el("duelMode");
   opening.replaceChildren();
   d.openings.forEach((h,i)=>opening.add(new Option((i+1)+" · "+h.length+" moves",i)));
   mode.onchange=opening.onchange=()=>{
     const i=opening.selectedIndex,s=d.scores[mode.value];
+    showFirstMoves(d,i,mode.value);
     put("duelMoves","Opening moves · "+d.openings[i].map(m=>point(m,d.size)).join(" "));
     const tally=(value,word,plural=word+"s")=>value+" "+(value===1?word:plural);
     put("duelSummary","Trained player · "+s.points+" / "+s.games+" points · "+

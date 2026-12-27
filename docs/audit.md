@@ -194,3 +194,15 @@ uv run --no-sync go-study decisions --folder ".runtime/public/runs/$run"
 ```
 
 The verifier checks the game archive digest, repeats the stated selection, reconstructs the noisy root prior, checks visit counts, and scores both the real game and the alternative pass. It makes no new model calls. Maintainers can run `go-study decisions` without a directory to recreate the checked-in evidence from local raw data. The ordinary `go-study report` command renders all examples.
+
+## Black on the same board
+
+The [first decision check](../reports/reviews/23-openings.md) uses the [two players' actual scores](../reports/experiments/head-to-head/experiment.md#black-on-the-same-board) before either can change the opening. The command below uses the original post-trained match archive. For a follow-up, download the named archive from the corresponding experiment page and use its `dev-match-…` identifier and source run directory.
+
+```powershell
+$run = "dev-pilot-post-A-02"
+uv run --no-sync hf download BurnyCoder/qwen-go-selfplay --repo-type dataset --include "runs/$run/head-to-head.jsonl.zst" --local-dir .runtime/public
+uv run --no-sync go-study first-moves dev-pair-post-A-02 --folder ".runtime/public/runs/$run"
+```
+
+Passing `--folder` verifies all [recorded policy and value vectors](../results/first-moves/dev-pair-post-A-02.json) on CPU. With the full local archive, omit `--folder` to regenerate the record before `go-study report`.
