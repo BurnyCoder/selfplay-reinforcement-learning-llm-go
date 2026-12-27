@@ -42,6 +42,7 @@ class Codec:
         if CFG["revision"] != DESIGN["post"]["revision"]:
             raise ValueError("Unregistered tokenizer")
         self.tok = chat_tokenizer()
+        self.ids = lru_cache(maxsize=16384)(self._ids)
         self.moves = self.labels(CFG["move_suffix"],[" "+point(i) for i in range(82)])
         self.outcomes = self.labels(CFG["outcome_suffix"],CFG["outcomes"])
         if len(set(self.moves+self.outcomes)) != 85:
@@ -60,8 +61,7 @@ class Codec:
             result.append(label)
         return result
 
-    @lru_cache(maxsize=16384)
-    def ids(self, text):
+    def _ids(self, text):
         """Never mutate these cached lists. Append by concatenation to preserve actor IDs."""
         return self.tok.encode(text, add_special_tokens=False)
 
