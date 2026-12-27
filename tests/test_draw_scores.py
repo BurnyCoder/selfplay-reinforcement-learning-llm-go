@@ -60,6 +60,22 @@ def test_prediction_excludes_descriptive_games_and_waits_for_all_blocks(final,ex
         decision(rows[:8]+rows[9:])
 
 
+def test_saved_draw_examples_match_area_and_first_game_order():
+    """Replay all compact examples and require the first occurrence of each type in the figure."""
+    from go_study.draw_scores import RESULT, examples, figure
+    from go_study.records import read_json
+
+    d = read_json(RESULT)
+    ids = {}
+    for row in d["blocks"]:
+        for name,ex in row["examples"].items():
+            record = game(ex["id"],ex["moves"])
+            assert record["margin"]==0 and components(record).items()<=ex.items()
+            ids.setdefault(name,ex["id"])
+    assert {k:v["id"] for k,v in examples(d["blocks"]).items()}==ids
+    assert figure(d).size==(1440,610)
+
+
 def test_no_draw_keeps_the_denominator_and_does_not_invent_an_example():
     row = count([game("empty",[81,81])],["empty/0"])
     assert row["draws"]==row["unclaimed"]==0 and row["examples"]=={}
