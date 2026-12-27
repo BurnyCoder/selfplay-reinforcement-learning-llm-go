@@ -53,6 +53,8 @@ def server(port,live):
             self.send_header("Content-Type",content)
             self.send_header("Cache-Control","no-store")
             self.send_header("Content-Length",str(len(body)))
+            if self.close_connection:
+                self.send_header("Connection","close")
             self.send_header("X-Content-Type-Options","nosniff")
             self.end_headers()
             self.wfile.write(body)
@@ -63,6 +65,23 @@ def server(port,live):
     class LocalServer(ThreadingHTTPServer):
         # Allow several browsers to fetch simultaneous CSS, JSON and SVG assets on Windows.
         request_queue_size = 32
+
+        def shutdown_request(self,request):
+            """Give length-delimited clients a bounded opportunity to close before sending FIN.
+
+            https://www.rfc-editor.org/rfc/rfc9112.html#section-9.6
+            https://github.com/python/cpython/blob/3.12/Lib/socketserver.py#L470-L483
+            """
+            # A post-FIN wait alone lost data on this Windows loopback connection. A client
+            # that expects EOF instead of reading Content-Length waits at most one second.
+            try:
+                request.settimeout(1)
+                request.recv(1)
+            except OSError:
+                # The peer may have disconnected, or the timeout may have expired.
+                pass
+            finally:
+                super().shutdown_request(request)
 
         def handle_error(self,request,client_address):
             """Closing a tab can reset its idle keep-alive socket. Keep all other diagnostics.
