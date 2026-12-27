@@ -384,7 +384,7 @@ def render_reports(data,history=()):
     az = data.get("az")
     status = data.get("primary_status",az_report.note(az))
     opening = data.get("language_opening")
-    az_report.write(az,report/az_report.NAME,status,opening)
+    az_report.write(az,report/az_report.NAME,status,opening,data.get("early_passes"))
     extra_records = [(f"[Primary language experiment]({az_report.NAME}/experiment.md) · "
                      f"[Lessons]({az_report.NAME}/learnings.md)")]
     entry = az_report.brief(az,status)
