@@ -1,0 +1,19 @@
+# Can a trained checkpoint beat its own starting player with search?
+
+**Development extension · 27 December 2026 at 06:30 UTC.** I have seen the post-trained [pilot panel](../experiments/dev-pilot-post-A-02/experiment.md), [head-to-head losses](../experiments/head-to-head/experiment.md), [draws](14-drawn-games.md) and [memorization result](dev-fit-post-A-02.md). Base has not run. These are exploratory experiments requested after the loss. They cannot change the [registered result](../preregistration.md) or replace any study seed.
+
+## Questions before any new games
+
+The [ordinary development plan](../runs.md#development-before-the-study-lock) already includes one block with Base. Test its final weights against its own start. Compare the first block and final release of the original post-trained pilot separately against that pilot's start. This distinguishes failure after very little training from deterioration with additional blocks within **one** post-trained trajectory. If early training helps and later training reverses the gain, simply extending the same updates is a weak candidate for repair. If both lose, that pattern does not locate the first harmful step. A difference between Base and post-trained runs also mixes seeds and prior language training. No contrast here isolates the effect of post-training.
+
+**Primary development question.** Can a trained network win more than half of its games outright against its initial network with search on both sides? Record points as well as wins. A points majority with draws is a score advantage, distinct from an outright majority of wins. Report a tie or loss when appropriate. Keep every attempted checkpoint. The separate direct games ask whether an advantage survives without search.
+
+## Schedule and protection against selection
+
+Use the [development bank](../../src/go_study/openings.py), ranks six through nine in each opening length in generation order. This excludes every earlier pilot pairing. Use all sixteen positions as both colors with sixteen noise-free PUCT traversals per side, followed by direct play on the same pairings. Retain the same komi, rules, policy tie breaks and [audited record format](../../src/go_study/head_to_head.py). Hold the named match streams fixed across treatments. Show all counts including draws, points by color, and a paired sensitivity check excluding any overlap with training. Use the same raw comparison code in every condition.
+
+Evaluate the unchanged Base checkpoint pair first. Keep both post-trained checkpoints even if Base wins. Decide any additional training or search intervention in writing before running it. Distinguish an edit applied only at play time from a change that improves the weights. If an edit affects inference, also apply it to the original network as a control. Do not select the best opening, color, result, opponent, search budget or match mode. Never condition training on the study openings. No expert data in these checks.
+
+Reserve ranks ten through thirteen within each length for a fresh repeat of the **first** candidate with an outright searched majority. Use both colors and modes again. The same candidate must win an outright majority with search there to support the narrow claim that it won on both sets. Report failure on replication even if the initial score was high. An additional set from the same training trajectory cannot establish reproducibility across training seeds. Do not recycle this holdout for tuning. Keep the final development ranks unused.
+
+The design follows the paired checkpoint logic in the [original comparison](16-head-to-head.md), while labeling every selection made after seeing the pilot. The [NeurIPS reporting guidance](https://neurips.cc/public/guides/PaperChecklist) motivates reporting the choice of run, computational budget and limits on generalization.
