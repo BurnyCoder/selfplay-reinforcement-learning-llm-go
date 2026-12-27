@@ -2,9 +2,11 @@
 
 [Machine-readable assignments](../protocol/jobs.csv) · [Design](../protocol/study.toml) · [Execution rules](preregistration.md) · [Progress](progress.md)
 
-**Primary experiment going forward · 27 December.** [One reason and one move](#one-reason-and-one-move) comes first after the Base match. The original, score-only pilot and the original registered study keep their own outcomes and denominators. [Change history](amendments.md).
+**Primary experiment · 27 December.** [One reason and one move](#one-reason-and-one-move) comes first after the Base match. The original, score-only pilot and the original registered study keep their own outcomes and denominators. [Change history](amendments.md).
 
 ## Head-to-head priority
+
+The following schedule covers the earlier, numerical players. [The primary language player](#one-reason-and-one-move) runs before the outstanding rows.
 
 **Can self-play reinforcement learning with MCTS make Qwen beat its own pre-RL checkpoint at Go?** The opponent starts with exactly the same released text weights, Go heads and adapters as its paired candidate before its first update. Use equal search on both sides, then repeat without search. Swap colors and keep draws. The [prospective follow-up rule](reviews/17-recovery-matches.md) requires a majority of outright wins with search, followed by another majority on reserved development openings. Show match points alongside wins. Never count an inference-only advantage as an improvement learned through training.
 
@@ -26,7 +28,17 @@ These follow-ups take priority over the remaining fixed-opponent checks. The [or
 
 The [language probe](reviews/27-language-probe.md) compares the starting, first-block and final post-trained adapters without updating them. It reuses selected boards from the ordinary pilot. The original software produced coordinates from numerical scores. A separate prompt now asks for one recommendation with an English reason. Record even illegal and malformed responses. The probe never changes a match score.
 
-**Primary training and evaluation.** Start from the released post-trained Qwen before the remaining ordinary checkpoint matches. The language model already produces text. A random initialization of its numerical Go layers gives it no guarantee of strong play. Test the exact starting player and its trained version separately against a uniform-random legal opponent on identical openings and colors. Neither direction is assumed. The main outcome is the trained player's wins against its own start with identical search. Generate a short reason followed by one action on each real turn. Include search in self-play and on both sides of the comparison with the same initial player. Learn from game outcomes and checkable properties of the move. Keep all ordinary match conditions and the preregistered matrix separate. The previous ordinary results were known at this change. [Amendments](amendments.md).
+**Primary project experiment.** Use [post-trained Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) as the policy and value network. At every new nonterminal position it generates a short English reason. Its next-token probabilities give the legal policy and expected outcome. Standard AlphaZero-style search chooses one move. Learn with LoRA from actual visits and signed game outcomes. No new Go heads or shaping rewards. [Detailed protocol](language-protocol.md) · [Configuration](../protocol/language.toml) · [Change record](amendments.md).
+
+| Order | Player and data | Budget and comparison |
+|---|---|---|
+| First | `dev-language-post-L-02`, post-trained Qwen with fresh LoRA, own 9×9 games only | Two blocks, 16 search traversals every turn. Reuse updated weights in block two. |
+| Second | Final language player vs its identical starting interface | Equal 16-traversal search, 32 games. A majority triggers 32 more on reserved openings. |
+| Third | Both language exports separately vs uniform legal play | 16 games per export, paired by opening and color. |
+| Diagnostic | Change the reason at the same board and weights | Check whether policy and value change. No match-strength claim. |
+| Later | Additional seeds and a matched no-reason ablation, Base comparison, outstanding earlier tests | Keep all comparisons separate from the [original matrix](../protocol/jobs.csv). |
+
+The first run uses the local GPU. There is no cloud rental. Measure time, energy, utilization and memory for this architecture directly. Prior estimates for numerical players omit the cost of generating text. Check the [live dashboard](../docs/reproduce.md) during training and verify the completed exports before evaluation.
 
 ## Latest verified results
 
