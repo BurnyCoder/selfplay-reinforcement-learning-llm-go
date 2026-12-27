@@ -72,6 +72,7 @@ REFS = [
     ("Silver et al. Mastering the game of Go with deep neural networks and tree search.","https://www.nature.com/articles/nature16961"),
     ("DeepMind. AlphaGo Zero, starting from scratch.","https://deepmind.google/blog/alphago-zero-starting-from-scratch/"),
     ("Loshchilov and Hutter. Decoupled Weight Decay Regularization.","https://arxiv.org/pdf/1711.05101v3"),
+    ("Hu. AlphaZero for Go. Source, license and modifications.",BASE+"reports/reviews/31-upstream.md"),
 ]
 
 
@@ -230,7 +231,7 @@ def manuscript(data,path,assets):
         "point form a single token with a leading space. At the outcome cue, normalize over win, draw "
         "and loss. Let w and l be the win and loss probabilities from the mover’s perspective [34][35].",9.6)
     p.formula("v = w − l          π(a) = N(a) / ∑ N(b)          loss = −∑ π(a) log p(a) + (v − z)²")
-    p.p("PUCT backs up mean returns, negating them at each edge. Use root noise in self-play and sample "
+    p.p("Hu’s AlphaZero code [39] backs up signed values. Use root noise in self-play and sample "
         "from visits for 30 plies, then maximize visits. Matches always maximize visits without noise. "
         "Use replay and AdamW on LoRA with decoupled decay [38]. Gradients flow through the recorded "
         "reason but do not supervise the words or calibrate all three probabilities [1][7][34].",9.6)
@@ -711,13 +712,13 @@ def manuscript(data,path,assets):
         "data paths are in the linked protocol, review and release records. All tables and figures are built "
         "from the same checked-in evidence [19][20][22].",9)
     for i,(label,url) in enumerate(REFS,1):
-        p.y += 10.8
+        p.y += 10.6
         text = f"[{i}]  {label}"
         size = min(8.7,8.7*p.w/stringWidth(text,"Body",8.7))
         p.text(p.left,p.y,text,size,"Body",GREEN)
         p.c.linkURL(url,(p.left,p.height-p.y-3,p.left+p.w,p.height-p.y+9),relative=0,thickness=0)
         # Reserve the bottom of the page for both disclosure paragraphs.
-        p.y += 2.1
+        p.y += 1.9
     p.y += 15
     p.head("Research transparency",11)
     p.p("The preregistration predates model inference. The execution-order amendment preserves the direct "
