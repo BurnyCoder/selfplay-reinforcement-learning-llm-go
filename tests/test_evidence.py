@@ -32,3 +32,16 @@ def test_validation_rejects_failures(tmp_path):
     file.write_text("tests/test_a.py::test_a PASSED [100%]\n1 passed, 1 failed in 0.1s",encoding="utf-8")
     with pytest.raises(ValueError):
         validation(file)
+
+
+@pytest.mark.parametrize("time,seconds", [("0.91s",0.91),("63.49s (0:01:03)",63.49),
+                                          ("86550.44s (1 day, 0:02:30)",86550.44)])
+def test_record_elapsed_pytest_time(tmp_path, time, seconds):
+    """Long suites include a human-readable timedelta after the precise decimal seconds."""
+    file = tmp_path/"pytest.log"
+    text = f"tests/test_a.py::test_a PASSED [100%]\n=== 1 passed in {time} ===\n"
+    file.write_text(text,encoding="utf-8")
+    assert validation(file)=={"passed":1,"seconds":seconds,"tests":["tests/test_a.py::test_a"]}
+    file.write_text(text+"=== 1 passed, 1 failed in 0.1s ===\n",encoding="utf-8")
+    with pytest.raises(ValueError):
+        validation(file)
