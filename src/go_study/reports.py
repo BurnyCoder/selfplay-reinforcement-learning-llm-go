@@ -627,7 +627,9 @@ def render_reports(data,history=()):
                         "[Test of the search rule](reviews/50-uniform.md)")
         diagram = ("### Why did search keep passing?\n\n"+u["story"]+"\n\n"+u["check"]+
                    f" [Replay the alternatives]({SITE}#randomPlay) · [Calculation](reports/reviews/50-uniform.md)"
-                   "\n\n![The immediate loss and both available captures](docs/assets/random-pass.png)\n\n"+diagram)
+                   "\n\n![The immediate loss and both available captures](docs/assets/random-pass.png)\n\n"+
+                   u["simulation"]["note"]+" [Why visit counts can still favor pass]"
+                   "(reports/reviews/51-pass-decisions.md)\n\n"+diagram)
     if data.get("training_passes"):
         from .training_passes import note as pass_exposure
         from .training_passes import report as exposure_report
@@ -1006,7 +1008,11 @@ def build():
             label = "Primary language" if run==az_report.NAME else "Numeric"
             snapshot = label+" experiment · "+status_text(history[-1],brief=True)
             data[tag] = data[tag]+" "+snapshot if data.get(key) else snapshot
-    from . import match_overview, uniform_audit, uniform_report
+    from . import az_passes, match_overview, uniform_audit, uniform_report
+
+    for key in az_report.PLAYERS.values():
+        if ev:=data.get(key,{}).get("evaluation"):
+            data[key+"_passes"] = az_passes.display(ev["panels"])
 
     data["matches_summary"] = {"fields":match_overview.FIELDS,"keys":match_overview.KEYS,
                                "description":match_overview.DESCRIPTION,"rows":match_overview.rows(data)}
@@ -1014,7 +1020,8 @@ def build():
         source = next(r for r in records if r["training"]["run_id"]==uniform_audit.PILOT.run_id)
         u = uniform_audit.view(read_json(uniform_audit.FILE),source)
         data["uniform_audit"] = dict(u,note=uniform_report.note(u),story=uniform_report.story(u),
-                                      check=uniform_report.check(u),rows=uniform_report.lines(u))
+                                      check=uniform_report.check(u),rows=uniform_report.lines(u),
+                                      simulation=uniform_report.simulation(read_json(uniform_audit.FILE)))
     data["projection"] = projection(data)
     write_json(RESULTS/"study.json",data)
     write_json(DOCS/"data"/"study.json",data)

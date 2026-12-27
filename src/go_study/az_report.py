@@ -1,6 +1,7 @@
 """One record for the primary player, separate from the original study matrix."""
 from statistics import mean
 
+from .az_passes import markdown as pass_table
 from .registry import DESIGN, RESULTS, digest
 from .verbal import CFG, DIGIT_RUN, NAME, settings
 
@@ -204,6 +205,9 @@ def brief(row,status=None):
     if row:
         run = identity(row)
         text += "\n\n"+plots(row,"docs/assets/")
+        if "evaluation" in row:
+            text += "\n\n"+pass_table(row["evaluation"]["panels"])
+            text += f" [Details]({link(run)}#when-did-each-player-pass)"
         if examples:=row["observed"]["examples"]:
             text += "\n\n"+"\n\n".join(example(x) for x in examples.values())
             text += "\n\nFirst occupied position per mover result in the last self-play block. "
@@ -240,6 +244,8 @@ tags:
 
 {note(row)}
 
+{pass_table(row["evaluation"]["panels"]) if "evaluation" in row else ""}
+
 These are rank-{DESIGN["training"]["rank"]} LoRA tensors for [the pinned decoder](https://huggingface.co/{DESIGN["post"]["id"]}/tree/{CFG["revision"]}). The [custom loader]({GIT}/blob/{revision}/src/go_study/public_player.py) checks the selected export against its digest. After [setup]({GIT}/blob/{revision}/docs/reproduce.md) run `uv run --no-sync go-study play {run} --checkpoint final`. The other exports are `start` and `first`.
 
 Qwen generates an English explanation until the end of its message, without a length limit. {readout} Root visits train the policy. Signed game results train the value. Search selects one move. Only the adapters learn, using [AdamW](https://docs.pytorch.org/docs/2.16/generated/torch.optim.AdamW.html). No expert or prose labels are used. Single-seed development evidence cannot establish strength across seeds or the truth of the generated text.
@@ -269,7 +275,10 @@ def evaluation(ev):
     lo,hi = d["interval"]
     text.extend(["",(f"Final minus start against uniform, in percentage points, {100*d['change']:+.2f} "
                  f"[{100*lo:+.2f}, {100*hi:+.2f}]. Intervals resample openings within depth, retaining both colors. "
-                 "They describe these opening samples only. A draw earns half a point."),"","## Reason replacement"])
+                 "They describe these opening samples only. A draw earns half a point."),"",pass_table(ev["panels"])])
+    from .az_passes import details
+    text.extend(["",details(ev["panels"]),"","[Definitions and scope](../../reviews/51-pass-decisions.md)",
+                 "","## Reason replacement"])
     for k,r in ev["reason_effect"].items():
         text.extend(["",(f"**{k}** · On {r['positions']} fixed Black positions, {r['changed_text']} donor reasons "
                      f"differed. The top policy choice changed {r['changed_top']} times. Mean total variation "

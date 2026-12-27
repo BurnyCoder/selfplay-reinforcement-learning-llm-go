@@ -43,6 +43,23 @@ def check(d):
             "on these frozen inputs. Neither calculation used the new language model or continued play.")
 
 
+def simulation(raw):
+    """Reuse the actual old prior, while replacing all unknown nonterminal estimates explicitly."""
+    from .az_passes import stress
+
+    rows = stress(raw)
+    loss,neutral,win = rows
+    return {"columns":["Assumed value for Black","Pass visits","Top placement visits","Selected"],
+            "rows":[[f"{r['for_root']:+d}",r["pass_visits"],r["best_other"],r["action"]] for r in rows],
+            "note":(f"Simulation only. Keep the old board and prior. Give every newly evaluated nonterminal "
+                    f"position the same hypothetical value for Black and equal move priors. Keep exact terminal "
+                    f"scores. Under the new search rule, the losing pass can get at most {loss['limit']} of "
+                    f"{loss['budget']} visits here. With neutral estimates it still leads "
+                    f"{neutral['pass_visits']} to {neutral['best_other']}. With estimates of a Black win, "
+                    f"{win['action']} leads {win['best_other']} to {win['pass_visits']}. "
+                    "These are sensitivity checks. No new Qwen game was played.")}
+
+
 def figure(d):
     """Contrast the played terminal board with every one-move capture, without forecasting a winner."""
     from .visuals import CREAM, GREEN, INK, MINT, OCHRE, PAPER, RUST, Sheet, board
@@ -84,11 +101,17 @@ def write(d,folder):
              "score at that instant including komi. A capture need not be strategically good. The archived "
              "openings were used in both colors with the same opponent random streams. Turns within games are "
              "dependent. These post hoc checks do not establish how the new language player will perform.")
+    trial = d["simulation"]
+    hypothetical = "\n".join(["| "+" | ".join(trial["columns"])+" |","|---|---:|---:|---|",
+                              *("| "+" | ".join(map(str,row))+" |" for row in trial["rows"])])
     save(folder/"experiment.md","\n\n".join(["# Why could Qwen lose to a uniform random bot?",links,note(d),
          "\n".join(table),scope,"## A known losing pass",story(d),
          "![Actual ending and legal captures](../../../docs/assets/random-pass.png)",check(d),
+         "## Would signed search prevent every losing pass?",trial["note"],hypothetical,
+         "[Derivation and simulated leaf values](../../reviews/51-pass-decisions.md)",
          "Recompute with `uv run --no-sync go-study uniform-audit --folder PATH_TO_PILOT`."]))
-    save(folder/"learnings.md","\n\n".join(["# What the uniform games show",note(d),story(d),scope,links]))
+    save(folder/"learnings.md","\n\n".join(["# What the uniform games show",note(d),
+         story(d),scope,trial["note"],links]))
 
 
 def paper(p,d,assets):
@@ -104,6 +127,7 @@ def paper(p,d,assets):
     p.figure(assets/"random-pass.png",724/1440)
     p.p(story(d),9.2)
     p.p(check(d),9)
+    p.p(d["simulation"]["note"],9)
     from .az_report import GIT
     from .visuals import GREEN
 

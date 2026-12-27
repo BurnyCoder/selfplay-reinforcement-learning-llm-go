@@ -59,3 +59,5 @@ The [input lengths from the initial collection](../results/checks/language-accum
 ## Evaluation grouping · 27 December 2026
 
 Before either language evaluation, [the comparison schedule](reviews/46-evaluation-batches.md) combines the Black and White halves of the uniform panel into one concurrent group per checkpoint. The two full groups in each head-to-head panel keep the original grouping. Both language players use the same assignment rule. Opening families, colors, random streams, per-move search budgets, scoring and decision thresholds stay fixed. Different concurrent groupings may affect numerical rounding, including generated words.
+
+Before the language matches, we added [descriptive pass checks](reviews/51-pass-decisions.md) for all actors. We distinguish passing while behind from an immediately losing second pass, and a winning pass overlooked by the search from one that was explored. The screen and the conditions for the reserve are unchanged.
