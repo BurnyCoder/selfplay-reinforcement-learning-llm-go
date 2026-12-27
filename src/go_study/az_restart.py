@@ -69,7 +69,7 @@ def verify_prefix(raw,games):
 def note(raw):
     """Report only comparable positions. A later move may be on a different board."""
     r = recovery(raw)
-    return (f"After an interruption the second block resumed with all {raw['updates']} updates and "
+    return (f"After Windows restarted, the second block resumed with all {raw['updates']} updates and "
             f"{raw['covered']['decisions']} saved moves intact. Of {r['moves']} decisions replayed after "
             f"that save, {r['matched']} had identical histories. The generated text changed on "
             f"{r['text_changes']} of those positions, visits changed on {r['visit_changes']} and "
@@ -84,4 +84,5 @@ def detail(raw):
             f"at {raw['resumed'][11:19]} UTC. The compressed records and console agreed over "
             f"{raw['verified_events']:,} events when read in full. Game index {a['index']} at ply "
             f"{a['ply']} changed from {first} to {second}. Subsequent states of that game do not test "
-            "repeatability on the same input. The cause of the interruption is unknown.")
+            "repeatability on the same input. The operator reported an OS restart. Windows recorded "
+            f"the next boot at {raw['restart']['boot_utc'][11:19]} UTC.")
