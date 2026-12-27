@@ -8,6 +8,9 @@ from .evidence import frames
 from .ledger import block_table, match_table, pilot_table, runtime_table, timing_table
 from .progress import HISTORY, history_text, scenarios, status_text
 from .records import read_json, write_json
+from .recovery import SUMMARY
+from .recovery import check as check_recovery
+from .recovery import note as recovery_note
 from .registry import DESIGN, RESULTS, ROOT, Job, jobs, overview
 from .search_report import check as check_search
 from .search_report import note as search_note
@@ -75,7 +78,7 @@ def collect(records):
                 "source":job["block_one"],"search":job["search"],"size":cfg["size"],"t":train["seconds"],
                 "games":sum(x["games"] for x in train["blocks"]),"examples":train["examples"],
                 "updates":train["updates"],"blocks":train["blocks"],"metrics":train["metrics"],
-                "resources":train.get("resources",{}),"evaluation":ev,"calibration":raw.get("calibration"),
+                "resources":train.get("resources",{}),"restarts":train.get("reset_count",0),"evaluation":ev,"calibration":raw.get("calibration"),
                 "audit":raw.get("audit"),"teacher":raw.get("teacher"),"at":stamp,"model":raw["model"]["checkpoint"]["id"],
                 "trainable":sum(raw["model"]["trainable"].values()),"parameters":raw["model"]["parameters"],
                 "revision":raw["model"]["revision"],"graphs":raw["model"].get("inference_graphs",False)}
@@ -182,7 +185,9 @@ def resources(row):
     peak = ", ".join(f"{label} {peaks.get(k,'unavailable')}" for k,label in keys)
     cost = (f"{info['gpu_energy_cost']:.4f} {info.get('currency','')}" if "gpu_energy_cost" in info
             else "unknown without a tariff")
-    return (f"Sampled peaks for {row['id']} on the local GPU process interval include {peak}. "
+    scope = ("These readings cover the last training process only. Earlier intervals and work lost "
+             "to a checkpoint failure are separate. " if row.get("restarts") else "")
+    return (scope+f"Sampled peaks for {row['id']} on the local GPU process interval include {peak}. "
             f"Estimated whole-GPU energy {info.get('gpu_wh','unavailable')} Wh. Electricity cost {cost}. "
             "These readings include other GPU use and exclude CPU energy. No cloud job was billed.")
 
@@ -327,9 +332,16 @@ def render_reports(data,history=()):
                     +f" [All blocks and denominators](reports/experiments/{rid}/search.md) · "
                     f"[Replay the comparison](docs/audit.md#replay-a-search-without-loading-qwen)\n\n"
                     f"![Opening choices with and without the backed-up value](docs/assets/search-{rid}.png)")
+    if data.get("recovery"):
+        message = recovery_note(data["recovery"])
+        insights.append(message+" [Restart analysis and time cost](reviews/08-recovery.md).")
+        diagram += ("\n\n### Did the restarted training reproduce the original updates?\n\n"+message+
+                    " [Recovery timeline and limitations](reports/reviews/08-recovery.md) · "
+                    "[Reproduce the check](docs/audit.md#verify-the-development-restart)\n\n"
+                    "![Differences in move scores and legal choices after resuming](docs/assets/recovery.png)")
     update(ROOT/"README.md","diagnostics",diagram)
     active = history[-1]["id"] if (history and data.get("snapshot") and history[-1]["state"]=="in progress") else None
-    sections = (main,run,forecast(data),timing_table(data["runs"]),pilot_table(data,active),
+    sections = (main,run,forecast(data),*insights,timing_table(data["runs"]),pilot_table(data,active),
                 runtime_table(data.get("runtime")))
     update(REPORTS/"runs.md","status","\n\n".join(filter(None,sections)))
     compute = (resources(data["runs"][-1]) if data["runs"] else
@@ -373,7 +385,7 @@ The initial protocol schedules {c['evaluation_games']:,} study games before reus
     for row in data["runs"]:
         experiment(row)
     links = "\n".join(f"- [{r['id']}]({r['id']}/learnings.md) · {r['kind']}" for r in data["runs"])
-    lessons = [i.replace("](experiments/","](") for i in insights]
+    lessons = [i.replace("](experiments/","](").replace("](reviews/","](../reviews/") for i in insights]
     update(report/"learnings.md","runs","\n\n".join([*lessons,links]) or "No model observations yet.")
 
 
@@ -382,6 +394,15 @@ def build():
     records = sorted((read_json(x) for x in (RESULTS/"runs").glob("*.json")),
                      key=lambda r:r.get("evaluation",r["training"])["completed_at"])
     data = collect(records)
+    if SUMMARY.exists():
+        data["recovery"] = read_json(SUMMARY)
+        check_recovery(data["recovery"])
+        d = data["recovery"]
+        for row in data["runs"]:
+            if row["id"]==d["run_id"]:
+                block = row["blocks"][d["block"]-1]
+                if not row["restarts"] or block["raw_sha256"]!=d["raw_sha256"]:
+                    raise ValueError("Recovery timeline disagrees with training record")
     runtime = RESULTS/"runtime.json"
     if runtime.exists():
         data["runtime"] = read_json(runtime)
