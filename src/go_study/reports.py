@@ -2,7 +2,7 @@
 from dataclasses import asdict
 from statistics import mean
 
-from . import az_greedy, az_interrupted, az_opening, az_report, decode_report
+from . import az_greedy, az_interrupted, az_opening, az_report, decode_report, partition_report
 from .analysis import check_panel_summary, study
 from .contrasts import report as paired_report
 from .evidence import frames
@@ -424,6 +424,12 @@ def render_reports(data,history=()):
                              f"[Lessons]({compact['id']}/learnings.md)")
         entry += (f"\n\n**Every active batch size.** {compact['summary']} "
                   f"[Measurements](reports/experiments/{compact['id']}/experiment.md).")
+    if runtime:=data.get("partition"):
+        partition_report.write(runtime,report/runtime["id"])
+        extra_records.append(f"[Decoder projections]({runtime['id']}/experiment.md) · "
+                             f"[Lessons]({runtime['id']}/learnings.md)")
+        entry += (f"\n\n**Generating to the end of each reply.** {runtime['summary']} "
+                  f"[Measurements](reports/experiments/{runtime['id']}/experiment.md).")
     update(ROOT/"README.md","language-az",entry)
     # The README opens with the goal in plain language. Keep it once on each surface.
     update(ROOT/"README.md","status",study_text(data,goal=False))
@@ -487,6 +493,9 @@ def render_reports(data,history=()):
     if compact:=data.get("compact_decode"):
         insights.append(compact["summary"]+
                         f" [Measurement]({GIT}/blob/main/reports/experiments/{compact['id']}/experiment.md)")
+    if runtime:=data.get("partition"):
+        insights.append(runtime["summary"]+
+                        f" [Measurement]({GIT}/blob/main/reports/experiments/{runtime['id']}/experiment.md)")
     if stop:=data.get("stopped_language"):
         insights.append(stop["summary"]+f" [Stopped run]({GIT}/blob/main/reports/experiments/{stop['id']}/experiment.md)")
     if d:=data.get("decisions"):
@@ -866,6 +875,9 @@ def build():
     if decode_report.EXPANDED.exists():
         data["compact_decode"] = decode_report.describe(read_json(decode_report.EXPANDED))
         data["as_of"] = max(data["as_of"],data["compact_decode"]["completed"])
+    if partition_report.FILE.exists():
+        data["partition"] = partition_report.describe(read_json(partition_report.FILE))
+        data["as_of"] = max(data["as_of"],data["partition"]["completed"])
     if az_opening.FILE.exists():
         raw = read_json(az_opening.FILE)
         data["language_opening"] = az_opening.verify(raw)
