@@ -13,6 +13,21 @@ from .registry import LOCAL, RESULTS, digest
 FOLDER = RESULTS/"first-moves"
 
 
+def validate_choice(s,r,n,a):
+    """Use one selection check for opening and later-game moves from either color."""
+    p,v,q = (np.asarray(r[k]) for k in ("policy","visits","q"))
+    if (r["legal"]!=list(s.placements) or not s.legal[a]
+            or any(x.shape!=s.legal.shape or not np.isfinite(x).all() for x in (p,v,q))
+            or not -1<=r["value"]<=1 or not np.isclose(p.sum(),1.) or (p<0).any()
+            or p[~s.legal].any() or v[~s.legal].any() or not np.issubdtype(v.dtype,np.integer)
+            or v.sum()!=n or (v<0).any() or (np.abs(q)>1).any() or q[v==0].any()):
+        raise ValueError("Invalid policy, value or traversal record")
+    rank = v if n else p
+    if rank[a]!=rank.max():
+        raise ValueError("Recorded move failed the selection rule")
+    return p,v,q,rank
+
+
 def describe(d,roots):
     """Check compact evidence against audited games. Show action values only on visited edges."""
     if d["id"]!=roots["id"] or d["sha256"]!=roots["sha256"]:
@@ -26,19 +41,10 @@ def describe(d,roots):
         n = d["trials"] if mode=="puct" else 0
         trained = g["color"]==1
         if (s.turn!=1 or g["moves"][:len(h)]!=h or r["opening_id"]!=i or r["mode"]!=mode
-                or a!=r["move"] or r["legal"]!=np.flatnonzero(s.legal).tolist() or not s.legal[a]
+                or a!=r["move"]
                 or r["role"]!=("player" if trained else "start")):
             raise ValueError("Wrong starting history, actor or choice")
-        p,v,q = (np.asarray(r[k]) for k in ("policy","visits","q"))
-        # A legal masked softmax supplies p. Counts and returns are from the Black root.
-        if (any(x.shape!=s.legal.shape or not np.isfinite(x).all() for x in (p,v,q))
-                or not -1<=r["value"]<=1 or not np.isclose(p.sum(),1.) or (p<0).any()
-                or p[~s.legal].any() or v[~s.legal].any() or not np.issubdtype(v.dtype,np.integer)
-                or v.sum()!=n or (v<0).any() or (np.abs(q)>1).any() or q[v==0].any()):
-            raise ValueError("Invalid policy, value or traversal record")
-        rank = v if n else p
-        if rank[a]!=rank.max():
-            raise ValueError("Recorded move failed the selection rule")
+        p,v,q,rank = validate_choice(s,r,n,a)
         top = int(p.argmax())
         rows.append({"i":i,"mode":mode,"side":"Trained" if trained else "Initial","board":list(s.rows),
                      "action":a,"move":coordinate(s.size,a),"value":r["value"],"p":float(p[a]),
@@ -49,20 +55,27 @@ def describe(d,roots):
 
 
 def extract(d,path):
-    """Retain the complete policy, visit and value vectors of the first actual turn only."""
+    """Retain opening outputs and selected actual decisions, with one archive check."""
+    from .captures import scan
     from .evaluation import audit_match
 
     if digest(path)!=d["sha256"]:
         raise ValueError("Checkpoint archive hash mismatch")
-    roots = []
-    for g,saved in zip(read_lines(path),d["games"],strict=True):
+    _, wanted = scan(d)
+    roots, examples = [], {}
+    keys = ("policy","value","q","visits","legal","role")
+    for j,(g,saved) in enumerate(zip(read_lines(path),d["games"],strict=True)):
         if g["run_id"]!=d["id"] or any(g[k]!=v for k,v in saved.items() if k!="board"):
             raise ValueError("Different game or ordering")
         audit_match(g)
         first = g["decisions"][0]
-        record = {k:first[k] for k in ("policy","value","q","visits","legal","role")}
+        record = {k:first[k] for k in keys}
+        for outcome,(game,ply) in wanted.items():
+            if game==j:
+                choice = g["decisions"][ply-1-len(g["opening"])]
+                examples[outcome] = {"game":game,"ply":ply,**{k:choice[k] for k in keys}}
         roots.append(dict(record,mode=g["mode"],opening_id=g["opening_id"],move=g["moves"][len(g["opening"])]))
-    return {"id":d["id"],"sha256":d["sha256"],"roots":roots}
+    return {"id":d["id"],"sha256":d["sha256"],"roots":roots,"captures":examples}
 
 
 def run(name,folder=None):
@@ -79,7 +92,10 @@ def run(name,folder=None):
         if not d:
             raise ValueError("Unknown checkpoint comparison")
     roots = extract(d,(folder or LOCAL/d["source"])/d.get("archive",ARCHIVE))
+    from .captures import describe as analyze_captures
+
     result = describe(d,roots)
+    analyze_captures(d,roots["captures"])
     target = FOLDER/(name+".json")
     if folder is None:
         write_json(target,roots)

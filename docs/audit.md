@@ -236,3 +236,7 @@ uv run --no-sync python -m pytest -q tests/test_search_history.py
 ```
 
 Read `affected` as the number of decisions where the legal set would expand, and `actions` as the total number of extra placements at those decisions. Running `history-masks` without `--folder` regenerates the record from the corresponding local games.
+
+## Captures in checkpoint games
+
+The `first-moves` command for any published match also verifies the [capture examples](../reports/reviews/26-captures.md). It checks the archive hash, recovers the full policy, visit and value vectors for the selected moves and determines all affected stones through legal replay. Running [the report](../src/go_study/reports.py) reconstructs the opportunity counts by player and mode. Follow [the original download procedure](#black-on-the-same-board) and [the new comparisons](#follow-up-games). In the [viewer](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#captureReplay), switch between the played move and a hypothetical capture in a loss. The game result always belongs to the played move sequence.

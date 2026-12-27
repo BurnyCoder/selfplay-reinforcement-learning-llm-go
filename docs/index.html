@@ -248,6 +248,31 @@
       <p class="small">Every game ends after two passes. The margin includes komi. A result against these initial weights cannot establish strength against other opponents.
         <a id="duelReport" href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/head-to-head/experiment.md">All openings and color scores ↗</a></p>
     </div>
+    <div id="captureReplay" class="chart" hidden>
+      <div class="kicker">Checkpoint matches · Search on both sides</div>
+      <h3>Which stones disappeared?</h3>
+      <p>These are the largest captures trained Qwen made in wins or left unplayed in losses.
+        The final score belongs to the actual game. A different move could change everything that followed.</p>
+      <div class="bar">
+        <label>Example <select id="captureCase"></select></label>
+        <label>Show <select id="captureView">
+          <option value="actual">Move played</option>
+          <option value="alternative">Capture instead</option>
+        </select></label>
+      </div>
+      <div class="matchedCase duelGrid">
+        <div><strong>Before the decision</strong><div id="captureBefore"></div>
+          <p id="captureRoot" class="small"></p></div>
+        <div><strong id="captureHeading"></strong><div id="captureAfter"></div>
+          <p id="captureAction" class="small"></p></div>
+      </div>
+      <p id="captureResult"></p>
+      <p class="small">The ring marks the move under inspection on the left. Numbers count search visits.
+        A pass has no board marker. Return estimates are from the mover's perspective.
+        Removing stones does not guarantee a better score.
+        <a id="captureEvidence">All opportunities and selection rules ↗</a></p>
+      <details><summary>Exact text input</summary><pre id="capturePrompt"></pre></details>
+    </div>
     <div id="pairedMoves" class="chart" hidden>
       <div class="kicker">Recorded matches · Same opening</div>
       <h3>Which move changed?</h3>

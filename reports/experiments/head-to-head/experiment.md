@@ -114,6 +114,22 @@ Each pair uses the identical history before Black acts. Prior is the probability
 | 16 | Search | Trained | +0.161 | H4 | H4 | 62.40% | 15 | +0.666 | 1 |
 | 16 | Direct | Initial | -0.082 | J1 | J1 | 1.85% | — | — | 1 |
 | 16 | Direct | Trained | +0.161 | H4 | H4 | 62.40% | — | — | 1 |
+## Capture decisions
+
+The following examples use the trained player with search. We chose the largest capture made in a win and the largest available capture left on the board when no stone was taken in a loss. We checked only the immediate board change. Taking more stones need not improve the final result. [Selection and limitations](../../reviews/26-captures.md) · [Saved outputs](../../../results/first-moves/dev-pair-post-A-02.json).
+
+**Win** · No qualifying move.
+
+**Loss** · Opening 1, Black, move 31. Qwen played pass (64.77% prior, 16 visits, mean return -0.896). Playing D3 (0.26% prior, 0 visits, no return estimate) would have taken 1 opposing stone. The trained player lost by 8 after 42 moves.
+
+Counts use all turns after the opening, including passes. A capture opportunity means at least one legal move removes an opposing stone. The same capture can be available on successive turns. A self-capture includes the new stone. Each player faces different positions. Longer games contribute more turns.
+
+| Mode | Player | Turns | Captures / opportunities | Stones taken | Self-captures | Own stones removed |
+|---|---|---:|---:|---:|---:|---:|
+| Search | Initial | 599 | 1/137 | 1 | 0 | 0 |
+| Search | Trained | 591 | 2/86 | 2 | 2 | 4 |
+| Direct | Initial | 596 | 1/136 | 1 | 0 | 0 |
+| Direct | Trained | 592 | 2/63 | 2 | 2 | 4 |
 
 ## Passes after the opening
 

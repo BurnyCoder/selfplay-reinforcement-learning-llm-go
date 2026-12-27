@@ -21,7 +21,7 @@ If none of the first three follow-ups wins a majority, we will test [Gumbel Alph
 
 Latest record **dev-control-base-A-03**. It completed 32 games and 48 optimizer updates in 62.1 minutes of recorded block time. Scores against the fixed opponents are pending. This is development evidence only.
 
-**Last operational snapshot** · 2026-12-27 08:15:35 UTC · dev-match-base · 9×9 PUCT evaluation, final checkpoint vs start · in progress. At 36.7 min in this process, GPU 11%, VRAM 3877.1 MiB, CPU 37.6%, system RAM 20.753 GiB.
+**Last operational snapshot** · 2026-12-27 08:30:43 UTC · dev-match-base · 9×9 PUCT evaluation, final checkpoint vs start, 16/64 games recorded · in progress. At 51.9 min in this process, GPU 65%, VRAM 3885.1 MiB, CPU 31.7%, system RAM 20.212 GiB.
 
 **Time estimate** · Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions. In dev-pilot-post-A-02, searched matches took 53.8 min and direct matches 3.2 min. Scaling from 8 to 16 games per batch for 582,656 outstanding study games gives 1,377 h of matches at fixed time per batch or 2,754 h at fixed time per game. Including training gives 99.2 or 156.6 continuous days, respectively. Neither scenario is a bound.
 <!-- end status -->
@@ -112,6 +112,12 @@ A checkpoint write failed in block 2 of dev-pilot-post-A-02. We repeated 48 upda
 The initial post-trained player met the fixed-batch criteria after 128 updates on 4 positions. The largest policy KL was 5.801e-05 nats and the largest absolute outcome error was 0.0003008. These positions were used for training. The test measures memorization. [Inputs and outputs](reports/experiments/fixed-batch/experiment.md) · [Check the result](docs/audit.md#fixed-batch-diagnostic)
 
 ![Maximum policy and value errors from initialization to the final update](docs/assets/fit.png)
+
+### Which captures did the trained player see?
+
+**Loss · Post, original test.** Opening 1, Black, move 31. Qwen played pass (64.77% prior, 16 visits, mean return -0.896). Playing D3 (0.26% prior, 0 visits, no return estimate) would have taken 1 opposing stone. The trained player lost by 8 after 42 moves. [All opportunities](reports/experiments/head-to-head/experiment.md#capture-decisions)
+
+[Try the other move on the board](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#captureReplay). These are deliberately large captures from the first qualifying match series. The game score belongs only to the actual move sequence. [How the examples were chosen](reports/reviews/26-captures.md).
 <!-- end diagnostics -->
 
 ### Reproduce the first Qwen run
