@@ -545,7 +545,7 @@ function showPair(d){
 function populate(){
   if(data.primary_status)put("primaryStatus",data.primary_status);
   if(data.decode){
-    const timing=data.partition||data.compact_decode||data.decode;
+    const timing=data.flow||data.partition||data.compact_decode||data.decode;
     put("decodeNote",[data.scheduling,timing.summary].filter(Boolean).join(" ")+" ");
     const ref=make("a","View decoder checks ↗");
     ref.href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/"+timing.id+"/experiment.md";

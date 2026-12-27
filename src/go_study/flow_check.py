@@ -173,3 +173,23 @@ def main():
 
 if __name__=="__main__":
     main()
+
+def write(x,folder):
+    """Report each pass and explain the deliberately high frequency of changes."""
+    from .registry import DESIGN
+    from .reports import resources, save
+
+    links = ("[Design and review](../../reviews/39-continuous-search.md) · "
+             f"[Complete comparison](../../../results/checks/{FILE.name}) · "
+             f"[Source](https://github.com/{DESIGN['github']}/blob/{x['revision']}/src/go_study/flow_check.py)")
+    table = "\n".join(["| Pass | Previous seconds | Reuse seconds |","|---:|---:|---:|",
+                       *(f"| {i} | {a:.4f} | {b:.4f} |" for i,(a,b) in enumerate(x["times"],1))])
+    lesson = ("We compared with ordinary Transformers and with the preceding exact-width implementation. "
+              "Both reordering and admitting new rows were tested. These artificial batches change size "
+              "at almost every decoder step. Real generation includes multiple steps at the same width, "
+              "prefill, sampling, cache movement, logging, readouts and search. We do not extrapolate "
+              "from this ratio. New batching can change floating-point rounding even if the implementation "
+              "matches on the same batch. This check is independent of Go strength.")
+    save(folder/"experiment.md","\n\n".join(["# Interleaving independent Qwen requests",links,x["summary"],table,
+                                             lesson,resources(x)]))
+    save(folder/"learnings.md","\n\n".join(["# Decoder scheduling",x["summary"],lesson,links]))

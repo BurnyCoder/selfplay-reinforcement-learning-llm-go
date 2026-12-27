@@ -321,6 +321,8 @@ def manuscript(data,path,assets):
                 "test evaluates reusing captures and joining histories. Different groups of real prompts "
                 "can produce different rounding and thus different future tokens. The planned strength "
                 "test uses the same scheduling rule for both players [46].",9.1)
+            if flow:=data.get("flow"):
+                p.p(flow["summary"]+" [46]",9.1)
     if opening:=data.get("language_opening"):
         p.page("Primary experiment   /   First full search")
         p.head("From an English plan to one move",16)
