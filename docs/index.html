@@ -43,6 +43,9 @@
       Small LoRA adapters inside Qwen learn from visit counts and the final game result. The updated
       player generates fresh games. There are no new Go output layers or rewards for persuasive wording.</p>
     <img class="diagram" src="assets/language-az.png" alt="Board to Qwen to one reason. Policy and value branches feed tree search. LoRA learns from root visits and signed results.">
+    <p><strong>First we train the probability version.</strong> In a second experiment, Qwen will
+      write numeric scores for every move and a numeric value. Search will parse those numbers.
+      Each player faces its own initial weights with the same search budget.</p>
     <p id="primaryStatus">The primary language run is pending. Earlier matches below used numerical Go heads.</p>
     <p class="small"><a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/language-protocol.md">Read the protocol and decision rule ↗</a>
       · <a href="#headToHead">Inspect the previous losses</a> · <a href="#languageProbe">Read the separate chat answers</a></p>

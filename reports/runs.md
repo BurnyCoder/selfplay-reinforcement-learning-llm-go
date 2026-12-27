@@ -36,6 +36,7 @@ The [language probe](reviews/27-language-probe.md) compares the starting, first-
 | Second | Final language player vs its identical starting interface | Equal 16-traversal search, 32 games. A majority triggers 32 more on reserved openings. |
 | Third | Both language exports separately vs uniform legal play | 16 games per export, paired by opening and color. |
 | Diagnostic | Change the reason at the same board and weights | Check whether policy and value change. No match-strength claim. |
+| Second interface | Fresh post-trained Qwen and LoRA. Generate a numeric token for each move score and for the value after the reason | Compare with its own start under the same search and with uniform play. [Plan](language-protocol.md#second-interface-written-numbers). |
 | Later | Additional seeds and a matched no-reason ablation, Base comparison, outstanding earlier tests | Keep all comparisons separate from the [original matrix](../protocol/jobs.csv). |
 
 The first run uses the local GPU. There is no cloud rental. Measure time, energy, utilization and memory for this architecture directly. Prior estimates for numerical players omit the cost of generating text. Check the [live dashboard](../docs/reproduce.md) during training and verify the completed exports before evaluation.
@@ -43,7 +44,7 @@ The first run uses the local GPU. There is no cloud rental. Measure time, energy
 ## Latest verified results
 
 <!-- begin status -->
-**Primary experiment** · Qwen fills the role of AlphaZero’s network. After a short English reason, Qwen’s own vocabulary gives a legal policy and a value for the mover. MCTS selects one move. Only LoRA learns from root visits and game outcomes. Can it beat uniform random play before Go training? Can reinforcement learning make it beat its own starting checkpoint with equal search on both sides? Test both colors and repeat the first searched majority on new openings. [Language experiment](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/runs.md#one-reason-and-one-move) · [Head-to-head schedule](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/runs.md#head-to-head-priority)
+**Primary experiment** · Qwen fills the role of AlphaZero’s network. After a short English reason, Qwen’s own vocabulary gives a legal policy and a value for the mover. MCTS selects one move. Only LoRA learns from root visits and game outcomes. First use the probabilities of Qwen tokens, then test a second player that writes numeric scores and a value in tokens. Can it beat uniform random play before Go training? Can reinforcement learning make it beat its own starting checkpoint with equal search on both sides? Test both colors and repeat the first searched majority on new openings. [Language experiment](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/runs.md#one-reason-and-one-move) · [Head-to-head schedule](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/runs.md#head-to-head-priority)
 
 **Latest head-to-head** · Base, first block against its own start. Wins/draws/losses with search 11/0/21 (34.38% of points), without search 1/0/31 (3.12%). No searched majority for a trained player in the completed follow-ups.
 

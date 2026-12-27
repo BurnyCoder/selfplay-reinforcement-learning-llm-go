@@ -11,6 +11,8 @@
 | `Move:` | A score for each legal point and pass, each written as one existing token | Probabilities over legal moves. For example, ` ee` is the center E5 in [SGF coordinates](https://www.red-bean.com/sgf/go.html). |
 | `Outcome:` | The next-token probabilities restricted to ` win`, ` draw` and ` loss` | [Win probability minus loss probability](https://lczero.org/dev/lc0/search/alphazero/), always for the player to move. |
 
+**Two ways to use Qwen tokens.** We will train the probability version above first. It preserves continuous predictions. In a separate experiment Qwen will write a numeric score for each point and pass, plus a numeric value. Search will read those numbers. Both versions use a reason first, the same search budget and exactly one played move. [Comparison and limits](reports/language-protocol.md#second-interface-written-numbers).
+
 **Self-play reinforcement learning updates only [LoRA adapters](https://arxiv.org/pdf/2106.09685v2) inside Qwen.** The referee checks how the finished game turned out. The policy learns from the fraction of searches that tried each move. The value learns the final win, draw or loss. The updated player generates the next games. This version has no new Go output layers, expert moves, capture bonus or separate reward for the wording. A win cannot establish that the reason is true.
 
 [Primary protocol and exact loss](reports/language-protocol.md) · [Settings](protocol/language.toml) · [Design review](reports/reviews/29-language-design.md) · [Interactive comparison](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#methods)

@@ -274,7 +274,8 @@ def study_text(data,*,goal=True):
     if goal:
         text = ("**Primary experiment** · Qwen fills the role of AlphaZero’s network. After a short English reason, "
                 "Qwen’s own vocabulary gives a legal policy and a value for the mover. MCTS selects one move. "
-                "Only LoRA learns from root visits and game outcomes. "
+                "Only LoRA learns from root visits and game outcomes. First use the probabilities of Qwen tokens, "
+                "then test a second player that writes numeric scores and a value in tokens. "
                 "Can it beat uniform random play before Go training? Can reinforcement learning make it "
                 "beat its own starting checkpoint with equal search on both sides? Test both colors and "
                 "repeat the first searched majority on new openings. "

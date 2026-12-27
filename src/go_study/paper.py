@@ -244,6 +244,9 @@ def manuscript(data,path,assets):
     p.p("Only the first system generates a sentence before scoring positions. Its primary screen requires "
         "a majority of outright wins over the initial export, then another majority on reserved openings. "
         "Uniform legal play is a separate baseline. A single seed cannot support a population claim [34].",9.4)
+    p.p("The first implementation reads probabilities over Qwen tokens. A second will generate numeric "
+        "scores and value as text for search to parse. We will measure the effect of this precision and "
+        "runtime tradeoff against each interface’s own initial weights [34].",9.4)
     p.page("Earlier protocol   /   Learning algorithm")
     p.head("3   Numerical model and self-play reinforcement learning")
     p.p("The model reads an absolute-color text board, turn, komi, board size, previous move and pass state. "
