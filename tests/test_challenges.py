@@ -64,6 +64,39 @@ def test_repeat_is_reserved_for_first_searched_majority():
         Challenge("other","main","fixed")
 
 
+def test_saved_original_does_not_count_as_a_new_win(tmp_path):
+    """Build a temporary publication from test scores, never touching the study directory."""
+    from go_study.publication import challenge_files
+    from go_study.records import read_json
+    from go_study.registry import LOCAL, RESULTS, digest
+    from go_study.reports import study_text
+
+    data = read_json(RESULTS/"study.json")
+    original = data["duel"]
+    first = CASES[0]
+    fake = dict(original,id=first.name,key=first.key,archive=first.archive,repeat=False,
+                label=first.label,updates=48)
+    data["challenges"] = [fake]
+    text = study_text(data)
+    assert "Latest head-to-head" in text and "No searched majority" in text and "Base, first block" in text
+    assert "lost all 32 games" in text
+    assert challenge_files([fake],"another-source",tmp_path)=={}
+    folder = tmp_path/fake["source"]
+    folder.mkdir()
+    target = folder/fake["archive"]
+    target.write_bytes(b"fixture")
+    fake["sha256"] = digest(target)
+    assert challenge_files([fake],fake["source"],tmp_path)=={f"runs/{fake['source']}/{target.name}":target}
+    fake["archive"] = "../"+first.archive
+    with pytest.raises(ValueError):
+        challenge_files([fake],fake["source"],tmp_path)
+    fake["archive"] = first.archive
+    target.write_bytes(b"changed")
+    with pytest.raises(ValueError):
+        challenge_files([fake],fake["source"],tmp_path)
+    assert not str(tmp_path).startswith(str(LOCAL))
+
+
 def test_scheduled_checkpoints_and_budgets_are_bound_to_source(tmp_path):
     """Reuse the actual checkpoint evaluator on a scripted 7x7 environment with lightweight rollouts."""
     from go_study.head_to_head import audit, play_matches
