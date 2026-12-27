@@ -1,0 +1,46 @@
+# Did the trained player beat its starting checkpoint?
+
+With search the trained player scored 0/32 points (0.00%, wins / draws / losses = 0 / 0 / 32). Without search the trained player scored 1.5/32 points (4.69%, wins / draws / losses = 1 / 1 / 30). The initial checkpoint scored higher in both modes. This comparison uses one development seed.
+
+![Every paired game from the trained side](../../../docs/assets/head-to-head.png)
+
+Each game uses the same two [post-trained pilot exports](../dev-pilot-post-A-02/experiment.md). Both players get 16 search traversals per turn or both play directly. Each opening is played twice per mode, swapping colors. One win earns a point and a draw earns half. All columns score the final checkpoint. [Exploratory design](../../reviews/16-head-to-head.md) · [Reproduction](../../../docs/audit.md#head-to-head) · [Raw scores](../../../results/checks/head-to-head.json).
+
+| Mode | Black points | White points | Total | Score | After overlap exclusion |
+|---|---:|---:|---:|---:|---:|
+| Search | 0/16 | 0/16 | 0/32 | 0.00% | 0/32 |
+| Direct | 1.5/16 | 0/16 | 1.5/32 | 4.69% | 1.5/32 |
+
+16 of 16 opening families remain after exclusion. The main scores retain every game. W, D and L denote win, draw and loss for the trained player.
+
+| Opening | Initial moves | Search Black | Search White | Direct Black | Direct White |
+|---|---|---|---|---|---|
+| 1 | G8 J8 F8 C7 | L | L | L | L |
+| 2 | C1 E5 E7 A8 | L | L | L | L |
+| 3 | C2 B8 E1 H5 | L | L | L | L |
+| 4 | J7 C6 F2 A4 | L | L | L | L |
+| 5 | C1 B3 E7 F5 D2 H2 | L | L | L | L |
+| 6 | C4 G3 B7 A5 A1 C1 | L | L | L | L |
+| 7 | H5 G1 E9 F8 D3 B1 | L | L | L | L |
+| 8 | F8 A6 D3 D5 G2 D6 | L | L | L | L |
+| 9 | B3 C7 C3 H5 C1 E5 J8 B7 | L | L | L | L |
+| 10 | H6 H5 D8 G5 A4 A9 D4 E8 | L | L | L | L |
+| 11 | H7 G1 A5 F5 C3 F6 E8 J6 | L | L | W | L |
+| 12 | G4 E1 H8 E8 H4 J4 D6 B9 | L | L | D | L |
+| 13 | H1 E4 C5 J2 F6 F4 A4 J3 E7 E2 | L | L | L | L |
+| 14 | G1 E4 G5 C7 J8 D7 F4 B4 D2 H5 | L | L | L | L |
+| 15 | J9 F6 B7 B9 A3 C1 E2 C3 C4 E9 | L | L | L | L |
+| 16 | A7 A4 J6 D8 J2 E1 H5 B5 A8 B1 | L | L | L | L |
+
+## Passes after the opening
+
+This descriptive check was added after seeing the results. It counts every pass, including a forced pass and the passes ending each game, over all moves by that player after the opening. Longer games contribute more turns. The two checkpoints reach different boards. These fractions cannot establish what caused a loss.
+
+| Mode | Checkpoint | Black passes / turns | White passes / turns |
+|---|---|---:|---:|
+| Search | Initial | 18/328 (5.5%) | 18/271 (6.6%) |
+| Search | Trained | 45/275 (16.4%) | 245/316 (77.5%) |
+| Direct | Initial | 24/335 (7.2%) | 19/261 (7.3%) |
+| Direct | Trained | 42/266 (15.8%) | 274/326 (84.0%) |
+
+Last evaluation process elapsed time 6.5 min. Sampled peaks for dev-pair-post-A-02 on the local GPU process interval include GPU % 97, VRAM MiB 3885.1, CPU % 46.8, system RAM GiB 20.756, process GiB 2.022, GPU W 60.427. Estimated whole-GPU energy 5.2878 Wh. Electricity cost unknown without a tariff. These readings include other GPU use and exclude CPU energy. No cloud job was billed.

@@ -1,0 +1,3 @@
+# What did the comparison show?
+
+With search the trained player scored 0/32 points (0.00%, wins / draws / losses = 0 / 0 / 32). Without search the trained player scored 1.5/32 points (4.69%, wins / draws / losses = 1 / 1 / 30). The initial checkpoint scored higher in both modes. This comparison uses one development seed. Scores above half favor the trained player and those below half favor the starting player. Each mode uses the same openings. A difference could reflect an error specific to one opponent. The [fixed opponents](../dev-pilot-post-A-02/experiment.md#matched-evaluation) test a different question. [All games and exclusions](experiment.md)
