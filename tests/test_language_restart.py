@@ -51,6 +51,15 @@ def test_compare_every_recovered_move_to_released_games():
         verify_retained([d],[game])
 
 
+def test_boot_time_separates_worker_sessions():
+    from go_study.az_restart import FILE, detail, note
+    from go_study.records import read_json
+
+    raw = read_json(FILE)
+    assert raw["last"]<raw["restart"]["boot_utc"]<raw["started"]<raw["resumed"]<raw["confirmed_at"]
+    assert "Windows restarted" in note(raw) and "OS restart" in detail(raw)
+
+
 def test_meter_counts_last_confirmed_observation_prior_to_restart_once():
     def row(minute,seconds,wh):
         return {"at":f"2026-12-27T10:{minute:02d}:00Z","id":NAME,"phase":"training",
