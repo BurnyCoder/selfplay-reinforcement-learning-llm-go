@@ -9,13 +9,13 @@
 | Order | Trained player | Opponent | What the comparison tests |
 |---|---|---|---|
 | Original | Post-trained pilot, final | Its own initial export | [Completed loss with search](experiments/head-to-head/experiment.md). Retain this separate opening set. |
-| Next | Base, first complete block | Initial Base | Can the other language checkpoint learn an advantage from its first block of self-play? |
-| Then | Post-trained pilot, first block | Initial post-trained player | Did its early training help? |
-| Then | Post-trained pilot, final | Same initial post-trained player | Did continued training change the early advantage or deficit on the same new openings? |
+| First follow-up | Base, first complete block | Initial Base | Can the other language checkpoint learn an advantage from its first block of self-play? |
+| Second follow-up | Post-trained pilot, first block | Initial post-trained player | Did its early training help? |
+| Third follow-up | Post-trained pilot, final | Same initial post-trained player | Did continued training change the early advantage or deficit on the same new openings? |
 | Conditional | First trained player to win a searched majority | Its own initial export | Does the win repeat on unseen openings? |
 | Development follow-up | Separate self-play training changes if needed | Matching pre-RL export | Can changes to training address [passing and concentrated search](experiments/head-to-head/experiment.md#passes-after-the-opening) without weakening the opponent? |
 
-Each pair plays the [declared schedule](reviews/17-recovery-matches.md) in both modes. The development matrix below counts only the matches against external opponents. The additional checkpoint games have their own [runner](../src/go_study/challenges.py), [replay command](../docs/audit.md#follow-up-games), [tests](../results/checks/challenge-tests.json) and [review](reviews/18-checkpoint-comparison.md).
+Each pair plays the [declared schedule](reviews/17-recovery-matches.md) in both modes. [Opening sensitivity](reviews/20-opening-sensitivity.md) keeps both colors together and has no role in the decision. The development matrix below counts only the matches against external opponents. The additional checkpoint games have their own [runner](../src/go_study/challenges.py), [replay command](../docs/audit.md#follow-up-games), [tests](../results/checks/challenge-tests.json) and [review](reviews/18-checkpoint-comparison.md).
 
 These follow-ups take priority over the remaining fixed-opponent checks. The [original opponent panel](preregistration.md#question-and-prediction) remains a separate test of transfer to direct play. Its registered seeds and analysis stay intact. The [amendment log](amendments.md) records which outcomes were already known.
 
@@ -30,7 +30,7 @@ These follow-ups take priority over the remaining fixed-opponent checks. The [or
 
 Latest record **dev-pilot-post-A-02**. It completed 1,728 games and 768 optimizer updates in 334.4 minutes of recorded block time. Primary pair with search 0.00% → 0.00% (+0.00 pp). Direct play 0.00% → 0.00% (+0.00 pp). Both players lost every game against the tactical bot and classical search in both modes. These results cannot rank the two checkpoints. This is development evidence only.
 
-**Last operational snapshot** · 2026-12-27 07:03:14 UTC · dev-control-base-A-03 · 9×9 training with 16-simulation search, 0/1 blocks saved, 0/48 optimizer updates, 0/3,072 training positions processed, 2,717 collected for a 3,072-position sample in this block, 11/16 games active at move 172 in the current batch · in progress. At 30.4 min in this process, GPU 41%, VRAM 2371.1 MiB, CPU 48.3%, system RAM 19.97 GiB.
+**Last operational snapshot** · 2026-12-27 07:11:15 UTC · dev-control-base-A-03 · 9×9 training with 16-simulation search, 0/1 blocks saved, 0/48 optimizer updates, 0/3,072 training positions processed, 2,717 collected for a 3,072-position sample in this block, 4/16 games active at move 290 in the current batch · in progress. At 38.4 min in this process, GPU 18%, VRAM 2371.1 MiB, CPU 38.9%, system RAM 20.042 GiB.
 
 **Time estimate** · Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions. In dev-pilot-post-A-02, searched matches took 53.8 min and direct matches 3.2 min. Scaling from 8 to 16 games per batch for 582,656 outstanding study games gives 1,377 h of matches at fixed time per batch or 2,754 h at fixed time per game. Including training gives 99.2 or 156.6 continuous days, respectively. Neither scenario is a bound.
 
