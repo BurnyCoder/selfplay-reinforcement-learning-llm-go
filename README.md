@@ -92,6 +92,8 @@ The main player learns small changes to its text model through [low-rank adaptat
 
 ## Development before the registered study
 
+After the post-trained pilot has played its evaluation games, we test whether its **initial** weights can learn four selected positions by repeating them. This [fixed-batch check](reports/reviews/07-fixed-batch.md) has its own optimizer, logs and outputs. A successful fit would show that this training code can memorize the examples. Only separate games can tell us whether the player improved at Go. [Check the inputs and losses](docs/audit.md#fixed-batch-diagnostic).
+
 The [development matrix](reports/runs.md#development-before-the-study-lock) separates the full post-trained pilot from a one-block Base check and shorter checks of frozen weights, the token interface and full fine-tuning. These runs test the training and evaluation code. Their budgets differ, so their scores cannot rank the methods. Each starts from its own original checkpoint and uses search during self-play.
 
 Before the first study seed, the [study lock](docs/reproduce.md#study-lock) will freeze the measured budget, opening histories, move codes, model and engine revisions, and optimizer settings. Use `uv run --no-sync go-study lock --check` to inspect progress without making a model call. [Original file verification](results/checks/qwen-cache.json) · [Scope and limitations](reports/reviews/06-study-lock.md).

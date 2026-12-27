@@ -60,7 +60,9 @@ The following commands are the study maintainer's sequence. Each new model phase
 | `pause RUN_ID` | Ask the named active worker to save its state and exit at a move, teacher batch or optimizer boundary. Confirm the paused state in the local monitor. |
 | `resume RUN_ID` | Continue an interrupted training run from its last verified local snapshot. |
 | `evaluate RUN_ID` | After the training release, compare start and finish with search, then direct play. Repeat the command to resume an interrupted evaluation. |
-| `pilot base-A` | After the first pilot's evaluation, check one common block starting at the original Base checkpoint. |
+| `fit-check --train` | After publishing and reviewing the evaluated post-trained pilot, run or resume its isolated fixed-batch diagnostic. |
+| `fit-check --folder PATH` | Reproduce the [fixed-batch measurements](audit.md#fixed-batch-diagnostic) from the public pilot folder without Qwen. |
+| `pilot base-A` | Check one common block starting at the original Base checkpoint. |
 | `pilot post-H` | Check the frozen-backbone control on separate development randomness. |
 | `pilot post-B` | Check the tied move-token interface with LoRA and a value head. |
 | `pilot post-X` | Check memory and optimizer behavior when training the full text decoder and both heads. |

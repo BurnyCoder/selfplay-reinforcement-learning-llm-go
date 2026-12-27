@@ -75,3 +75,19 @@ The [paired tests](../tests/test_contrasts.py) compare the resampling calculatio
 At release the auditor compares the [safetensors](https://huggingface.co/docs/safetensors/index) exports from initialization, the first block when saved, and the final block. It counts changed entries for each parameter group. For [LoRA](https://arxiv.org/pdf/2106.09685v2#page=4), a low-rank adapter adds $(\alpha/r)BA$ to a frozen linear layer. The auditor also compares those products and reports the number of changed modules. The Euclidean norm of the concatenated differences equals the square root of the sum of squared Frobenius norms over all matrices. Frozen entries present in both files must match exactly. For checkpoints omitting the frozen weights, the pinned source revision, weight-loading checks and list of optimizer parameters are the relevant evidence.
 
 These checks do not prove that the action targets are optimal, that the gradient direction improves playing strength or that an observed improvement will generalize. The [predeclared hypothesis](../reports/preregistration.md) depends on the matched evaluation and replication across independent training seeds.
+
+## Fixed-batch diagnostic
+
+The [development protocol](../reports/reviews/07-fixed-batch.md) selects the first eligible observation for each combination of color and signed outcome in the post-trained pilot's initial training permutation. This exercises the real adapter and both heads on visit targets from self-play. It deliberately reuses examples. It has no evaluation matches, does not alter the pilot's final weights and never enters a registered score.
+
+The [worker](../src/go_study/fit_run.py) requires a verified evaluation release and a review. It restores the initial player and starts a fresh optimizer. To run it as the study maintainer, use `uv run --no-sync go-study fit-check --train`. This same command continues a paused diagnostic. Its logs contain the complete prompts and outputs. Its checkpoint lives in a separate run folder and its final export is named `fixed.safetensors`. Publish it with the original pilot's evaluated release after rebuilding the reports.
+
+After the diagnostic is released, use the public data to verify it on a CPU.
+
+```powershell
+$run = (Get-Content -Raw results/checks/fixed-batch.json | ConvertFrom-Json).source_run
+uv run --no-sync hf download BurnyCoder/qwen-go-selfplay --repo-type dataset --include "runs/$run/*" --local-dir .runtime/public
+uv run --no-sync go-study fit-check --folder ".runtime/public/runs/$run"
+```
+
+The [verifier](../src/go_study/fit_check.py) derives the boards again, checks each training loss and compares the fixed endpoint with predictions after reloading the saved weights. It computes the natural-log excess over target entropy, called the KL divergence from search to the fitted policy. [SciPy log-softmax](https://docs.scipy.org/doc/scipy/reference/generated/scipy.special.log_softmax.html) computes log probabilities directly and [xlogy](https://docs.scipy.org/doc/scipy/reference/generated/scipy.special.xlogy.html) handles zero target probabilities. Move examples use the [first maximum](https://numpy.org/doc/stable/reference/generated/numpy.argmax.html) among legal actions. The criterion requires every position to pass. The [original specification](../reports/reviews/07-fixed-batch.md#decision-and-limits) defines the limits and the required initial gradients. To try the separately released weights on CUDA, use `uv run --no-sync go-study play $run --checkpoint fixed`.
