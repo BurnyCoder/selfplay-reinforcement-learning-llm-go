@@ -25,10 +25,10 @@ def note(notes):
 
 def overview(notes,ev):
     """Report separate all-setting totals for each mode, including raw pass denominators."""
-    lines = ["Each record below combines both colors and all six opponent settings by game. "
+    lines = [("Each record below combines both colors and all six opponent settings by game. "
              "KataGo appears twice here. These counts describe the games and do not replace the "
              "opponent-weighted panels. Pass counts cover early Qwen turns with a legal placement, "
-             "pooled across settings. Longer continuations can supply more eligible turns."]
+             "pooled across settings. Longer continuations can supply more eligible turns.")]
     for mode,label in MODES.items():
         for stage in ("start","final"):
             settings = ev["scores"][mode][stage]["opponents"].values()
