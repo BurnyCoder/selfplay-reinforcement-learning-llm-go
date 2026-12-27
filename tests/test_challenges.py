@@ -174,3 +174,22 @@ def test_matched_search_arms_use_same_actor_initialization_and_only_one_block():
         source["config"]["job"]["seed"]+=1
         with pytest.raises(ValueError):
             check_start(g,source,"a"*64)
+
+def test_extra_training_is_conditional_and_replayable(monkeypatch):
+    """Neither an outstanding original game nor a majority may be bypassed."""
+    from go_study import challenges
+
+    results = []
+    monkeypatch.setattr(challenges,"completed",lambda:results)
+    post,base = (development_spec(c.stage,9,3072) for c in EXTRA)
+    with pytest.raises(ValueError):
+        challenges.require_search_turn(post)
+    results.extend(score(c,14) for c in CASES)
+    challenges.require_search_turn(post)
+    with pytest.raises(ValueError):
+        challenges.require_search_turn(base)
+    results.append(score(EXTRA[0],14))
+    challenges.require_search_turn(base)
+    results[0] = score(CASES[0],17)
+    with pytest.raises(ValueError):
+        challenges.require_search_turn(base)
