@@ -73,7 +73,7 @@ def verify(raw):
     row = display(first)
     visits,q = first.visits,first.q
     row.update(distinct=int(np.count_nonzero(visits)),ties=int((visits==visits.max()).sum()),
-               negative=int(((visits>0)&(q<0)).sum()),q=q.tolist(),unique=len(seen),token=first.text["move"])
+               negative=int(((visits>0)&(q<0)).sum()),q=q.tolist(),unique=len(seen),token=restored["text"]["move"])
     if ("80 points available" not in row["reason"] or "adjacent to existing ones" not in row["reason"]
             or "No move has been played" not in row["prompt"]):
         raise ValueError("Recheck the board facts for the new opening")
