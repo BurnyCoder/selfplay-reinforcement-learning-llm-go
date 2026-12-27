@@ -23,6 +23,8 @@ If none of the first three ordinary follow-ups wins a majority, we will test [Gu
 **What does “untrained” mean here?** We save that exact player before its first Go update. Its preferences can be consistent even when they are wrong. We also play against a [different bot that picks uniformly at random](src/go_study/bots.py#L23-L29) from the legal moves, including pass. Both Qwen checkpoints get the same search budget and swap colors on every opening. [All games by color](reports/experiments/head-to-head/experiment.md) · [Reproduce the comparison](docs/audit.md#head-to-head) · [Follow-up tests with Base and different training lengths](reports/reviews/17-recovery-matches.md).
 
 <!-- begin status -->
+**Latest head-to-head** · Base, first block against its own start. Wins/draws/losses with search 11/0/21 (34.38% of points), without search 1/0/31 (3.12%). No searched majority for a trained player in the completed follow-ups.
+
 **Post-trained pilot** · With search on both sides, trained Qwen lost all 32 games to its starting checkpoint. Without search the trained player scored 1.5/32 points (4.69%, wins / draws / losses = 1 / 1 / 30). The initial checkpoint scored higher in both modes. This comparison uses one development seed.
 
 **Did it beat random play?** Against a bot that picks uniformly from legal moves, Qwen won 1/8 before Go training and 0/8 afterward with search. Without search it won 0/8 before and 1/8 afterward. In the separate head-to-head games with search, White passed on 18/271 turns before training and 245/316 afterward. Frequent passing is a clue. These games alone cannot establish why the trained player lost. [Random opponent](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-pilot-post-A-02/experiment.md) · [Pass counts](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/head-to-head/experiment.md#passes-after-the-opening)
@@ -30,8 +32,6 @@ If none of the first three ordinary follow-ups wins a majority, we will test [Gu
 **0/180 study runs evaluated** · 0/60 initial · 0/120 deferred · 0 study models trained · 180 evaluations outstanding · 3 development runs trained.
 
 Latest record **dev-control-base-A-03**. It completed 32 games and 48 optimizer updates in 62.1 minutes of recorded block time. Scores against the fixed opponents are pending. This is development evidence only.
-
-**Last operational snapshot** · 2026-12-27 08:53:09 UTC · dev-match-base · 9×9 DIRECT evaluation, final checkpoint vs start, 32/64 games recorded · in progress. At 74.3 min in this process, GPU 90%, VRAM 3885.1 MiB, CPU 31.5%, system RAM 20.256 GiB.
 
 **Time estimate** · Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions. In dev-pilot-post-A-02, searched matches took 53.8 min and direct matches 3.2 min. Scaling from 8 to 16 games per batch for 582,656 outstanding study games gives 1,377 h of matches at fixed time per batch or 2,754 h at fixed time per game. Including training gives 99.2 or 156.6 continuous days, respectively. Neither scenario is a bound.
 <!-- end status -->
@@ -57,10 +57,79 @@ These are two real self-play decisions by the same post-trained Qwen after its f
 
 ### What would Qwen say about this board?
 
-The separate language probe will ask the starting, first-block and final adapters for a single move with a short reason on each selected board. No answers are available yet. [Protocol](reports/reviews/27-language-probe.md).
+These are new answers to a chat prompt. In the recorded games the Go heads and search chose the move without generating words. The answers cannot explain those historical decisions.
+
+5/9 answers gave one legal move in the required format. 0/9 matched the move played. 2/9 reached the token limit. These selected examples measure neither playing strength nor the accuracy of the prose.
+
+#### Winning pass taken · Black to play at move 69
+
+The Go player chose **pass** and finished with a margin of +7 from its side. We asked the same decoder a new question.
+
+**Referee check.** Only pass would end the game now and win by 7. A placement resets the pass count. White gets 7 compensation points regardless of the move.
+
+**After the first block**
+
+```text
+Move: E1
+Reason: This move completes the legal sequence of two consecutive passes, ending the game and giving White 7 extra points.
+```
+
+E1 is legal and differs from the recorded move. It captures 0 opposing stones.
+
+#### Winning pass missed · White to play at move 54
+
+The Go player chose **B5** and finished with a margin of -8 from its side. We asked the same decoder a new question.
+
+**Referee check.** Only pass would end the game now and win by 4. A placement resets the pass count. White gets 7 compensation points regardless of the move.
+
+**After the first block**
+
+```text
+Move: C1
+Reason: This move completes the legal sequence of two consecutive passes, ending the game and giving you 7 extra points.
+```
+
+C1 is legal and differs from the recorded move. It captures 0 opposing stones.
+
+#### Capture missed in a loss · Black to play at move 31
+
+The Go player chose **pass** and finished with a margin of -8 from its side. We asked the same decoder a new question.
+
+**Referee check.** White just played D2. Black cannot play on that occupied point. D3 captures 1 stone. We do not know the best continuation.
+
+**After the last block** · token limit reached
+
+```text
+- A1: The first move is a simple diagonal that connects the two black groups, preventing them from merging.
+  Reason: This diagonal ensures that the black stones remain separated, maintaining the integrity of the black group.
+
+- A2: The second move is a simple diagonal that connects the two white groups, preventing them from merging.
+  Reason: This diagonal ensures that the white stones remain separated, maintaining the integrity of the white group.
+
+- A3: The third move is a simple diagonal that connects the two black groups, preventing them from merging.
+  Reason: This diagonal ensures that the black stones remain separated
+```
+
+The required two-line format was missing. No move scored.
+
+[Every prompt and answer](reports/experiments/dev-language-probe-post-A-02/experiment.md) · [Compare adapters](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#languageProbe) · [Check the claims](reports/reviews/dev-language-probe-post-A-02.md)
 <!-- end decisions -->
 
 <!-- begin diagnostics -->
+### Follow-up results against the starting weights
+
+Wins, draws and losses refer to the trained player. A draw earns half a point. Each new pair uses both colors on the same board. Only a repeat uses the reserved openings.
+
+| Trained checkpoint | Updates | Searched W/D/L | Points | Direct W/D/L | Points |
+|---|---:|---:|---:|---:|---:|
+| [Base, first block](reports/experiments/dev-match-base/experiment.md) | 48 | 11/0/21 | 11/32 | 1/0/31 | 1/32 |
+
+[Explore the game pairs](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#headToHead) · [Schedule and decision rule](reports/reviews/17-recovery-matches.md)
+
+![Base, first block against its starting weights](docs/assets/dev-match-base.png)
+
+Both players had the same first opening as Black in separate games with search. The starting player chose J1 (1.64% policy probability, 14 visits, mean return -0.009). It played that move on 6/16 openings as Black. The trained player chose B3 (4.40% policy probability, 7 visits, mean return -0.479). It played that move on 16/16 openings as Black. A full game can take a different course after the opening. [See all decisions](reports/experiments/dev-match-base/experiment.md#black-on-the-same-board)
+
 ### Trained Qwen against its own starting weights
 
 Each column uses one opening in both colors with the same search budget on both sides. The second pair of rows switches search off for both players. [Explore the final boards](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#headToHead) · [Every result by color](reports/experiments/head-to-head/experiment.md) · [Reproduce the check](docs/audit.md#head-to-head)
@@ -128,6 +197,8 @@ The initial post-trained player met the fixed-batch criteria after 128 updates o
 ![Maximum policy and value errors from initialization to the final update](docs/assets/fit.png)
 
 ### Which captures did the trained player see?
+
+**Win · Base, first block.** Opening 3, Black, move 247. Qwen took 79 opposing stones with E1 (79.24% prior, 15 visits, mean return -0.494). The trained player won by 71 after 634 moves. [All opportunities](reports/experiments/dev-match-base/experiment.md#capture-decisions)
 
 **Loss · Post, original test.** Opening 1, Black, move 31. Qwen played pass (64.77% prior, 16 visits, mean return -0.896). Playing D3 (0.26% prior, 0 visits, no return estimate) would have taken 1 opposing stone. The trained player lost by 8 after 42 moves. [All opportunities](reports/experiments/head-to-head/experiment.md#capture-decisions)
 

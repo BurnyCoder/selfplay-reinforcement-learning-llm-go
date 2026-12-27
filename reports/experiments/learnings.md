@@ -19,7 +19,15 @@ The [block records](dev-timing9-post-A-01/experiment.md#training-blocks) show th
 ## Run notes
 
 <!-- begin runs -->
-The separate language probe will ask the starting, first-block and final adapters for a single move with a short reason on each selected board. No answers are available yet. [Language probe](../reviews/27-language-probe.md).
+### Follow-up results against the starting weights
+
+Wins, draws and losses refer to the trained player. A draw earns half a point. Each new pair uses both colors on the same board. Only a repeat uses the reserved openings.
+
+| Trained checkpoint | Updates | Searched W/D/L | Points | Direct W/D/L | Points |
+|---|---:|---:|---:|---:|---:|
+| [Base, first block](dev-match-base/experiment.md) | 48 | 11/0/21 | 11/32 | 1/0/31 | 1/32 |
+
+5/9 answers gave one legal move in the required format. 0/9 matched the move played. 2/9 reached the token limit. These selected examples measure neither playing strength nor the accuracy of the prose. [Language probe](dev-language-probe-post-A-02/experiment.md).
 
 [How Qwen chose a move](dev-pilot-post-A-02/decisions.md) · A winning pass and a missed win with the same trained weights.
 

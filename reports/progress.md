@@ -5,6 +5,8 @@
 <!-- begin status -->
 **Primary experiment going forward** · Qwen gives a reason and one move in MCTS self-play. Can it beat uniform random play before Go training? Can reinforcement learning make it beat its own starting checkpoint with equal search on both sides? Test both colors and repeat the first searched majority on new openings. [Language experiment](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/runs.md#one-reason-and-one-move) · [Head-to-head schedule](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/runs.md#head-to-head-priority)
 
+**Latest head-to-head** · Base, first block against its own start. Wins/draws/losses with search 11/0/21 (34.38% of points), without search 1/0/31 (3.12%). No searched majority for a trained player in the completed follow-ups.
+
 **Post-trained pilot** · With search on both sides, trained Qwen lost all 32 games to its starting checkpoint. Without search the trained player scored 1.5/32 points (4.69%, wins / draws / losses = 1 / 1 / 30). The initial checkpoint scored higher in both modes. This comparison uses one development seed.
 
 **Did it beat random play?** Against a bot that picks uniformly from legal moves, Qwen won 1/8 before Go training and 0/8 afterward with search. Without search it won 0/8 before and 1/8 afterward. In the separate head-to-head games with search, White passed on 18/271 turns before training and 245/316 afterward. Frequent passing is a clue. These games alone cannot establish why the trained player lost. [Random opponent](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-pilot-post-A-02/experiment.md) · [Pass counts](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/head-to-head/experiment.md#passes-after-the-opening)
@@ -13,13 +15,19 @@
 
 Latest record **dev-control-base-A-03**. It completed 32 games and 48 optimizer updates in 62.1 minutes of recorded block time. Scores against the fixed opponents are pending. This is development evidence only.
 
-**Last operational snapshot** · 2026-12-27 08:53:09 UTC · dev-match-base · 9×9 DIRECT evaluation, final checkpoint vs start, 32/64 games recorded · in progress. At 74.3 min in this process, GPU 90%, VRAM 3885.1 MiB, CPU 31.5%, system RAM 20.256 GiB.
-
 **Time estimate** · Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions. In dev-pilot-post-A-02, searched matches took 53.8 min and direct matches 3.2 min. Scaling from 8 to 16 games per batch for 582,656 outstanding study games gives 1,377 h of matches at fixed time per batch or 2,754 h at fixed time per game. Including training gives 99.2 or 156.6 continuous days, respectively. Neither scenario is a bound.
 
 Sampled peaks for dev-control-base-A-03 on the local GPU process interval include GPU % 97, VRAM MiB 4085.1, CPU % 70.4, system RAM GiB 21.195, process GiB 2.591, GPU W 60.737. Estimated whole-GPU energy 43.8453 Wh. Electricity cost unknown without a tariff. These readings include other GPU use and exclude CPU energy. No cloud job was billed.
 
-The separate language probe will ask the starting, first-block and final adapters for a single move with a short reason on each selected board. No answers are available yet. [Language probe](reviews/27-language-probe.md).
+### Follow-up results against the starting weights
+
+Wins, draws and losses refer to the trained player. A draw earns half a point. Each new pair uses both colors on the same board. Only a repeat uses the reserved openings.
+
+| Trained checkpoint | Updates | Searched W/D/L | Points | Direct W/D/L | Points |
+|---|---:|---:|---:|---:|---:|
+| [Base, first block](experiments/dev-match-base/experiment.md) | 48 | 11/0/21 | 11/32 | 1/0/31 | 1/32 |
+
+5/9 answers gave one legal move in the required format. 0/9 matched the move played. 2/9 reached the token limit. These selected examples measure neither playing strength nor the accuracy of the prose. [Language probe](experiments/dev-language-probe-post-A-02/experiment.md).
 
 [How Qwen chose a move](experiments/dev-pilot-post-A-02/decisions.md) · A winning pass and a missed win with the same trained weights.
 
@@ -99,6 +107,7 @@ These are dated observations of the worker. They exclude scores, targets and gam
 <!-- begin history -->
 | Observation (UTC) | Elapsed min | GPU % | GPU W | GPU Wh | VRAM MiB | Peak MiB | CPU % | RAM GiB |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2026-12-27 09:02:07 UTC · dev-match-base · 9×9 DIRECT evaluation, final checkpoint vs start, 64/64 games recorded · finished. | 83.2 | 0 | 2.814 | 59.3641 | 3885.1 | 5724.2 | 0.0 | 20.373 |
 | 2026-12-27 08:53:09 UTC · dev-match-base · 9×9 DIRECT evaluation, final checkpoint vs start, 32/64 games recorded · in progress. | 74.3 | 90 | 58.069 | 52.9041 | 3885.1 | 3885.1 | 31.5 | 20.256 |
 | 2026-12-27 08:49:46 UTC · dev-match-base · 9×9 PUCT evaluation, final checkpoint vs start, 16/64 games recorded · in progress. | 70.9 | 8 | 25.501 | 50.4166 | 3885.1 | 3885.1 | 31.0 | 20.642 |
 | 2026-12-27 08:30:43 UTC · dev-match-base · 9×9 PUCT evaluation, final checkpoint vs start, 16/64 games recorded · in progress. | 51.9 | 65 | 56.927 | 39.2256 | 3885.1 | 3885.1 | 31.7 | 20.212 |
