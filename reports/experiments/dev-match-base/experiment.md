@@ -142,4 +142,46 @@ This check was added after seeing the original pilot results. It counts every pa
 | Direct | Initial | 3482/5079 (68.6%) | 2364/7100 (33.3%) |
 | Direct | Trained | 16/7116 (0.2%) | 16/5079 (0.3%) |
 
+## Winning second passes
+
+If either player always ended the game with a winning second pass at its first opportunity, trained points would go from 11 to 14 of 32 with search and from 1 to 31 of 32 in direct play. These are hypothetical endings of the recorded games. Neither player learned this rule.
+
+[Post hoc design and checks](../../reviews/28-endings.md)
+
+| Mode | Opening | Trained color | Turn | Observed points | If ended |
+|---|---:|---|---:|---:|---:|
+| Search | 5 | Black | 175 | 0 | 1 |
+| Search | 15 | Black | 145 | 0 | 1 |
+| Search | 16 | White | 90 | 0 | 1 |
+| Direct | 1 | Black | 95 | 0 | 1 |
+| Direct | 2 | Black | 101 | 0 | 1 |
+| Direct | 3 | Black | 131 | 0 | 1 |
+| Direct | 4 | Black | 91 | 0 | 1 |
+| Direct | 5 | Black | 105 | 0 | 1 |
+| Direct | 6 | Black | 107 | 0 | 1 |
+| Direct | 7 | Black | 101 | 0 | 1 |
+| Direct | 8 | Black | 101 | 0 | 1 |
+| Direct | 9 | Black | 99 | 0 | 1 |
+| Direct | 11 | Black | 107 | 0 | 1 |
+| Direct | 12 | Black | 103 | 0 | 1 |
+| Direct | 13 | Black | 97 | 0 | 1 |
+| Direct | 14 | Black | 97 | 0 | 1 |
+| Direct | 15 | Black | 107 | 0 | 1 |
+| Direct | 16 | Black | 103 | 0 | 1 |
+| Direct | 1 | White | 82 | 0 | 1 |
+| Direct | 2 | White | 94 | 0 | 1 |
+| Direct | 3 | White | 92 | 0 | 1 |
+| Direct | 4 | White | 88 | 0 | 1 |
+| Direct | 5 | White | 82 | 0 | 1 |
+| Direct | 6 | White | 102 | 0 | 1 |
+| Direct | 7 | White | 84 | 0 | 1 |
+| Direct | 8 | White | 84 | 0 | 1 |
+| Direct | 9 | White | 82 | 0 | 1 |
+| Direct | 10 | White | 92 | 0 | 1 |
+| Direct | 11 | White | 84 | 0 | 1 |
+| Direct | 13 | White | 82 | 0 | 1 |
+| Direct | 14 | White | 94 | 0 | 1 |
+| Direct | 15 | White | 86 | 0 | 1 |
+| Direct | 16 | White | 80 | 0 | 1 |
+
 Last evaluation process elapsed time 83.2 min. Sampled peaks for dev-match-base on the local GPU process interval include GPU % 97, VRAM MiB 5724.2, CPU % 87.7, system RAM GiB 22.544, process GiB 2.183, GPU W 60.781. Estimated whole-GPU energy 59.3641 Wh. Electricity cost unknown without a tariff. These readings include other GPU use and exclude CPU energy. No cloud job was billed.
