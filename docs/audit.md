@@ -171,3 +171,14 @@ uv run --no-sync go-study fit-check --folder ".runtime/public/runs/$run"
 ```
 
 The [verifier](../src/go_study/fit_check.py) derives the boards again, checks each training loss and compares the fixed endpoint with predictions after reloading the saved weights. It computes the natural-log excess over target entropy, called the KL divergence from search to the fitted policy. [SciPy log-softmax](https://docs.scipy.org/doc/scipy/reference/generated/scipy.special.log_softmax.html) computes log probabilities directly and [xlogy](https://docs.scipy.org/doc/scipy/reference/generated/scipy.special.xlogy.html) handles zero target probabilities. Move examples use the [first maximum](https://numpy.org/doc/stable/reference/generated/numpy.argmax.html) among legal actions. The criterion requires every position to pass. The [original specification](../reports/reviews/07-fixed-batch.md#decision-and-limits) defines the limits and the required initial gradients. To try the separately released weights on CUDA, use `uv run --no-sync go-study play $run --checkpoint fixed`.
+
+## Passes in training
+
+Download the development pilot directory as in the [fixed-batch check](#fixed-batch-diagnostic), then run the CPU replay on the selected example lists and their complete source games.
+
+```powershell
+$run = (Get-Content -Raw results/checks/training-passes.json | ConvertFrom-Json).run_id
+uv run --no-sync go-study training-passes --folder ".runtime/public/runs/$run"
+```
+
+This checks the [recorded measurements](../results/checks/training-passes.json) without modifying them. A maintainer can omit `--folder` to rebuild the measurements from the local raw files. Run `uv run --no-sync go-study report` to render the [table](../reports/experiments/dev-pilot-post-A-02/training-passes.md).

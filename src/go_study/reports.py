@@ -406,6 +406,16 @@ def render_reports(data,history=()):
                     +f" [All blocks and denominators](reports/experiments/{rid}/search.md) · "
                     f"[Replay the comparison](docs/audit.md#replay-a-search-without-loading-qwen)\n\n"
                     f"![Opening choices with and without the backed-up value](docs/assets/search-{rid}.png)")
+    if data.get("training_passes"):
+        from .training_passes import note as pass_exposure
+        from .training_passes import report as exposure_report
+
+        d = data["training_passes"]
+        rid = d["run_id"]
+        save(report/rid/"training-passes.md",exposure_report(d))
+        message = pass_exposure(d)
+        insights.append(message+f" [Training targets](experiments/{rid}/training-passes.md).")
+        diagram += (f"\n\n{message} [Each block and both colors](reports/experiments/{rid}/training-passes.md).")
     if data.get("values"):
         from .value_report import note as value_note
         from .value_report import pending
@@ -552,6 +562,11 @@ def build():
     records = sorted((read_json(x) for x in (RESULTS/"runs").glob("*.json")),
                      key=lambda r:r.get("evaluation",r["training"])["completed_at"])
     data = collect(records)
+    from .training_passes import FILE, check
+
+    if FILE.exists():
+        data["training_passes"] = read_json(FILE)
+        check(data["training_passes"])
     values = RESULTS/"checks"/"pilot-values.json"
     if values.exists():
         from .value_report import check as check_values
