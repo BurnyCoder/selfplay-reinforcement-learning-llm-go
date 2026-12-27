@@ -30,3 +30,16 @@ def test_no_hidden_model_calls_on_verification(tmp_path):
         dispatch("verify",tmp_path)
     with pytest.raises(ValueError):
         dispatch("train",tmp_path)
+
+def test_reason_change_counts_only_visible_text_and_excludes_the_end_marker():
+    """A different stop ID or subword segmentation may decode to the same words."""
+    from types import SimpleNamespace
+
+    from go_study.az_run import contrast
+
+    codec = SimpleNamespace(decode=lambda ids:{(10,):"Stone",(11,12):"Stone",(13,):"Pass"}[tuple(ids)])
+    entries = [{"tokens":[[10,90],donor],"values":[.2,.2],"legal":[0,1],"logits":[[1.,2.],[1.,2.]]}
+               for donor in ([10,91],[11,12,90],[13,90])]
+    result = contrast(entries,codec)
+    assert result["changed_text"]==1 and result["changed_tokens"]==2
+    assert result["changed_top"]==0 and result["positions"]==3
