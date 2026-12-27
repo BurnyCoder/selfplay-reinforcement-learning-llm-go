@@ -6,7 +6,7 @@ from .analysis import check_panel_summary, study
 from .contrasts import report as paired_report
 from .evidence import frames
 from .ledger import block_table, learning_table, match_table, pilot_table, runtime_table, timing_table
-from .progress import HISTORY, history_text, scenarios, status_text
+from .progress import HISTORY, evaluation_time, history_text, scenarios, status_text
 from .records import read_json, write_json
 from .recovery import SUMMARY
 from .recovery import check as check_recovery
@@ -152,7 +152,7 @@ def findings(data):
     if last["evaluation"]:
         result += f"Primary pair with search {scores(last,'puct')}. Direct play {scores(last,'direct')}. "
     else:
-        result += "Match evaluation is pending. "
+        result += "Verified match scores are pending. "
     if last["kind"]!="study":
         result += "This is development evidence only."
     elif c["evaluated"]:
@@ -227,11 +227,31 @@ def forecast(data):
             "can have different costs. Check each block and after interruptions.")
 
 
+def projection(data):
+    """Report the full registered workload separately from the training-only estimate."""
+    estimate = forecast(data)
+    time = evaluation_time(data["runs"])
+    if not time:
+        return estimate
+    remaining = data["counts"]["jobs"]-data["counts"]["trained"]
+    training = mean(r["t"] for r in data["runs"] if len(r["blocks"])==DESIGN["training"]["blocks"])
+    total = training*remaining
+    batch,game = time["batch_seconds"],time["game_seconds"]
+    return (estimate+f" In {time['reference']}, searched matches took {time['searched']/60:.1f} min "
+            f"and direct matches {time['direct']/60:.1f} min. Scaling from {time['pilot_width']} to "
+            f"{time['study_width']} games per batch for {time['games']:,} outstanding study games "
+            f"gives {batch/3600:,.0f} h of matches at fixed time per batch or {game/3600:,.0f} h "
+            f"at fixed time per game. Including training gives {(total+batch)/86400:.1f} or "
+            f"{(total+game)/86400:.1f} continuous days, respectively. Neither scenario is a bound.")
+
+
 def study_text(data):
     """The same human-readable status appears above all comparison tables."""
     text = progress(data)+"\n\n"+findings(data)
     if data.get("snapshot"):
         text += "\n\n**Last operational snapshot** · "+data["snapshot"]
+    if data.get("projection"):
+        text += "\n\n**Time estimate** · "+data["projection"]
     return text
 
 
@@ -429,12 +449,16 @@ def render_reports(data,history=()):
                     "![Maximum policy and value errors from initialization to the final update](docs/assets/fit.png)")
     update(ROOT/"README.md","diagnostics",diagram)
     active = history[-1]["id"] if (history and data.get("snapshot") and history[-1]["state"]=="in progress") else None
-    sections = (main,run,forecast(data),*insights,timing_table(data["runs"]),pilot_table(data,active),
+    sections = (main,run,*insights,timing_table(data["runs"]),pilot_table(data,active),
                 runtime_table(data.get("runtime")))
     update(REPORTS/"runs.md","status","\n\n".join(filter(None,sections)))
     compute = (resources(data["runs"][-1]) if data["runs"] else
                "Local GPU only. No cloud charge. Electricity cost requires a tariff.")
-    status = [main,forecast(data),compute,*insights]
+    if data["runs"] and (latest:=data["runs"][-1]).get("evaluation",{}):
+        ev = latest["evaluation"]
+        if "resources" in ev:
+            compute += "\n\nEvaluation. "+resources({"id":latest["id"],"resources":ev["resources"]})
+    status = [main,compute,*insights]
     update(REPORTS/"progress.md","status","\n\n".join(status))
     update(REPORTS/"progress.md","history",history_text(history) if history else "No snapshots yet.")
     save(REPORTS/"comparisons.md",paired_report(data["assessment"]))
@@ -447,8 +471,6 @@ Post-trained Qwen starts with search-guided reinforcement learning. A rule engin
 {run}
 
 {chr(10).join(insights)}
-
-{forecast(data)}
 
 ## Matched model comparisons
 
@@ -536,6 +558,7 @@ def build():
             raise ValueError("Missing pilot evidence for the diagnostic")
         data["fit"] = compact(observed)
         data["as_of"] = max(data["as_of"],observed["at"])
+    data["projection"] = projection(data)
     write_json(RESULTS/"study.json",data)
     write_json(DOCS/"data"/"study.json",data)
     from .paper import manuscript

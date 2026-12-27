@@ -18,7 +18,7 @@ Latest record **dev-pilot-post-A-02**. It completed 1,728 games and 768 optimize
 
 [Interactive study](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/) · [Paper](reports/paper.pdf) · [Summary](reports/summary.md) · [Hugging Face collection](https://huggingface.co/collections/BurnyCoder/learning-go-through-self-play-and-mcts-with-qwen-6b302d537f2cb348ec982765) · [Public evidence](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay) · [Glossary](docs/glossary.md)
 
-[Protocol](reports/preregistration.md) · [Plan](reports/plan.md) · [Run matrix](reports/runs.md) · [Progress](reports/progress.md) · [Amendments](reports/amendments.md)
+[Protocol](reports/preregistration.md) · [Plan](reports/plan.md) · [Run matrix](reports/runs.md) · [Progress](reports/progress.md) · [Time and resources](docs/audit.md#time-and-resource-estimates) · [Amendments](reports/amendments.md)
 
 [![Overview of self-play reinforcement learning, evaluation order and current study completion](docs/assets/share.png)](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/)
 
