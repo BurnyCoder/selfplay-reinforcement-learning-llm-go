@@ -2,7 +2,7 @@
 from dataclasses import asdict
 from statistics import mean
 
-from . import az_greedy, az_interrupted, az_opening, az_report
+from . import az_greedy, az_interrupted, az_opening, az_report, decode_report
 from .analysis import check_panel_summary, study
 from .contrasts import report as paired_report
 from .evidence import frames
@@ -404,6 +404,11 @@ def render_reports(data,history=()):
                              f"[Lessons]({stop['id']}/learnings.md)")
         entry += (f"\n\n**Why remove the cutoff?** {stop['summary']} The first response ended mid-sentence "
                   f"at `{stop['reason']}`. [All saved positions](results/checks/language-cap.json).")
+    if timing:=data.get("decode"):
+        decode_report.write(timing,report/timing["id"])
+        extra_records.append(f"[Decoder timing]({timing['id']}/experiment.md) · "
+                             f"[Lessons]({timing['id']}/learnings.md)")
+        entry += f"\n\n**Decoding time.** {timing['summary']} [Measurements]({decode_report.LINK})."
     update(ROOT/"README.md","language-az",entry)
     # The README opens with the goal in plain language. Keep it once on each surface.
     update(ROOT/"README.md","status",study_text(data,goal=False))
@@ -459,6 +464,8 @@ def render_reports(data,history=()):
         insights.append(opening["summary"]+f" [Observation]({az_opening.LINK})")
     if greedy:=data.get("greedy_language"):
         insights.append(greedy["summary"]+" "+greedy["check"]+f" [Observation]({az_greedy.URL})")
+    if timing:=data.get("decode"):
+        insights.append(timing["summary"]+f" [Measurement]({decode_report.LINK})")
     if stop:=data.get("stopped_language"):
         insights.append(stop["summary"]+f" [Stopped run]({GIT}/blob/main/reports/experiments/{stop['id']}/experiment.md)")
     if d:=data.get("decisions"):
@@ -829,6 +836,9 @@ def build():
     if az_greedy.FILE.exists():
         data["greedy_language"] = az_greedy.greedy(read_json(az_greedy.FILE))
         data["as_of"] = max(data["as_of"],data["greedy_language"]["at"])
+    if decode_report.FILE.exists():
+        data["decode"] = decode_report.describe(read_json(decode_report.FILE))
+        data["as_of"] = max(data["as_of"],data["decode"]["completed"])
     if az_opening.FILE.exists():
         raw = read_json(az_opening.FILE)
         data["language_opening"] = az_opening.verify(raw)

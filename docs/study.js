@@ -544,6 +544,13 @@ function showPair(d){
 
 function populate(){
   if(data.primary_status)put("primaryStatus",data.primary_status);
+  if(data.decode){
+    put("decodeNote",data.decode.summary+" ");
+    const ref=make("a","View decoder checks ↗");
+    ref.href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/decode-check/experiment.md";
+    el("decodeNote").append(ref);
+    el("decodeNote").hidden=false;
+  }
   if(data.language_opening||data.greedy_language){
     const r=data.language_opening||data.greedy_language;
     if(data.language_opening)el("firstAnalysis").querySelector("h3").textContent="First completed search · sampled explanation";

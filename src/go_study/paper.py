@@ -274,6 +274,8 @@ def manuscript(data,path,assets):
             "Both prediction branches still read unmodified token scores [34][40][41].",9.6)
         if opening:=data.get("language_opening"):
             p.p(opening["summary"]+" [20]",9.6)
+        if timing:=data.get("decode"):
+            p.p(timing["summary"]+" [20]",9.2)
     p.page("Earlier protocol   /   Learning algorithm")
     p.head("3   Numerical model and self-play reinforcement learning")
     p.p("The model reads an absolute-color text board, turn, komi, board size, previous move and pass state. "
