@@ -546,7 +546,7 @@ function populate(){
   if(data.primary_status)put("primaryStatus",data.primary_status);
   if(data.decode){
     const timing=data.partition||data.compact_decode||data.decode;
-    put("decodeNote",timing.summary+" ");
+    put("decodeNote",[data.scheduling,timing.summary].filter(Boolean).join(" ")+" ");
     const ref=make("a","View decoder checks ↗");
     ref.href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/"+timing.id+"/experiment.md";
     el("decodeNote").append(ref);
@@ -750,9 +750,10 @@ function streamAnswers(d){
   const panel=el("analysisStream"), select=el("analysisRow");
   panel.hidden=!q?.prompts?.length;
   if(panel.hidden)return;
-  const done=p?.sequence>q.sequence && !!p.reasons;
+  // A new leaf can enter while unrelated responses keep growing. Display one matched event.
+  const done=p?.sequence>Math.max(q.sequence,e?.sequence||0) && !!p.reasons;
   const result=done?p:e?.sequence>q.sequence?e:null;
-  const prompts=done?p.prompts:q.prompts;
+  const prompts=result?.prompts||q.prompts;
   if(select.options.length!==prompts.length){
     const old=Math.max(0,select.selectedIndex);
     select.replaceChildren(...prompts.map((_,i)=>new Option((i+1)+" / "+prompts.length,i)));

@@ -26,6 +26,13 @@ class Sampler:
         self.streams = [self.streams[i] for i in keep]
         self.seen = self.seen.index_select(0,torch.tensor(keep,device=self.seen.device))
 
+    def extend(self,extra):
+        """Decoder admission keeps independent streams, including their completed draws."""
+        if self.settings!=extra.settings or self.seen is None or extra.seen is None:
+            raise ValueError("Only active samplers with the same settings may be combined")
+        self.streams.extend(extra.streams)
+        self.seen = torch.cat((self.seen,extra.seen),dim=0)
+
     def distribution(self, logits):
         """Use presence, never frequency. Keep raw tied vocabulary scores for the two readouts."""
         if self.seen is None:

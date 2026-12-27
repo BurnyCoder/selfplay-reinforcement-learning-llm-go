@@ -274,3 +274,7 @@ Use the [Transformers cache reorder methods](https://github.com/huggingface/tran
 ## Locating graph boundaries
 
 [NVIDIA documents](https://github.com/NVIDIA/TensorRT-LLM/blob/main/docs/source/features/torch_compile_and_piecewise_cuda_graph.md#L176) how splitting around ordinary attention can avoid capturing variable work. We test this principle for one-token decode, with [Qwen's layer math](https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/models/qwen3_5/modeling_qwen3_5.py#L847-L992) and the [pinned SDPA call](https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/integrations/sdpa_attention.py). The [comparison](reviews/38-graph-boundaries.md) separately checks fixed and shrinking batches. No claim about end-to-end Go speed is inferred from upstream measurements.
+
+## Serving distinct prompts in one search batch
+
+[PyTorch graph memory sharing](https://docs.pytorch.org/docs/2.16/notes/cuda.html#sharing-memory-across-captures) requires correct execution order and nonconcurrent replay. Retain one capture per actual active width, with a cloned step output, and reset the backing state on changes of row ownership. [Orca §4.2](https://www.usenix.org/system/files/osdi22-yu.pdf#page=9) reserves up to a known maximum response length. Here response length is unknown, so a memory pressure check only defers admission. Individual answers run to a model terminator or an explicit failure. [Protocol for numerical, timing and independent search tests](reviews/39-continuous-search.md).

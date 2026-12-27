@@ -9,11 +9,10 @@ from dataclasses import replace
 import numpy as np
 import torch
 from torch import nn
-from torch.nn import functional as F
 
-from .az_sampling import Sampler
 from .az_tokens import Codec, point, scores
 from .calibration import development
+from .decode_flow import Active, Queue
 from .decode_memory import batches, checkpoint_training
 from .decode_session import Replay
 from .model import Player, load_decoder
@@ -83,6 +82,7 @@ class LanguagePlayer(Player):
         self.memo = {}
         self.answers = None
         self.replay = Replay.measured(log,self.device)
+        self.stream = self.replay.mode=="bank"
         self.eval()
         log.emit("loading", stage="ready", output=self.job.output, start=self.job.start,
                  parameters=sum(p.numel() for p in self.parameters()), trainable_names=list(self.learnable()),
@@ -124,64 +124,21 @@ class LanguagePlayer(Player):
         self.latest_wdl = wdl.detach()
         return logits,v
 
-    def _generate(self, rows, *, on_end=None):
-        """Generate to EOS independently for each row, even across many sentences.
-
-        Left padding and explicit positions follow https://huggingface.co/docs/transformers/en/llm_tutorial
-        and Qwen3_5TextModel.forward. Cached decoding extends the mask one column at a time.
-        """
-        pad, ends = self.codec.tok.pad_token_id, self.codec.ends
-        sampler = Sampler(rows,self.job.seed)
-        width = max(map(len,rows))
-        x = torch.tensor([[pad]*(width-len(row))+row for row in rows],device=self.device)
-        mask = torch.tensor([[0]*(width-len(row))+[1]*len(row) for row in rows],device=self.device)
-        positions = (mask.cumsum(-1)-1).clamp_min(0)
-        cache, result = None, [[] for _ in rows]
-        active = list(range(len(rows)))
+    def _generate(self,rows,*,on_end=None):
+        """Generate the whole batch to natural EOS for standalone calls and recovery."""
+        answers = [None]*len(rows)
+        def finish(key,tokens):
+            answers[key] = tokens
+            if on_end:
+                on_end(key,tokens)
+        work = Active(self,list(range(len(rows))),rows,finish)
         next_log = time.monotonic()+2
-        while True:
-            # Failing a request is preferable to treating an incomplete explanation as a valid target.
-            if mask.shape[1]>=self.text.config.max_position_embeddings:
-                raise RuntimeError("Qwen exhausted its context before EOS. No partial reason accepted.")
-            if cache is None or not hasattr(self,"replay"):
-                out = self.text(input_ids=x,attention_mask=mask,position_ids=positions,cache=cache,use_cache=True)
-                h,cache = out.last_hidden_state,out.cache
-                del out
-            else:
-                # The cache grows normally on either path. Replay affects only one-token decoding.
-                h,cache = self.replay.step(self.text,x,mask,positions,cache,first=mask.shape[1]==width+1)
-            # Only the explanation is sampled. Both AlphaZero readouts use the raw scores.
-            token = sampler.draw(F.linear(h[:,-1],self.text.embed_tokens.weight))
-            # Keep the association with the original prompt when earlier rows end.
-            values = token.tolist()
-            for row,t in zip(active,values,strict=True):
-                result[row].append(t)
-                if t in ends and on_end:
-                    on_end(row,result[row])
-            keep = [i for i,t in enumerate(values) if t not in ends]
-            if not keep:
-                return result
-            if time.monotonic()>=next_log:
-                self.log.emit("explaining",tokens=result,reasons=[self.codec.decode(r) for r in result])
-                # Consecutive dynamic KV lengths can leave free allocator blocks unusable on Windows.
-                if x.is_cuda and torch.cuda.memory_reserved()-torch.cuda.memory_allocated()>1024**3:
-                    torch.cuda.empty_cache()
+        while work.keys:
+            work.advance()
+            if work.keys and time.monotonic()>=next_log:
+                work.emit([self.codec.decode(rows[i]) for i in work.keys])
                 next_log = time.monotonic()+2
-            if len(keep)!=len(active):
-                # Use the library's beam-order operation for both recurrent layers and KV pairs.
-                # https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/cache_utils.py#L2112-L2115
-                if hasattr(self,"replay"):
-                    self.replay.compact()
-                index = torch.tensor(keep,device=self.device)
-                cache.reorder_cache(index)
-                mask = mask.index_select(0,index)
-                positions = positions.index_select(0,index)
-                token = token.index_select(0,index)
-                sampler.select(keep)
-                active = [active[i] for i in keep]
-            x = token[:,None]
-            mask = torch.cat((mask,torch.ones_like(x)),dim=1)
-            positions = positions[:,-1:]+1
+        return answers
 
     def _fresh(self, prompts):
         """Batch variable-length prompts. Reuse an answer only under the same frozen weights."""
@@ -200,7 +157,11 @@ class LanguagePlayer(Player):
             self.log.emit("reason_prompts",prompts=pending)
             reasons = self._generate([self.codec.ids(q) for q in pending],on_end=save if store else None)
             ready.update(zip(pending,reasons,strict=True))
-        items = [{"prompt":q,"tokens":ready[q]} for q in prompts]
+        LanguagePlayer.score_answers(self,{q:ready[q] for q in prompts})
+
+    def score_answers(self,ready):
+        """Apply the very same two vocabulary queries to any group of complete answers."""
+        items = [{"prompt":q,"tokens":tokens} for q,tokens in ready.items()]
         suffix = max(map(len,self.codec.suffixes))
         def size(item):
             return len(self.codec.ids(item["prompt"]))+len(item["tokens"])-1+suffix
@@ -226,11 +187,32 @@ class LanguagePlayer(Player):
             self.memo.clear()
         missing = list(dict.fromkeys(q for q in prompts if q not in self.memo))
         self._fresh(missing)
+        return self.predictions(states,len(missing))
+
+    @torch.inference_mode()
+    def search_batch(self,states,seeds,train,trials):
+        """Advance independent trees without ever looking ahead inside one of them."""
+        from .tree_queue import drive
+
+        self.eval()
+        if len(self.memo)>16384:
+            self.memo.clear()
+        queue = Queue(self)
+        def completed(batch):
+            return self.predictions(batch,queue.fresh)
+        decisions = drive(states,completed,queue.ready,seeds,train,trials)
+        if not queue.idle():
+            raise ValueError("Unconsumed network responses")
+        return decisions
+
+    def predictions(self,states,fresh):
+        """Only requests already scored can be sent to a tree."""
+        prompts = [self.codec.prefix(s) for s in states]
         rows = [self.memo[q] for q in prompts]
         logits = np.asarray([r["logits"] for r in rows])
         values = np.asarray([r["value"] for r in rows])
         self.log.emit("prediction",role="language",prompts=prompts,logits=logits.tolist(),
-                      values=values.tolist(),wdl=[r["wdl"] for r in rows],fresh=len(missing),
+                      values=values.tolist(),wdl=[r["wdl"] for r in rows],fresh=fresh,
                       reasons=[r["reason"] for r in rows],tokens=[r["tokens"] for r in rows],
                       stops=[r["stop"] for r in rows],cues=[CFG["move_suffix"],CFG["outcome_suffix"]],
                       legal=[np.flatnonzero(s.legal).tolist() for s in states])

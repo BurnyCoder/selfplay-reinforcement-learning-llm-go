@@ -215,6 +215,10 @@ def choose(states: list[State], predict, seeds, kind="puct", train=False, trials
     trials = CFG["simulations"] if trials is None else trials
     if trials < 1:
         raise ValueError("Positive simulation count required")
+    # Only an explicitly enabled language actor can drive independent requests asynchronously.
+    actor = getattr(predict,"__self__",None)
+    if kind=="alphazero" and getattr(actor,"stream",False):
+        return actor.search_batch(states,seeds,train,trials)
     roots = zip(expand(states,predict),seeds,strict=True)
     if kind=="alphazero":
         from .az_search import AlphaTree
