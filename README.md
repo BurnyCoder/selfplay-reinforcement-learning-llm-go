@@ -1,10 +1,12 @@
 # Can Qwen learn Go by playing itself?
 
+**The goal is for Qwen trained by self-play reinforcement learning with Monte Carlo tree search (MCTS) to beat the same Qwen before Go training.** Both sides get the same search budget. They play each opening twice and swap colors. We retest the first trained checkpoint to win a majority of the games on a fresh set of openings. [Head-to-head run plan](reports/runs.md#head-to-head-priority) · [Decision rule](reports/reviews/17-recovery-matches.md).
+
 **First we train [post-trained Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) with search.** The model plays both Black and White on a 9×9 Go board. Before every self-play move, [AlphaZero-style Monte Carlo tree search](https://arxiv.org/pdf/1712.01815#page=3) tries 16 continuations, using Qwen’s move probabilities and estimated game outcome to guide the search.
 
 **The training is reinforcement learning.** The referee scores the finished game. A win earns +1, a draw 0 and a loss −1 from each player’s perspective. Search visits teach the policy head which moves to favor. The final reward teaches the value head to predict the result. We update both heads and small [LoRA adapters](https://arxiv.org/pdf/2106.09685v2#page=4) inside Qwen, then the updated player generates the next block of games. The first experiment uses no expert moves, labels or demonstrations. [How to check the updates from the saved games](docs/audit.md).
 
-**Next we repeat the experiment separately with [Qwen3.5-0.8B-Base](https://huggingface.co/Qwen/Qwen3.5-0.8B-Base).** Each model starts from its own released weights. We begin with one development seed, use three study seeds per configuration before any further replications and leave the other 120 runs for the end. A [timing rule](reports/preregistration.md#pilot-and-final-lock) allows a common 7×7 fallback.
+**We also test [Qwen3.5-0.8B-Base](https://huggingface.co/Qwen/Qwen3.5-0.8B-Base).** Each model starts from its own released weights. We begin with one development seed, use three study seeds per configuration before any further replications and leave the other 120 runs for the end. A [timing rule](reports/preregistration.md#pilot-and-final-lock) allows a common 7×7 fallback.
 
 **Evaluation also starts with search enabled.** We compare the starting and trained players, then turn search off and repeat on identical openings. Do the players retain what they learned without looking ahead? That is the [preregistered primary test for Base](reports/preregistration.md#question-and-prediction). We measure the extra strength from search separately. [Execution order and rationale](reports/amendments.md).
 
@@ -16,6 +18,8 @@
 **0/180 study runs evaluated** · 0/60 initial · 0/120 deferred · 0 study models trained · 180 evaluations outstanding · 2 development runs trained.
 
 Latest record **dev-pilot-post-A-02**. It completed 1,728 games and 768 optimizer updates in 334.4 minutes of recorded block time. Primary pair with search 0.00% → 0.00% (+0.00 pp). Direct play 0.00% → 0.00% (+0.00 pp). Both players lost every game against the tactical bot and classical search in both modes. These results cannot rank the two checkpoints. This is development evidence only.
+
+**Last operational snapshot** · 2026-12-27 06:35:19 UTC · dev-control-base-A-03 · 9×9 training with 16-simulation search, 0/1 blocks saved, 0/48 optimizer updates, 0/3,072 training positions processed · in progress. At 2.5 min in this process, GPU 72%, VRAM 2357.1 MiB, CPU 38.7%, system RAM 19.938 GiB.
 
 **Time estimate** · Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions. In dev-pilot-post-A-02, searched matches took 53.8 min and direct matches 3.2 min. Scaling from 8 to 16 games per batch for 582,656 outstanding study games gives 1,377 h of matches at fixed time per batch or 2,754 h at fixed time per game. Including training gives 99.2 or 156.6 continuous days, respectively. Neither scenario is a bound.
 <!-- end status -->
@@ -136,7 +140,7 @@ The main player learns small changes to its text model through [low-rank adaptat
 
 ## Development before the registered study
 
-After the post-trained pilot has played its evaluation games, we test whether its **initial** weights can learn four selected positions by repeating them. This [fixed-batch check](reports/reviews/07-fixed-batch.md) has its own optimizer, logs and outputs. A successful fit would show that this training code can memorize the examples. Only separate games can tell us whether the player improved at Go. [Check the inputs and losses](docs/audit.md#fixed-batch-diagnostic).
+The [fixed-batch check](reports/experiments/fixed-batch/experiment.md) showed that Qwen could memorize selected positions. The [checkpoint matches](reports/experiments/head-to-head/experiment.md) showed worse play against the original player. The [follow-ups](reports/runs.md#head-to-head-priority) test the Base release, shorter training and the final post-trained checkpoint. Further changes use separate development runs. A win from giving only the trained side a new rule or more search would not answer the question.
 
 The [development matrix](reports/runs.md#development-before-the-study-lock) separates the full post-trained pilot from a one-block Base check and shorter checks of frozen weights, the token interface and full fine-tuning. These runs test the training and evaluation code. Their budgets differ, so their scores cannot rank the methods. Each starts from its own original checkpoint and uses search during self-play.
 
@@ -216,6 +220,10 @@ The [timing and implementation checks](reports/amendments.md) use separate devel
 - [x] Review literature and release the study design.
 - [x] Audit the design and publish the implementation, tests, live monitor, site and manuscript before inference.
 - [x] Measure post-trained Qwen, publish the timing games and verify signed-out recovery.
-- [ ] Train and evaluate the full post-trained development pilot, then check Base and controls before the study lock.
+- [x] Train, publish and evaluate the full post-trained pilot against fixed opponents and its initial weights.
+- [x] Verify that the initial post-trained player can fit the fixed training sample.
+- [ ] Test Base and both post-trained checkpoints against their own starts. Repeat the first majority win on held-back openings.
+- [ ] Investigate training changes if the players still lose. Keep failures and report any change in advance.
+- [ ] Complete the development controls before locking the registered study.
 - [ ] Evaluate and publish all first-band runs before deferred replications.
 - [ ] Rebuild the final analysis from game histories and audit the public models.
