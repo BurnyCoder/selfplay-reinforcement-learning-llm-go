@@ -116,6 +116,11 @@ class Runner:
             write_json(self.space.raw/"config.json", asdict(self.spec))
             self.player.export(self.space.weights("start"))
             self.save()
+        if self.job.run_id.startswith("dev-search-"):
+            from .challenges import check_start, reference
+
+            # Compare the exported initial player before any game, including on a restart.
+            check_start(self.spec,reference(self.spec),digest(self.space.weights("start")))
         synchronize()
         self.timer = self.last = time.monotonic()
 

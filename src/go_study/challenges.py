@@ -32,7 +32,8 @@ class Challenge:
 
     @property
     def label(self):
-        title = {"base":"Base, first block","post-first":"Post, first block","post-final":"Post, final"}[self.key]
+        title = {"base":"Base, first block","post-first":"Post, first block","post-final":"Post, final",
+                 "post-g":"Post, Gumbel training","base-g":"Base, Gumbel training"}[self.key]
         return title+(" (repeat)" if self.repeat else "")
 
     @property
@@ -55,6 +56,8 @@ class Challenge:
                 or source["training"]["run_id"]!=job.run_id or not job.pilot or job.block_one!="pure"):
             raise ValueError("Incompatible checkpoint source")
         weights = {k:source["reload"]["exports"][k] for k in ("start",self.checkpoint)}
+        if replace(self,repeat=False) in EXTRA:
+            check_start(original,reference(original),weights["start"])
         if weights[self.checkpoint]==weights["start"]:
             raise ValueError("The chosen export is unchanged")
         blocks = source["training"]["blocks"]
@@ -66,6 +69,24 @@ class Challenge:
 
 CASES = (Challenge("base","base-A","final"),Challenge("post-first","main","first"),
          Challenge("post-final","main","final"))
+EXTRA = (Challenge("post-g","search-post","final"),Challenge("base-g","search-base","final"))
+CANDIDATES = CASES+EXTRA
+
+
+def reference(spec):
+    """Use the original A configuration, including its language revision and development seed."""
+    stage = {"post":"main","base":"base-A"}[spec.job.start]
+    job = development_spec(stage,spec.size,spec.volume).job
+    return read_json(RESULTS/"runs"/(job.run_id+".json"))
+
+
+def check_start(spec,record,actual):
+    """The search change may not alter the decoder, adapter initialization or either Go head."""
+    a = development_spec({"post":"main","base":"base-A"}[spec.job.start],spec.size,spec.volume)
+    g = development_spec("search-"+spec.job.start,spec.size,spec.volume)
+    if (spec!=g or asdict(a)!=record["config"] or not record["reload"]["matched"]
+            or actual!=record["reload"]["exports"]["start"] or g.job.seed!=a.job.seed):
+        raise ValueError("Gumbel comparison requires the matching A initialization")
 
 
 def majority(record):
@@ -76,7 +97,7 @@ def majority(record):
 
 def choose_repeat(records):
     """Exactly one trained player can qualify. No replacement after a failed repeat."""
-    for case,d in zip(CASES,records):
+    for case,d in zip(CANDIDATES,records):
         if d["id"]!=case.name:
             raise ValueError("Unexpected checkpoint order")
         if majority(d):
@@ -86,18 +107,19 @@ def choose_repeat(records):
 
 def next_case(records):
     """Finish the three scheduled contrasts even when the first one wins."""
-    n = len(records)
-    for case,d in zip(CASES,records):
-        if case.name!=d["id"]:
+    expected = CASES[0]
+    for n,d in enumerate(records,1):
+        if expected is None or d["id"]!=expected.name:
             raise ValueError("Out-of-order development result")
-    if n<len(CASES):
-        return CASES[n]
-    repeat = choose_repeat(records)
-    if n==len(CASES):
-        return repeat
-    if not repeat or n!=len(CASES)+1 or records[-1]["id"]!=repeat.name:
-        raise ValueError("Invalid replication")
-    return None
+        if expected.repeat:
+            expected = None
+        elif n<len(CASES):
+            expected = CASES[n]
+        else:
+            # Follow the decision before seeing Base scores. No reuse after a failed repeat.
+            repeat = choose_repeat(records[:n])
+            expected = repeat or (CANDIDATES[n] if n<len(CANDIDATES) else None)
+    return expected
 
 
 def completed(root=FOLDER):
@@ -116,6 +138,13 @@ def completed(root=FOLDER):
                             archive=archive,blocks=len(blocks),updates=updates))
         remaining.remove(path)
     return records
+
+
+def require_search_turn(spec):
+    """An intervention can train only when it is the next prospective development comparison."""
+    case = next_case(completed())
+    if (case not in EXTRA or spec!=development_spec(case.stage,spec.size,spec.volume)):
+        raise ValueError("This search intervention is out of order or superseded by a repeat")
 
 
 def play(key):
@@ -137,7 +166,7 @@ def verify(key,folder):
     for row in completed():
         if row["id"]!="dev-match-"+key:
             continue
-        case = next(c for c in CASES if c.key==row["key"])
+        case = next(c for c in CANDIDATES if c.key==row["key"])
         args = replace(case,repeat=row["repeat"]).inputs()
         result = replay_pair(folder or LOCAL/row["source"],*args)
         saved = read_json(FOLDER/(row["id"]+".json"))
