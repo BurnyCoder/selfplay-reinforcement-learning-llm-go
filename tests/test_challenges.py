@@ -1,0 +1,83 @@
+"""Preserve original checkpoint comparisons while testing the new independent opening banks."""
+from dataclasses import replace
+
+import pytest
+
+from go_study.challenges import CASES, Challenge, choose_repeat, next_case
+from go_study.go import replay
+from go_study.head_to_head import batches, summarize
+from go_study.openings import bank, family
+from go_study.records import read_lines
+from go_study.scripted import Quiet, Scripted
+from go_study.study_lock import development_spec
+from go_study.training import Workspace
+
+
+def test_opening_families_streams_and_historical_design_are_preserved():
+    """Match the treatment, color and opening keys across players, then change only the bank for replication."""
+    fixed = batches(9)
+    locked,dev = bank(9)
+    known = {family(replay(9,h)) for h in locked+dev[::16]}
+    known |= {family(replay(9,r["opening"])) for r in fixed[0][1]}
+    plan = CASES[0].plan(9)
+    assert plan==CASES[1].plan(9)==CASES[2].plan(9)
+    for offset,p in [(5,plan),(9,replace(CASES[0],repeat=True).plan(9))]:
+        histories = [tuple(g["opening"]) for g in p[0][1]]
+        assert histories==[dev[i+j] for i in range(0,64,16) for j in range(offset,offset+4)]
+        observed = {family(replay(9,h)) for h in histories}
+        assert len(observed)==16 and known.isdisjoint(observed)
+        known |= observed
+        assert p[0][1]==p[2][1] and p[1][1]==p[3][1]
+        assert [x["color"] for _,group in p for x in group]==([1]*16+[-1]*16)*2
+        assert len({x["match_seed"] for _,group in p for x in group})==32
+
+
+def score(case,wins,draws=0):
+    """Supply an illustrative score where points and outright wins can differ."""
+    return {"id":case.name,"scores":{"puct":{"games":32,"wins":wins,"draws":draws,
+             "losses":32-wins-draws,"points":wins+draws/2},"direct":{"games":32,"wins":32}}}
+
+
+def test_repeat_is_reserved_for_first_searched_majority():
+    base,early,late = CASES[:3]
+    assert [c.key for c in CASES[:3]]==["base","post-first","post-final"]
+    assert next_case([])==base
+    assert next_case([score(base,23)])==early
+    assert choose_repeat([score(base,16,12)]) is None
+    failed = [score(base,13,6),score(early,16,1),score(late,4,0)]
+    assert choose_repeat(failed) is None
+    assert next_case(failed) is None
+    won = [failed[0],score(early,17),score(late,32)]
+    repeat = replace(early,repeat=True)
+    assert choose_repeat(won)==repeat==next_case(won)
+    assert next_case([*won,score(repeat,0)]) is None
+    for tampered in ([won[-1]],[*won,score(replace(late,repeat=True),24)]):
+        with pytest.raises(ValueError):
+            next_case(tampered)
+    with pytest.raises(ValueError):
+        Challenge("other","main","fixed")
+
+
+def test_scheduled_checkpoints_and_budgets_are_bound_to_source(tmp_path):
+    """Reuse the actual checkpoint evaluator on a scripted 7x7 environment with lightweight rollouts."""
+    from go_study.head_to_head import audit, play_matches
+
+    for case in CASES[:3]:
+        spec = replace(development_spec(case.stage,7,64),trials=2)
+        spec = replace(spec,job=replace(spec.job,run_id=case.name))
+        space = Workspace(tmp_path/case.key,tmp_path/case.key/"work")
+        hashes = {"start":"a"*64,case.checkpoint:"b"*64}
+        args = dict(plan=case.plan(7),checkpoint=case.checkpoint)
+        play_matches(spec,space,Quiet(),Scripted(),Scripted(),hashes,archive=case.archive,**args)
+        games = list(read_lines(space.raw/case.archive))
+        assert {g["checkpoint"] for g in games}=={case.checkpoint}
+        assert {g["run_id"] for g in games}=={case.name}
+        rows = audit(spec,games,**args)
+        assert summarize(rows,[])["puct"]["games"]==32
+        with pytest.raises(ValueError):
+            audit(spec,games,plan=batches(7),checkpoint=case.checkpoint)
+        with pytest.raises(ValueError):
+            audit(spec,games,**dict(args,checkpoint="start"))
+        with pytest.raises(ValueError):
+            play_matches(spec,space,Quiet(),None,None,hashes,archive=case.archive,
+                         plan=replace(case,repeat=True).plan(7),checkpoint=case.checkpoint)
