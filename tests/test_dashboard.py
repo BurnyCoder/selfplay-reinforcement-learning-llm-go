@@ -146,6 +146,9 @@ def test_pilot_value_selector_links_each_example_to_its_own_block(tmp_path):
         expect(page.locator("#valueReplay")).to_be_visible(timeout=4500)
         movie = page.locator("#drawMovie video")
         expect(movie).to_be_visible()
+        example = next(b["examples"]["both"] for b in scores if "both" in b["examples"])
+        black,white = example["placed"]
+        expect(page.locator("#drawScore")).to_contain_text(f"{black} = {white} + {black-white}")
         assert movie.evaluate("v=>v.controls && !v.autoplay && v.preload==='none' && v.paused")
         movie.evaluate("v=>v.play()")
         page.wait_for_function("document.querySelector('#drawMovie video').currentTime > 0",timeout=6000)
