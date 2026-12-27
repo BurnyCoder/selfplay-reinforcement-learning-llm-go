@@ -3,6 +3,7 @@ import mimetypes
 import os
 import re
 import sys
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
@@ -27,6 +28,24 @@ def video_range(header,size):
     if last and int(last)<start:
         return None
     return start,min(size,int(last)+1) if last else size
+
+
+def live_row(path):
+    """Retry brief access conflicts only. A malformed record must still raise an error.
+
+    The writer uses os.replace. A Windows open can conflict with a concurrent rename.
+    https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-createfilew
+    https://docs.python.org/3.12/library/os.html#os.replace
+    """
+    for attempt in range(5):
+        try:
+            if not attempt and not path.exists():
+                return {}  # No local journal has been started yet.
+            return read_json(path)
+        except (PermissionError,FileNotFoundError):
+            if attempt==4:
+                raise
+            time.sleep(0.01 * 2**attempt)
 
 
 def server(port,live):
@@ -61,7 +80,19 @@ def server(port,live):
                 self.send_error(403)
                 return
             if key == "/live.json":
-                row = read_json(live) if live.exists() else {}
+                try:
+                    row = live_row(live)
+                except (PermissionError,FileNotFoundError):
+                    # Keep the last complete display until the next successful browser poll.
+                    # https://www.rfc-editor.org/rfc/rfc9110.html#section-15.6.4
+                    self.send_response(503)
+                    self.send_header("Retry-After","1")
+                    self.send_header("Cache-Control","no-store")
+                    self.send_header("Content-Length","0")
+                    if self.close_connection:
+                        self.send_header("Connection","close")
+                    self.end_headers()
+                    return
                 # Calculate on request so a monitor upgrade never changes a running trainer.
                 if row.get("starting",{}).get("phase")=="training" and row.get("resources"):
                     row["progress"] = snapshot(row)
