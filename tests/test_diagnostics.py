@@ -26,3 +26,17 @@ def test_missing_search_is_not_a_zero_step_and_rewards_keep_sign():
     row["metrics"] = []
     row["blocks"][1]["mean_visited"] = None
     assert chart(row).size==image.size
+
+def test_each_run_keeps_its_own_chart_and_the_pilot_cannot_move(tmp_path):
+    """The latest graphic must not overwrite training evidence for a prior model."""
+    from go_study.diagnostics import gallery, pilot_row
+
+    first = measured()
+    second = dict(first,id="new",games=9)
+    data = {"runs":[first,second],"duel":{"source":first["id"]}}
+    gallery(data["runs"],tmp_path)
+    assert (tmp_path/"training.png").read_bytes()==(tmp_path/"training-new.png").read_bytes()
+    assert (tmp_path/"training-example.png").read_bytes()!=(tmp_path/"training-new.png").read_bytes()
+    assert pilot_row(data) is first
+    assert pilot_row(dict(data,runs=[first])) is None
+    assert pilot_row({"runs":[first,second]}) is None
