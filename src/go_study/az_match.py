@@ -36,6 +36,17 @@ def plan(label,run=NAME):
             for side in (1,-1)]
 
 
+def batches(label,run):
+    """Minigo eval.cc L189–195 runs opposite colors in parallel. Keep the logical order of our plan."""
+    sides = plan(label,run)
+    # https://github.com/tensorflow/minigo/blob/6d89c202cdceaf449aefc3149ab2110d44f1a6a4/cc/eval.cc#L189-L195
+    # The uniform groups each fill half the slots. Primary and repeat fill all slots per color.
+    groups = [sides[0]+sides[1]] if label=="uniform" else sides
+    if any(len(group)!=settings(run)["parallel"] for group in groups):
+        raise ValueError("Incomplete or oversized language evaluation group")
+    return groups
+
+
 def interval(means, width):
     """Percentile interval on pair means. Resample within depth, not across individual games."""
     x = np.asarray(means,dtype=float).reshape(-1,width)
@@ -74,7 +85,7 @@ def played(spec, folder, key, codec):
     """Verify all data including both players' generated tokens and the actual uniform bot."""
     label, checkpoint = panel(key)
     filepath = folder/(key+".jsonl.zst")
-    expected = ((i,g) for i,group in enumerate(plan(label,spec.job.run_id),1) for g in group)
+    expected = ((i,g) for i,group in enumerate(batches(label,spec.job.run_id),1) for g in group)
     compact = []
     for (batch,g),game in zip(expected,read_lines(filepath),strict=True):
         fields = dict(g,batch=batch,mode="alphazero",trials=spec.trials,run_id=spec.job.run_id,checkpoint=checkpoint)
@@ -112,7 +123,7 @@ def matches(spec, space, log, players, weights):
         if key=="repeat" and not qualify(reports["primary"]["scores"]):
             continue
         label, checkpoint = panel(key)
-        groups = plan(label,spec.job.run_id)
+        groups = batches(label,spec.job.run_id)
         bot = Opponents() if label=="uniform" else InitialPlayer(players["start"],spec.trials)
         bot.mode = "alphazero"
         evaluator = Evaluator(spec,players[checkpoint],bot,log,space)
