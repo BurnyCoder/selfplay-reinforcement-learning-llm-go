@@ -2,9 +2,10 @@
 from statistics import median
 
 from . import az_greedy
-from .decode_check import FILE as FILE
-from .decode_check import STEPS, WIDTHS, decide
+from .decode_check import FILE, STEPS, WIDTHS, decide
 from .registry import DESIGN, digest
+
+__all__ = ["FILE", "LINK", "checked", "describe", "write"]
 
 LINK = "https://github.com/"+DESIGN["github"]+"/blob/main/reports/experiments/decode-check/experiment.md"
 
