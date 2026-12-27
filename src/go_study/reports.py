@@ -388,6 +388,8 @@ def render_reports(data,history=()):
     extra_records = [(f"[Primary language experiment]({az_report.NAME}/experiment.md) · "
                      f"[Lessons]({az_report.NAME}/learnings.md)")]
     entry = az_report.brief(az,status)
+    if pause:=data.get("first_pause"):
+        entry += f"\n\n{pause} [Saved games and lengths](results/checks/{az_report.PAUSE.name})."
     if sample:=data.get("sampled_failure"):
         az_greedy.write_sample(sample,report/sample["id"])
         extra_records.append(f"[Sampling failure]({sample['id']}/experiment.md) · "
@@ -493,6 +495,8 @@ def render_reports(data,history=()):
     if compact:=data.get("compact_decode"):
         insights.append(compact["summary"]+
                         f" [Measurement]({GIT}/blob/main/reports/experiments/{compact['id']}/experiment.md)")
+    if pause:=data.get("first_pause"):
+        insights.append(pause+f" [Pause evidence]({GIT}/blob/main/results/checks/{az_report.PAUSE.name})")
     if runtime:=data.get("partition"):
         insights.append(runtime["summary"]+
                         f" [Measurement]({GIT}/blob/main/reports/experiments/{runtime['id']}/experiment.md)")
@@ -875,6 +879,8 @@ def build():
     if decode_report.EXPANDED.exists():
         data["compact_decode"] = decode_report.describe(read_json(decode_report.EXPANDED))
         data["as_of"] = max(data["as_of"],data["compact_decode"]["completed"])
+    if az_report.PAUSE.exists():
+        data["first_pause"] = az_report.pause_note(read_json(az_report.PAUSE))
     if partition_report.FILE.exists():
         data["partition"] = partition_report.describe(read_json(partition_report.FILE))
         data["as_of"] = max(data["as_of"],data["partition"]["completed"])

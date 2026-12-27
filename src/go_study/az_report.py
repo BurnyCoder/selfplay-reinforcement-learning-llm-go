@@ -11,6 +11,29 @@ LINK = GIT+"/blob/main/reports/experiments/"+NAME+"/experiment.md"
 EVIDENCE = GIT+"/blob/main/results/language/"+NAME+".json"
 
 
+PAUSE = RESULTS/"checks"/"language-pause.json"
+
+
+def pause_note(r):
+    """Distinguish repeated network requests, unique answers, real moves and AdamW updates."""
+    cfg = r["config"]
+    trials = cfg["trials"]
+    if (r["id"]!=NAME or cfg["job"]["run_id"]!=NAME or r["updates"] or trials!=CFG["trials"]
+            or len(r["games"])!=cfg["parallel"] or not r["lengths"]):
+        raise ValueError("Unexpected pre-benchmark pause")
+    moves = 0
+    for g in r["games"]:
+        for a,d in zip(g["moves"],g["decisions"],strict=True):
+            if sum(d["visits"])!=trials or not d["visits"][a] or d["text"]["stop"]!="eos":
+                raise ValueError("Incomplete decision in pause record")
+            moves += 1
+    lengths = r["lengths"]
+    return (f"The first saved pause covered {moves:,} moves in {len(r['games'])} parallel games and "
+            f"{moves*trials:,} simulations before any optimizer update. Across roots and leaves, "
+            f"{len(lengths):,} distinct prompts elicited {sum(lengths):,} response tokens excluding end markers. "
+            f"The longest answer was {max(lengths):,} tokens. These games continue from the saved moves.")
+
+
 def names(row):
     """The verifier and publisher share an explicit allowlist. No logs or recovery files."""
     yield from ("config.json","model.json","training.json","reload.json","updates.jsonl.zst")
@@ -162,6 +185,10 @@ def write(row,folder,status=None,opening=None):
     if opening:
         from .az_opening import markdown
         parts.append(markdown(opening))
+    if PAUSE.exists():
+        from .records import read_json
+
+        parts.append(pause_note(read_json(PAUSE))+f" [Evidence](../../../results/checks/{PAUSE.name})")
     if row:
         trace = row["audit"]["replay"]
         parts.extend([(f"[Frozen record]({EVIDENCE}) · [Raw data]({HUB}) · "
