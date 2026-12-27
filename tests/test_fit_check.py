@@ -70,3 +70,62 @@ def test_only_the_fixed_endpoint_can_pass_and_every_position_must_fit():
     start[-2]["metrics"]["policy"] = 0.
     with pytest.raises(ValueError):
         summarize(rows(),start,prediction())
+
+
+def test_diagnostic_can_pause_without_repeating_an_update(tmp_path):
+    """Use a counter to exercise checkpoint control flow, never a pretrained or synthetic player."""
+    from go_study.fit_run import learn
+    from go_study.records import Journal, Snapshots, read_json, request_pause
+
+    root = tmp_path/"logs"
+    settings = {"job":{"run_id":"fixed"}}
+    save = Snapshots(tmp_path/"checkpoints","test")
+    expected = trace()
+
+    class Counter:
+        count = 0
+
+        def state_dict(self):
+            return {"step":self.count}
+
+        def load_state_dict(self, entry):
+            assert entry["step"]==self.count
+
+        def weights(self):
+            return self.state_dict()
+
+        def restore(self, saved):
+            self.count = saved["step"]
+
+        def optimizer(self):
+            return self
+
+        def update(self, examples, optimizer, micro):
+            assert micro==len(examples)==4 and optimizer is self
+            log.emit("train_batch",prompts=[r["prompt"] for r in examples],
+                     examples=[r["id"] for r in examples],**prediction())
+            self.count += 1
+            if self.count==2:
+                request_pause("fixed",root)
+            return expected[self.count-1]["metrics"]
+
+    with Journal("fixed",root) as log:
+        log.emit("starting",phase="fit",settings=settings)
+        learn(Counter(),rows(),log,save)
+        pytest.fail("The pause boundary was missed")
+    live = read_json(root/"live.json")
+    assert "paused" in live and live["checkpoint"]["updates"]==2
+    with Journal("fixed",root) as log:
+        log.emit("starting",phase="fit",settings=settings)
+        counter = Counter()
+        assert learn(counter,rows(),log,save)==expected
+        assert counter.count==STEPS
+
+
+def test_fit_rejects_unreleased_or_incomplete_pilot(tmp_path,monkeypatch):
+    """The diagnostic cannot run on the timing player or an unevaluated pilot."""
+    from go_study import fit_run
+
+    monkeypatch.setattr(fit_run,"RESULT",tmp_path/"absent.json")
+    with pytest.raises(RuntimeError,match="evaluated"):
+        fit_run.train()
