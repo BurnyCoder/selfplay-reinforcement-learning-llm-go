@@ -393,6 +393,11 @@ def render_reports(data,history=()):
                   "[Schedule and safeguards](reports/reviews/39-continuous-search.md).")
     elif pause:=data.get("first_pause"):
         entry += f"\n\n{pause} [Saved games and lengths](results/checks/{az_report.PAUSE.name})."
+    if early:=data.get("early_passes"):
+        from .az_early import markdown as paired_passes
+
+        entry += "\n\n"+paired_passes(early["games"])
+        entry += "\n\n![First and second passes on both boards](docs/assets/early-passes.png)"
     if sample:=data.get("sampled_failure"):
         az_greedy.write_sample(sample,report/sample["id"])
         extra_records.append(f"[Sampling failure]({sample['id']}/experiment.md) · "
@@ -512,6 +517,10 @@ def render_reports(data,history=()):
         insights.append(progress+f" [Schedule evidence]({GIT}/blob/main/results/checks/{az_report.SCHEDULE.name})")
     if pause:=data.get("first_pause"):
         insights.append(pause+f" [Pause evidence]({GIT}/blob/main/results/checks/{az_report.PAUSE.name})")
+    if prior:=data.get("flow_prior"):
+        insights.append(prior["summary"]+f" [Initial test]({GIT}/blob/main/reports/experiments/{prior['id']}/experiment.md)")
+    if early:=data.get("early_passes"):
+        insights.append(early["summary"]+f" [Paired explanations]({az_report.LINK})")
     if flow:=data.get("flow"):
         insights.append(flow["summary"]+f" [Report]({GIT}/blob/main/reports/experiments/{flow['id']}/experiment.md)")
     if runtime:=data.get("partition"):
@@ -899,7 +908,12 @@ def build():
     if az_report.PAUSE.exists():
         data["first_pause"] = az_report.pause_note(read_json(az_report.PAUSE))
     if az_report.SCHEDULE.exists():
-        data["scheduling"] = az_report.schedule_note(read_json(az_report.SCHEDULE))
+        from . import az_early
+
+        boundary = read_json(az_report.SCHEDULE)
+        data["scheduling"] = az_report.schedule_note(boundary)
+        terminal = az_early.early(boundary)
+        data["early_passes"] = {"games":terminal,"summary":az_early.summary(terminal)}
     if flow_check.RETEST.exists():
         data["flow_prior"] = flow_check.describe(read_json(flow_check.INITIAL))
     if flow_check.FILE.exists():

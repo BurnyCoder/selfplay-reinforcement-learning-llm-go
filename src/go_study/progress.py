@@ -130,7 +130,7 @@ def status_text(row,brief=False):
         if row["volume"] and not row.get("minimum") and row["finished"]<row["blocks"] and row["positions"]:
             detail += f", {row['positions']:,} collected for a {row['volume']:,}-position sample in this block"
         if "active" in row:
-            detail += f", {row['active']}/{row['width']} games active at move {row['ply']} in the current batch"
+            detail += f", {row['active']}/{row['width']} games entering move {row['ply']} in the current batch"
     text = f"{stamp} · {row['id']} · {size}×{size} {detail} · {row['state']}."
     if not brief:
         r = row["resources"]

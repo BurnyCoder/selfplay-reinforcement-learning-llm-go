@@ -226,6 +226,9 @@ def write(row,folder,status=None,opening=None):
         parts.append(schedule_note(record)+f" [Boundary](../../../results/checks/{SCHEDULE.name}) · "
                      "[Schedule review](../../reviews/39-continuous-search.md)")
         parts.append("Process through the second pause. "+resources(record))
+        from .az_early import early, markdown as paired_passes
+
+        parts.append(paired_passes(early(record),full=True))
     if row:
         trace = row["audit"]["replay"]
         parts.extend([(f"[Frozen record]({EVIDENCE}) · [Raw data]({HUB}) · "
