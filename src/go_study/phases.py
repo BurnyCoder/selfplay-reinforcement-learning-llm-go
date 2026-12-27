@@ -168,6 +168,11 @@ def train(spec,resume=False):
         raise RuntimeError("Use resume for existing data or select a fresh assignment")
     if resume and load_spec(space.raw)!=spec:
         raise ValueError("Changed resume configuration")
+    if spec.job.arm=="N":
+        from .verbal import NAME
+
+        if not study_lock.published(RECEIPT.parent,"evaluated-"+NAME):
+            raise RuntimeError("Publish the probability comparison before the numeric experiment")
     if spec.job.run_id.startswith("dev-search-"):
         from .challenges import require_search_turn
 
@@ -188,9 +193,9 @@ def train(spec,resume=False):
         if not resume:
             info = metadata(spec,player,record["github"])
             if spec.job.search=="alphazero":
-                from .verbal import CFG
+                from .verbal import CFG, settings
 
-                info.update(language=CFG,outcome_ids=player.codec.outcomes,
+                info.update(language=settings(spec.job.run_id),outcome_ids=player.codec.outcomes,
                             search={k:CFG[k] for k in ("noise_fraction","dirichlet_alpha","pb_init",
                                                       "pb_base","sampling_moves","trials")},
                             training={"optimizer":CFG["optimizer"],"learning_rate":DESIGN["training"]["adapter_lr"],

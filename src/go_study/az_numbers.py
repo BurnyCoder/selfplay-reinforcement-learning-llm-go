@@ -29,6 +29,8 @@ def hard_scores(logits):
 class DigitCodec(Codec):
     """Predict at fixed prefixes. Earlier ratings are absent from all later inputs."""
 
+    configuration = NUMBERS
+
     def __init__(self):
         super().__init__()
         if NUMBERS["digits"]!="012345678":
@@ -77,3 +79,29 @@ class DigitCodec(Codec):
                 or digits!="".join(map(str,matrix.argmax(-1)))):
             raise ValueError("Written scores differ from the selected next tokens")
         return [int(s) for s in digits[:-1]],(int(digits[-1])-4)/4
+
+
+def ratings(d):
+    """Diagnose collapsed ratings and visit ties. Weight positions equally, then legal actions."""
+    from scipy.special import softmax
+
+    row = d["text"]
+    selected = np.asarray(list(map(int,row["digits"])))
+    legal = np.asarray(d["legal"],dtype=int)
+    raw = np.asarray(row["digit_logits"],dtype=np.float64)
+    distance = np.abs(selected-softmax(raw,axis=1)@np.arange(9))
+    scores = selected[legal]
+    counts = np.asarray(d["visits"])[legal]
+    return {"digit_levels":int(np.unique(scores).size),"constant":int(scores.min()==scores.max()),
+            "rating_ties":int(np.sum(scores==scores.max())>1),"visit_ties":int(np.sum(counts==counts.max())>1),
+            "action_distance":float(distance[legal].mean()),"value_distance":float(distance[-1]),
+            f"digit_{selected[-1]}":1}
+
+
+def digit_summary(counts,n):
+    """Use one denominator for rates. Keep the outcome histogram as raw counts."""
+    values = [counts[f"digit_{k}"] for k in range(9)]
+    if not n or sum(values)!=n:
+        raise ValueError("Missing or repeated outcome digit")
+    return {"values":values,"distinct":counts["digit_levels"]/n,
+            **{k:counts[k]/n for k in ("constant","rating_ties","visit_ties","action_distance","value_distance")}}

@@ -191,6 +191,13 @@ class LanguagePlayer(Player):
         for group in batches(items,size=size):
             self._read(group)
 
+    def output_fields(self):
+        """Retain the predictions at all actual cue positions in training and interventions."""
+        if isinstance(self.codec,DigitCodec):
+            rows = [self.codec.emit(raw) for raw in self.latest_digit_logits.tolist()]
+            return {k:[r[k] for r in rows] for k in ("digits","digit_tokens","digit_logits")}
+        return {"wdl":self.latest_wdl.tolist()}
+
     def _read(self,items):
         """Score every answer in full and associate it with the original prompt."""
         logits, values = self(*self.inputs(items))

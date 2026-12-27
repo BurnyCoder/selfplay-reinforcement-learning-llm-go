@@ -19,12 +19,13 @@ from .search import choose
 def repository(job):
     """Use a separate model repository for development and each registered arm."""
     start,arm = job["start"],job["arm"]
-    if arm=="L":
-        from .verbal import CFG, NAME
+    if arm in ("L","N"):
+        from .verbal import DIGIT_RUN, NAME, settings
 
-        if start!="post" or job.get("run_id")!=NAME or job.get("band")!=0:
+        run = NAME if arm=="L" else DIGIT_RUN
+        if start!="post" or job.get("run_id")!=run or job.get("band")!=0:
             raise ValueError("Wrong language checkpoint")
-        return CFG["model"]
+        return settings(run)["model"]
     if not any(j.start==start and j.arm==arm for j in jobs()):
         raise ValueError("Unregistered checkpoint family")
     role = "study" if job["band"] else "dev"
@@ -65,8 +66,11 @@ def compare_probe(expected,observed):
     for k in ("prompts","search_moves","visits"):
         if expected[k]!=observed[k]:
             raise ValueError(f"Different {k} in the public checkpoint probe")
-    if expected.get("reasons")!=observed.get("reasons") or expected.get("tokens")!=observed.get("tokens"):
-        raise ValueError("Different generated language")
+    for k in ("reasons","tokens","digits","digit_tokens"):
+        if (k in expected)!=(k in observed) or expected.get(k)!=observed.get(k):
+            raise ValueError("Different generated language or digit tokens")
+    if ("wdl" in expected)!=("wdl" in observed):
+        raise ValueError("Different outcome token format")
     for k in (("logits","values","wdl") if "wdl" in expected else ("logits","values")):
         a,b = np.asarray(expected[k]),np.asarray(observed[k])
         if a.shape!=b.shape or not np.allclose(a,b,atol=1e-5,rtol=1e-5):
@@ -90,9 +94,10 @@ def play(run,name,moves):
     from .model import Player
     from .phases import probe
     from .training import Spec
-    from .verbal import NAME
+    from .verbal import DIGIT_RUN, NAME
 
-    frozen = read_json(RESULTS/("language" if run==NAME else "runs")/f"{run}.json")
+    language = run in (NAME,DIGIT_RUN)
+    frozen = read_json(RESULTS/("language" if language else "runs")/f"{run}.json")
     cfg = frozen["config"].copy()
     job = Job(**cfg.pop("job"))
     spec = Spec(job=job,**cfg)
@@ -103,7 +108,7 @@ def play(run,name,moves):
         log.emit("loading",stage="download and verify",run=run,checkpoint=name)
         export = checkpoint(frozen,name)
         fetch_originals(job,log)
-        if run==NAME:
+        if language:
             from .az_model import LanguagePlayer
             from .encoding import snapshot
 
@@ -124,17 +129,18 @@ def play(run,name,moves):
             if not moves:
                 # The exact batch and random tie stream of the published empty-board example.
                 info = {}
-                if run==NAME:
+                if language:
                     from .az_tokens import point as sgf_point
 
-                    info = {"reason":actual["reasons"][0],"policy":actual["policy"][0],"wdl":actual["wdl"][0],
+                    info = {"reason":actual["reasons"][0],"policy":actual["policy"][0],
+                            **{k:actual[k][0] for k in ("wdl","digits","digit_tokens") if k in actual},
                             "token":" "+sgf_point(actual["search_moves"][0])}
                 log.emit("complete",action=coordinate(spec.size,actual["search_moves"][0]),
                          prompt=actual["prompts"][0] if info else state.prompt,visits=actual["visits"][0],
                          value=actual["values"][0],**info)
                 return
         seed = stable_seed(job.seed,"public",state.moves)
-        mode = "alphazero" if run==NAME else "puct"
+        mode = "alphazero" if language else "puct"
         decision = choose([state],player.predict,[seed],mode,train=False,trials=spec.trials)[0]
         point = coordinate(spec.size,decision.move)
         prompt = decision.text["prompt"] if decision.text else state.prompt

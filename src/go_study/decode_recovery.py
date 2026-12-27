@@ -21,7 +21,7 @@ class Answers:
         self.root,self.codec = root,codec
         # https://huggingface.co/docs/safetensors/api/torch#safetensors.torch.save
         # Hash the actual LoRA tensors once per actor, even for an interrupted training block.
-        self.identity = checksum([CFG,seed,sha256(save(weights)).hexdigest()])
+        self.identity = checksum([getattr(codec,"configuration",CFG),seed,sha256(save(weights)).hexdigest()])
 
     def path(self,prompt):
         """Use a short local path even for a long question on Windows."""

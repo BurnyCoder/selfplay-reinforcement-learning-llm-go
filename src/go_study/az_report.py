@@ -2,9 +2,31 @@
 from statistics import mean
 
 from .registry import DESIGN, RESULTS, digest
-from .verbal import CFG, NAME
+from .verbal import CFG, NAME, settings
 
-RESULT = RESULTS/"language"/(NAME+".json")
+EXPECTED = "The numeric run requires an evaluated probability player and the identical starting adapter"
+
+
+def result_path(run):
+    """Resolve only a registered language player, never a user-supplied path."""
+    try:
+        return RESULTS/"language"/(settings(run)["run"]+".json")
+    except KeyError as exc:
+        raise ValueError("Unknown language player") from exc
+
+
+RESULT = result_path(NAME)
+
+
+def match_start(sha):
+    """Check at the first export, every restart and again at publication."""
+    from .records import read_json
+
+    primary = read_json(RESULT) if RESULT.is_file() else {}
+    if not primary.get("evaluation") or primary["reload"]["exports"]["start"]!=sha:
+        raise ValueError(EXPECTED)
+
+
 GIT = "https://github.com/"+DESIGN["github"]
 HUB = "https://huggingface.co/datasets/"+DESIGN["hub"]+"/tree/main/runs/"+NAME
 LINK = GIT+"/blob/main/reports/experiments/"+NAME+"/experiment.md"
