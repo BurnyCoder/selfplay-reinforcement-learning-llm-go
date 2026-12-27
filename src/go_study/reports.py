@@ -273,6 +273,8 @@ def study_text(data,*,goal=True):
     if data.get("projection"):
         text += "\n\n**Time estimate** · "+data["projection"]
     if goal:
+        if numeric:=data.get("numeric_status"):
+            text = f"**{numeric}** [Written scores]({az_report.link(az_report.DIGIT_RUN)})\n\n"+text
         text = f"**{data.get('primary_status',az_report.note(data.get('az')))}** [Evidence]({az_report.LINK})\n\n"+text
         text = ("**Primary experiment** · Qwen fills the role of AlphaZero’s network. After a complete English explanation, "
                 "Qwen’s own vocabulary gives a legal policy and a value for the mover. MCTS selects one move. "
@@ -388,6 +390,14 @@ def render_reports(data,history=()):
     extra_records = [(f"[Primary language experiment]({az_report.NAME}/experiment.md) · "
                      f"[Lessons]({az_report.NAME}/learnings.md)")]
     entry = az_report.brief(az,status)
+    numbers = data.get("numbers")
+    numeric = az_report.DIGIT_RUN
+    n_status = data.get("numeric_status",az_report.note(numbers,numeric))
+    az_report.write(numbers,report/numeric,n_status,run=numeric)
+    extra_records.append(f"[Written move scores and value]({numeric}/experiment.md) · [Lessons]({numeric}/learnings.md)")
+    entry += "\n\n"+az_report.brief(numbers,n_status)
+    if not numbers:
+        entry += f" [Protocol](reports/numeric-protocol.md) · [Progress]({az_report.link(numeric)})"
     if progress:=data.get("scheduling"):
         entry += (f"\n\n{progress} [Measurements](results/checks/{az_report.SCHEDULE.name}) · "
                   "[Schedule and safeguards](reports/reviews/39-continuous-search.md).")
@@ -500,7 +510,18 @@ def render_reports(data,history=()):
         diagram = match_summary+"\n\n"+diagram
     # Only the development runs have the additional prediction trace for this intervention.
     diagnostics = [r["search_diagnostics"] for r in data["runs"] if r.get("search_diagnostics",{}).get("early")]
-    insights = [f"[Primary language player]({az_report.LINK}) · {status}"]
+    insights = [f"[Primary language player]({az_report.LINK}) · {status}",
+                f"[Written move scores and value]({az_report.link(numeric)}) · {n_status}"]
+    for experiment in (az,numbers):
+        if not experiment:
+            continue
+        for stage in ("training","evaluation"):
+            if stage in experiment:
+                item = experiment[stage]
+                label = az_report.identity(experiment)+" "+stage
+                if item.get("reset_count"):
+                    label += " (last process only)"
+                insights.append(resources({"id":label,"resources":item["resources"]}))
     if opening:
         insights.append(opening["summary"]+f" [Observation]({az_opening.LINK})")
     if greedy:=data.get("greedy_language"):
@@ -883,14 +904,17 @@ def build():
         data["as_of"] = max(data["as_of"],record["paused"])
         if history and history[-1]["id"]==record["id"]:
             data.pop("snapshot",None)
-    if az_report.RESULT.exists():
-        row = read_json(az_report.RESULT)
-        if row["training"]["run_id"]!=az_report.NAME or not row["reload"]["matched"]:
-            raise ValueError("Incorrect primary experiment")
-        data["az"] = row
+    for run,key in az_report.PLAYERS.items():
+        path = az_report.result_path(run)
+        if not path.exists():
+            continue
+        row = read_json(path)
+        if az_report.identity(row)!=run or not row["reload"]["matched"]:
+            raise ValueError("Incorrect language experiment")
+        data[key] = row
         stage = "evaluation" if "evaluation" in row else "training"
         data["as_of"] = max(data["as_of"],row[stage]["completed_at"])
-        if history and history[-1]["id"]==az_report.NAME and (
+        if history and history[-1]["id"].removesuffix("-evaluation")==run and (
                 history[-1]["phase"]=="training" or stage=="evaluation"):
             data.pop("snapshot",None)
     if az_greedy.FILE.exists():
@@ -926,9 +950,12 @@ def build():
         raw = read_json(az_opening.FILE)
         data["language_opening"] = az_opening.verify(raw)
         data["as_of"] = max(data["as_of"],raw["at"])
-    data["primary_status"] = az_report.note(data.get("az"))
-    if history and history[-1]["id"]==az_report.NAME and data.get("snapshot"):
-        data["primary_status"] = "Primary language experiment · "+status_text(history[-1],brief=True)
+    for run,key in az_report.PLAYERS.items():
+        tag = "primary_status" if run==az_report.NAME else "numeric_status"
+        data[tag] = az_report.note(data.get(key),run)
+        if history and history[-1]["id"].removesuffix("-evaluation")==run and data.get("snapshot"):
+            label = "Primary language" if run==az_report.NAME else "Numeric"
+            data[tag] = label+" experiment · "+status_text(history[-1],brief=True)
     data["projection"] = projection(data)
     write_json(RESULTS/"study.json",data)
     write_json(DOCS/"data"/"study.json",data)
