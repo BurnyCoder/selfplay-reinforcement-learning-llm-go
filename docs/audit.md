@@ -110,6 +110,20 @@ The [training projection](../src/go_study/reports.py) multiplies the mean measur
 
 At constant batch duration, multiply the pilot time for a setting and checkpoint by the number of study batches required for that setting. At constant time per game, multiply instead by the ratio of study games to pilot games. The [parallelism limit](../src/go_study/study_lock.py) is common to both. Neither assumption is guaranteed. Larger batches change inference throughput and the chance of waiting for a long game. See [NVIDIA's discussion of throughput and latency](https://docs.nvidia.com/deeplearning/tensorrt/latest/performance/benchmarking.html). Qwen runs in PyTorch here. Both scenarios assume one device running continuously. They exclude teacher preparation, downtime and uncompleted development work, and do not credit partial runs. They are conditional estimates with no probability attached.
 
+## Head-to-head
+
+The [supplementary comparison](../reports/reviews/16-head-to-head.md) uses the post-trained pilot before and after the full schedule. The [runner](../src/go_study/head_to_head.py) reads both published files into two separate players, verifies their identities and uses the same [match loop](../src/go_study/evaluation.py) on both sides. Each mode receives the same paired openings. Every game is saved with both players' moves, legal sets, policies, values, seeds and visit counts. The learner is labeled `player` and the opponent `start`. A hit on the maximum is checked even when several moves tie. [Scores](../src/go_study/duel_report.py) use the trained player's perspective.
+
+After publication, verify the supplementary raw archive and the training-overlap check from the same revision as this checkout. The command needs the recorded pilot games. No model or optimizer runs.
+
+```powershell
+$run = 'dev-pilot-post-A-02'
+uv run --no-sync hf download BurnyCoder/qwen-go-selfplay --repo-type dataset --include "runs/$run/*" --local-dir .runtime/head
+uv run --no-sync go-study head-to-head --folder ".runtime/head/runs/$run"
+```
+
+To generate or resume the separate check on the original training machine after the evaluated release, use `uv run --no-sync go-study head-to-head --play`. To pause safely, use `uv run --no-sync go-study pause dev-pair-post-A-02`. After completion, `go-study head-to-head` defaults to local read-only verification and cannot overwrite the comparison. The raw archive belongs to the source pilot. No supplementary game counts toward the [registered endpoints](../reports/preregistration.md).
+
 ## Paired matches
 
 The [match review](../reports/reviews/12-paired-examples.md) fixes the example by schedule. The [paired verifier](../src/go_study/paired_play.py) recomputes the signed results, official scores and opening comparisons from the [evaluation archive](../src/go_study/evidence.py). For every evaluated run it reconstructs [passes and game lengths](../reports/reviews/15-early-passes.md) after the assigned opening. It checks which moves had alternatives, with separate totals by color and opponent. Its extra terminal replay covers only the main post-trained development pilot. It scores the first winning second pass for the learner. A win already taken, a win delayed and a game without such a choice all add zero points. The resulting hypothetical totals have no role in the registered test.

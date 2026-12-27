@@ -193,6 +193,23 @@
     <h2>What changes after training?</h2>
     <p>We evaluate with search first, then turn it off on the same openings. A positive change means more match points against the tactical bot and classical tree search. The primary test uses <strong>Base A in direct play</strong>. It asks how often a seed gains at least five percentage points.</p>
     <div class="verdict" id="decision"></div>
+    <div id="headToHead" class="chart" hidden>
+      <div class="kicker">Exploratory · One post-trained pilot</div>
+      <h3>Can the trained player beat its starting checkpoint?</h3>
+      <p>Both players get the same search budget. Choose a mode and opening to see the two final boards. Each label names the trained player’s color.</p>
+      <div class="bar">
+        <label>Mode <select id="duelMode"><option value="puct">With search</option><option value="direct">Direct</option></select></label>
+        <label>Opening <select id="duelOpening"></select></label>
+      </div>
+      <p id="duelSummary" aria-live="polite"></p>
+      <p id="duelMoves" class="small"></p>
+      <div class="matchedCase duelGrid">
+        <div><div id="duelBoardBlack"></div><p id="duelBlack"></p></div>
+        <div><div id="duelBoardWhite"></div><p id="duelWhite"></p></div>
+      </div>
+      <p class="small">Every game ends after two passes. The margin includes komi. A result against these initial weights cannot establish strength against other opponents.
+        <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/head-to-head/experiment.md">All openings and color scores ↗</a></p>
+    </div>
     <div id="pairedMoves" class="chart" hidden>
       <div class="kicker">Recorded matches · Same opening</div>
       <h3>Which move changed?</h3>

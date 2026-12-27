@@ -80,6 +80,25 @@ def test_late_pause_and_finished_labels(tmp_path):
         expect(page.locator("#context")).to_contain_text("final score",ignore_case=True)
 
 
+def test_show_both_head_to_head_colors_for_the_same_opening(tmp_path):
+    """Use an isolated display fixture so neither score can come from the live worker."""
+    games = [{"opening_id":i,"mode":mode,"color":side,"margin":1,"points":(side+1)/2,
+              "moves":[1,2,49,49],"board":["......."]*6+[".XO...."]}
+             for mode in ("puct","direct") for side in (1,-1) for i in range(2)]
+    record = {"size":7,"openings":[[1,2],[2,1]],"games":games,
+              "scores":{mode:{"games":4,"points":2,"wins":2,"losses":2,"draws":0} for mode in ("puct","direct")}}
+    with viewer(tmp_path/"absent.json",public=True) as page:
+        expect(page.locator("#completed")).to_have_text(re.compile(r"\d+"))
+        page.evaluate("d=>showDuel(d)",record)
+        page.locator("#duelMode").select_option("direct")
+        page.locator("#duelOpening").select_option("1")
+        expect(page.locator("#duelMoves")).to_contain_text("C1 B1")
+        expect(page.locator("#duelBlack")).to_contain_text("Win")
+        expect(page.locator("#duelWhite")).to_contain_text("Loss")
+        assert page.locator("#headToHead svg").count()==2
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
 def test_saved_replay_is_available_without_live_training(tmp_path):
     """The pilot restart stays independent of live events and only exposes paired differences."""
     from go_study.records import read_json

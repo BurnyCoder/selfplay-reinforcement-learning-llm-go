@@ -25,6 +25,8 @@ Test whether Qwen plays Go better without search after learning from its own gam
 
 **Implementation update · 27 December.** The [development schedule](runs.md#development-before-the-study-lock) specifies the independent post-trained A pilot, the one-block volume check for Base A, then checks of frozen weights, tied token moves and full updates. They use development seeds and separate initializations. The [prospective lock](../docs/reproduce.md#study-lock) records the settings before study play. The [opening replay](reviews/05-search-diagnostics.md) is exploratory and cannot change the denominator, order, success thresholds or opponent panels. [Execution review](reviews/06-study-lock.md).
 
+**Additional development comparison · 27 December.** After the first fixed-opponent evaluation, play the trained post-trained pilot [against its own initial weights](reviews/16-head-to-head.md). Use fresh development openings in both colors with search first, then direct play. This exploratory comparison precedes the fixed-batch check and Base control. The original opponent panels and study order remain fixed.
+
 **Pilot follow-up · 27 December.** Compare pre-update value errors on the [completed self-play blocks](experiments/dev-pilot-post-A-02/values.md). Inspect immediate winning passes in both self-play and the later pilot matches. Use the same signed rewards and the actual recorded prefixes, keeping counterfactual outcomes separate from official results. The [analysis timeline](reviews/10-development-values.md) records which outcomes were already known before each question. Publish the verified blocks as training continues. [Review and limits](reviews/11-pilot-outcomes.md).
 
 ## Base and post-trained Qwen

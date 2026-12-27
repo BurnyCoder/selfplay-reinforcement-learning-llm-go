@@ -366,6 +366,32 @@ def manuscript(data,path,assets):
                 p.p("Training. "+resources(latest)+" [20]",9)
                 if (ev:=latest.get("evaluation")) and "resources" in ev:
                     p.p("Evaluation. "+resources({"id":latest["id"],"resources":ev["resources"]})+" [20]",9)
+    if data.get("duel"):
+        from .duel_report import note as duel_note
+
+        d = data["duel"]
+        p.page("Appendix   /   Exploratory comparison")
+        p.head("Trained Qwen against its initial checkpoint")
+        p.p(duel_note(d)+" Both players start from the same post-trained Qwen release. The initial "
+            "export contains the original Go heads and adapters before reinforcement learning [20][24].")
+        p.figure(assets/"head-to-head.png",564/1440)
+        p.p("The trained player changes color on the same board. All outcomes score that player. "
+            f"Both checkpoints use {d['trials']} search traversals per turn or both choose directly. "
+            "Every column is a different development opening [20].",9,color=MUTED)
+        p.head("Schedule and interpretation",12)
+        p.p("We added this comparison after both players lost every primary pilot match with search. "
+            "The question was whether one could defeat the other despite that floor. We took the next "
+            "four development openings within each depth, after the opening used in the pilot. "
+            f"Of {len(d['openings'])} opening families, {d['overlap']['remaining']} remained after the "
+            "training overlap check. Primary match scores and the registered decision stay unchanged [16][20].")
+        for mode,label in (("puct","Search"),("direct","Direct")):
+            s,t = d["scores"][mode],d["sensitivity"][mode]
+            restricted = f"{t['points']:g}/{t['games']}" if t["games"] else "undefined"
+            p.p(f"{label}. As Black the trained player scored {s['black']:g}/{s['games']//2}. "
+                f"As White it scored {s['white']:g}/{s['games']//2}. The combined result after "
+                f"excluding overlapping opening families was {restricted} [20].",9.6)
+        p.p("A win over one specific opponent cannot establish general playing strength. These paired "
+            "games share one training trajectory. They cannot provide an interval over new seeds [20].")
     measured = [r for r in data["runs"] if r.get("paired")]
     if measured:
         from .match_report import HEIGHT, note

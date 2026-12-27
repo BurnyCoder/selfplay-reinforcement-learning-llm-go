@@ -365,6 +365,28 @@ function matchReplay(records){
   el("pairedMoves").hidden=false;
 }
 
+/* Final board pairs share one opening. Scores always refer to the trained player. */
+function showDuel(d){
+  if(!d)return;
+  const opening=el("duelOpening"),mode=el("duelMode");
+  opening.replaceChildren();
+  d.openings.forEach((h,i)=>opening.add(new Option((i+1)+" · "+h.length+" moves",i)));
+  mode.onchange=opening.onchange=()=>{
+    const i=opening.selectedIndex,s=d.scores[mode.value];
+    put("duelMoves","Opening moves · "+d.openings[i].map(m=>point(m,d.size)).join(" "));
+    put("duelSummary","Trained player · "+s.points+" / "+s.games+" points · "+s.wins+" wins, "+s.draws+" draws, "+s.losses+" losses");
+    for(const side of [1,-1]){
+      const color=side===1?"Black":"White";
+      const r=d.games.find(g=>g.opening_id===i && g.mode===mode.value && g.color===side);
+      draw({board:r.board},"duelBoard"+color,false);
+      const result=r.points===1?"Win":r.points===0?"Loss":"Draw";
+      put("duel"+color,color+" · "+result+" · margin "+sign(r.margin*side,0)+" · "+r.moves.length+" moves");
+    }
+  };
+  mode.onchange();
+  el("headToHead").hidden=false;
+}
+
 function populate(){
   const c=data.counts,d=data.assessment.decisions["base-A"];
   put("completed",c.evaluated);put("denominator","/ "+c.jobs);
@@ -394,7 +416,7 @@ function populate(){
   }
   if(!data.runs.length) el("run").add(new Option("Awaiting Qwen",""));
   index=Math.max(0,Math.floor(data.example.states.length/2)-1);
-  controls();render();plot();table();searchReplay();valueReplay();restartReplay();fixedBatch();matchReplay(data.runs);
+  controls();render();plot();table();searchReplay();valueReplay();restartReplay();fixedBatch();matchReplay(data.runs);showDuel(data.duel);
 }
 
 /* Display stop and freshness separately from the last recorded move. A timestamp can

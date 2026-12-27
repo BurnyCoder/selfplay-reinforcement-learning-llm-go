@@ -31,6 +31,10 @@ def main(argv=None):
     lock = sub.add_parser("lock",help="Freeze the measured study conditions once, before the first study job")
     lock.add_argument("--check",action="store_true",help="List outstanding development steps without writing")
     sub.add_parser("train",help="Train the next registered job after the protocol lock")
+    duel = sub.add_parser("head-to-head",help="Compare the post-trained pilot's initial and final weights")
+    match = duel.add_mutually_exclusive_group()
+    match.add_argument("--play",action="store_true",help="Run or resume the development matches on CUDA")
+    match.add_argument("--folder",type=Path,help="Verify against a downloaded pilot archive on CPU")
     fit = sub.add_parser("fit-check",help="Check whether the pilot can memorize four fixed examples")
     action = fit.add_mutually_exclusive_group()
     action.add_argument("--train",action="store_true",help="Run or resume the development diagnostic on CUDA")
@@ -76,6 +80,11 @@ def main(argv=None):
     release.add_argument("stage",choices=("preflight","trained","evaluated"))
     release.add_argument("run",type=run_id,nargs="?")
     args = parser.parse_args(argv)
+    if args.command=="head-to-head" and not args.play:
+        from .head_to_head import verify
+
+        print(json.dumps(verify(args.folder),indent=2))
+        return
     if args.command=="fit-check" and not args.train:
         from .fit_check import verify
 
@@ -208,6 +217,10 @@ def main(argv=None):
             from .study_lock import create
 
             print(json.dumps(create(),indent=2))
+        elif args.command=="head-to-head":
+            from .head_to_head import run as compare_checkpoints
+
+            compare_checkpoints()
         elif args.command=="fit-check":
             from .fit_run import train
 

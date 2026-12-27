@@ -269,6 +269,10 @@ def figures(data,folder):
         from .recovery import plot
 
         plot(data["recovery"]).save(folder/"recovery.png")
+    if data.get("duel"):
+        from .duel_report import figure as head_to_head
+
+        head_to_head(data["duel"]).save(folder/"head-to-head.png")
     if data.get("fit"):
         from .fit_report import figure
 

@@ -67,7 +67,7 @@ def snapshot(live):
         # A move can carry full model inputs. Export only recognized schedule labels.
         if move.get("checkpoint") in ("start","first","final"):
             extra["checkpoint"] = move["checkpoint"]
-        if move.get("opponent") in DESIGN["evaluation"]["settings"]:
+        if move.get("opponent") in [*DESIGN["evaluation"]["settings"],"start"]:
             extra["opponent"] = move["opponent"]
     if phase=="training" and cfg["volume"]:
         batch = DESIGN["training"]["batch"]

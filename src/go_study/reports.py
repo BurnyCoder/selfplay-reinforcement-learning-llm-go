@@ -250,6 +250,10 @@ def study_text(data):
     text = progress(data)+"\n\n"+findings(data)
     if data.get("snapshot"):
         text += "\n\n**Last operational snapshot** · "+data["snapshot"]
+    if data.get("duel"):
+        from .duel_report import note
+
+        text += "\n\n**Post-trained pilot against its own starting weights** · "+note(data["duel"])
     if data.get("projection"):
         text += "\n\n**Time estimate** · "+data["projection"]
     return text
@@ -447,6 +451,21 @@ def render_reports(data,history=()):
                     " [Inputs and outputs](reports/experiments/fixed-batch/experiment.md) · "
                     "[Check the result](docs/audit.md#fixed-batch-diagnostic)\n\n"
                     "![Maximum policy and value errors from initialization to the final update](docs/assets/fit.png)")
+    if "duel" in data:
+        from .duel_report import write as write_pairs
+
+        write_pairs(data["duel"],report/"head-to-head")
+        extra_records.append("[Pilot against its initial checkpoint](head-to-head/experiment.md).")
+        insights.append("[Checkpoint matches by opening, color and mode](experiments/head-to-head/experiment.md) · "
+                        "[Interpretation](experiments/head-to-head/learnings.md).")
+        diagram = ("### Trained Qwen against its own starting weights\n\n"
+                   "Each column uses one opening in both colors with the same search budget on both sides. "
+                   "The second pair of rows switches search off for both players. "
+                   f"[Explore the final boards]({SITE}#headToHead) · "
+                   "[Every result by color](reports/experiments/head-to-head/experiment.md) · "
+                   "[Reproduce the check](docs/audit.md#head-to-head)\n\n"
+                   "![Game outcomes for the trained player by color and mode](docs/assets/head-to-head.png)\n\n"
+                   +diagram)
     update(ROOT/"README.md","diagnostics",diagram)
     active = history[-1]["id"] if (history and data.get("snapshot") and history[-1]["state"]=="in progress") else None
     sections = (main,run,*insights,timing_table(data["runs"]),pilot_table(data,active),
@@ -558,6 +577,16 @@ def build():
             raise ValueError("Missing pilot evidence for the diagnostic")
         data["fit"] = compact(observed)
         data["as_of"] = max(data["as_of"],observed["at"])
+    duel = RESULTS/"checks"/"head-to-head.json"
+    if duel.exists():
+        from .duel_report import compact as check_pairs
+        from .head_to_head import source
+
+        spec,weights,_ = source()
+        data["duel"] = check_pairs(read_json(duel),spec,weights)
+        data["as_of"] = max(data["as_of"],data["duel"]["at"])
+        if history and history[-1]["id"]==data["duel"]["id"]:
+            data.pop("snapshot",None)
     data["projection"] = projection(data)
     write_json(RESULTS/"study.json",data)
     write_json(DOCS/"data"/"study.json",data)
