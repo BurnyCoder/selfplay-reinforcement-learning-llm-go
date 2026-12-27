@@ -408,7 +408,8 @@ function languageReplay(d){
     draw({board:b.board,move:r.move},"languageBoard",false);
     put("languageAnswer",r.answer);
     put("languagePrompt",r.prompt);
-    put("languageCheck",r.finding+(r.stop==="limit"?" The answer reached the token limit.":""));
+    put("languageCheck",r.finding+(r.stop==="limit"?" The answer reached the token limit.":"")+
+      (b.truth?" Referee check. "+b.truth:""));
     put("languageHistory",(b.side?b.side+" to play. ":"")+"The Go player chose "+b.played+
       " in the game. It used the checkpoint labeled “"+names[b.active]+"”.");
   };

@@ -439,7 +439,8 @@ def render_reports(data,history=()):
             language.write(chat,report)
             link = f"experiments/{name}/experiment.md"
             body += (language.CAVEAT+"\n\n"+language.note(chat)+"\n\n"+language.examples(chat)+
-                     f"\n\n[Every prompt and answer](reports/{link}) · [Compare adapters]({SITE}#languageProbe)")
+                     f"\n\n[Every prompt and answer](reports/{link}) · [Compare adapters]({SITE}#languageProbe) · "
+                     f"[Check the claims](reports/reviews/{name}.md)")
             insights.append(language.note(chat)+f" [Language probe]({link}).")
             extra_records.append(f"[Chat recommendations and legality checks]({name}/experiment.md).")
         else:

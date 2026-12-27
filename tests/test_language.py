@@ -81,3 +81,12 @@ def test_language_report_keeps_bad_answers_and_the_right_adapter():
     assert "final 0" not in display and "first 2" not in display
     assert "final 0" in examples(summary,all_stages=True)
     assert "first 2" in examples(summary,all_stages=True)
+
+def test_display_independent_counterfactual_without_accepting_false_reason():
+    from go_study.language_report import ground_truth
+
+    found,missed,capture = cases()
+    assert "win by 7" in ground_truth(found["state"],0)
+    assert "win by 4" in ground_truth(missed["state"],1)
+    assert "D2" in ground_truth(capture["state"],2) and "D3" in ground_truth(capture["state"],2)
+    assert "captures 1" in ground_truth(capture["state"],2)
