@@ -119,3 +119,29 @@ def preview(folder):
     return {"source":NAME,"run":TERMINAL_RUN,"sha256":info["raw_sha256"],
             "selection_sha256":signature,"sample":sample,"focus":focus,"distinct":len(set(order)),
             "checks":len(independent),"examples":order,"training":False}
+
+
+def note(data):
+    """Report the pre-match, model-free check separately from all learned results."""
+    d,f = data["sample"],data["focus"]
+    if (data["source"]!=NAME or data["run"]!=TERMINAL_RUN or data["training"] is not False
+            or data["checks"]!=len(data["examples"]) or len(set(data["examples"]))!=data["distinct"]
+            or d["positions"]!=d["eligible"]+d["no_alternative"]+d["missed_win"]
+            or d["draws"]!=data["checks"] or d["draws"]!=d["draw_wins"]+d["draw_losses"]+d["draw_ties"]
+            or f["draws"]!=az_terminal.focused_count(d["draws"],1)
+            or not 0<=d["changed"]<=d["eligible"] or not 0<=d["affected_draws"]<=d["draws"]):
+        raise ValueError("Inconsistent terminal preview")
+    return (f"CPU check on the primary player’s first {d['positions']} positions. "
+            f"{d['changed']} policy targets would change. A pass let the opponent win immediately on "
+            f"{d['reply']} visited first passes. A second pass would lose on {d['loss']} visited cases "
+            f"and win on {d['win']}. The two implementations agreed on all {data['checks']} sampled "
+            f"positions, including repeats. This check made no network updates and measured no wins.")
+
+
+def detail(d):
+    """Distinguish changes across positions from changes in the sample consumed by AdamW."""
+    return (f"Of {d['positions']:,} positions, {d['eligible']:,} were eligible and {d['focused']:,} fit the "
+            f"focus rule. {d['missed_win']:,} winning passes were unvisited. {d['no_alternative']:,} losing "
+            f"passes had no visited alternative. The correction affected {d['affected_draws']:,} of "
+            f"{d['draws']:,} draws with replacement. Mover outcomes among those {d['draws']:,} draws "
+            f"were {d['draw_wins']:,} wins, {d['draw_ties']:,} ties and {d['draw_losses']:,} losses.")
