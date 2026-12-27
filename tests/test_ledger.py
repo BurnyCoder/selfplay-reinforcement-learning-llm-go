@@ -23,10 +23,11 @@ def test_policy_fit_averages_and_sample_weights_are_separate_from_scores():
     """The policy and its target can move in opposite directions. A last minibatch would hide it."""
     from go_study.ledger import learning_table
 
-    first = dict(block=1,examples=64,loss=2.0,policy=1.5,value_mse=.5,kl=1.,top1=.25,entropy=1.2,
-                 target_entropy=.5)
-    second = first|dict(loss=1.,policy=.9,value_mse=.1,kl=.2,top1=.75,entropy=.6,target_entropy=.7)
-    table = learning_table({"metrics":[first,second,first|dict(block=2)]})
+    first = {"block":1,"loss":2.0,"policy":1.5,"value_mse":.5,"kl":1.,"top1":.25,
+             "entropy":1.2,"target_entropy":.5}
+    second = {"block":1,"loss":1.,"policy":.9,"value_mse":.1,"kl":.2,"top1":.75,
+              "entropy":.6,"target_entropy":.7}
+    table = learning_table({"metrics":[first,second,first|{"block":2}]})
     assert "| 1 | 2 | 1.500 | 1.200 | 0.300 | 0.600 | 0.900 | 0.600 | 50.0% |" in table
     assert "| 2 | 1 | 2.000 | 1.500 | 0.500 | 1.000 | 1.200 | 0.500 | 25.0% |" in table
     assert "win rate" in table
