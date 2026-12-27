@@ -21,7 +21,7 @@ If none of the first three follow-ups wins a majority, we will test [Gumbel Alph
 
 Latest record **dev-control-base-A-03**. It completed 32 games and 48 optimizer updates in 62.1 minutes of recorded block time. Verified match scores are pending. This is development evidence only.
 
-**Last operational snapshot** · 2026-12-27 07:45:28 UTC · dev-match-base · 9×9 PUCT evaluation, final checkpoint vs start · in progress. At 6.6 min in this process, GPU 88%, VRAM 3869.1 MiB, CPU 26.4%, system RAM 20.085 GiB.
+**Last operational snapshot** · 2026-12-27 07:49:50 UTC · dev-match-base · 9×9 PUCT evaluation, final checkpoint vs start · in progress. At 11.0 min in this process, GPU 94%, VRAM 3869.1 MiB, CPU 30.4%, system RAM 20.278 GiB.
 
 **Time estimate** · Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions. In dev-pilot-post-A-02, searched matches took 53.8 min and direct matches 3.2 min. Scaling from 8 to 16 games per batch for 582,656 outstanding study games gives 1,377 h of matches at fixed time per batch or 2,754 h at fixed time per game. Including training gives 99.2 or 156.6 continuous days, respectively. Neither scenario is a bound.
 <!-- end status -->
@@ -68,6 +68,14 @@ Taking the first winning second pass for Qwen would have changed 6 of 192 pilot 
 Replaying 3,072 positions reproduced the policy and value losses for 48 updates. Maximum absolute error across both terms and their sum was 7.14e-07. The effective LoRA update changed 30 of 30 adapted matrices. Go output layers changed in 85,075 of 85,075 entries. These checks alone cannot tell us whether the model plays better. [Verify the updates](docs/audit.md) · [Source data](results/runs/dev-control-base-A-03.json).
 
 ![Policy and value losses by update and mean reward and search diversity by block](docs/assets/training.png)
+
+### What changed during the original post-trained pilot?
+
+The pilot's mean training loss fell from 4.445 in the first block to 0.899 in the last. Average self-play game length changed from 133.1 to 23.6 moves. The training positions changed with the player. A smaller loss on its own games did not predict a win against its starting weights with equal search. [Block averages](reports/experiments/dev-pilot-post-A-02/experiment.md#training-blocks) · [Head-to-head results](reports/experiments/head-to-head/experiment.md)
+
+![Original post-trained pilot losses, rewards and search coverage](docs/assets/training-dev-pilot-post-A-02.png)
+
+![Complete self-play game from the original pilot with actual visits](docs/assets/game-pilot.gif)
 
 ### Did search try other moves?
 
