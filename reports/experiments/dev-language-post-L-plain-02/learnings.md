@@ -1,7 +1,11 @@
 # What the language experiment tests
 
-Primary language experiment · 2026-12-27 14:28:36 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates · in progress.
+Primary language experiment · 2026-12-27 14:34:35 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates, 16/16 games entering move 2 in the current batch · in progress.
 
 An earlier player with two extra Go heads lost every searched game against its start in the [first comparison](../head-to-head/experiment.md). We therefore test a player using only the existing vocabulary. The [separate chat probe](../dev-language-probe-post-A-02/experiment.md) motivates recording the actual pre-search reason and all outcomes, including truncated answers.
+
+First block · Block one used the starting player. It played 16 games and searched 284 turns with 4,544 simulations. For 3,450 distinct root and leaf prompts Qwen generated 1,161,911 tokens, median 188, longest 7,902, excluding end markers. Qwen favored the mover on 280/284 turns. Mean squared error on the final result was 1.619 for the network, 1.024 for the average search return and 1.000 for a constant zero prediction. Then 4 AdamW steps on 256 replay draws (171 distinct turns) changed 30/30 LoRA modules. This verifies an update. Strength needs separate games. [Evidence](experiment.md#first-block)
+
+White played G3 (gg) on turn 2. On the next turn Black wrote “I want to play gg.” White already occupied that point. The legal mask gave it zero probability and search never visited it. Black’s highest legal prior was J1. MCTS played D2. White eventually won. The result cannot tell us whether either explanation helped.
 
 [Protocol](../../language-protocol.md) · [Implementation check](../../reviews/30-alphazero.md) · [Settings](../../../protocol/language.toml)
