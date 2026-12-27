@@ -36,6 +36,13 @@ def test_exact_board_for_search_and_direct_before_and_after(recorded):
     notes = {}
     assert audit_evaluation(spec,space,notes)==ev
     check(notes,asdict(spec),ev,ev["identity"]["weights"])
+    from go_study.paired_play import verify
+    from go_study.records import write_json
+
+    write_json(space.raw/"config.json",asdict(spec))
+    record = {"config":asdict(spec),"reload":{"exports":ev["identity"]["weights"]},
+              "evaluation":ev,"paired":notes}
+    assert verify(space.raw,record)["games"]==ev["scheduled"]
     assert "passes" not in notes
     assert len(notes["moves"])==4
     first = next(read_lines(space.raw/"matches.jsonl.zst"))
@@ -58,7 +65,7 @@ def test_exact_board_for_search_and_direct_before_and_after(recorded):
 
 
 def test_pilot_replay_guards_counts_and_preserves_every_original_game(recorded):
-    spec,space,ev = recorded
+    _,space,ev = recorded
     # Give a copy of the validated fixture the pilot identity to exercise only reporting.
     from go_study.katago import Engine
 
