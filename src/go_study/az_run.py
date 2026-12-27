@@ -290,9 +290,24 @@ def freeze(spec,space,*,verify_only=False):
             "losses":data["audit"]["replay"],"evaluated":"evaluation" in data}
 
 
-def dispatch(stage, folder=None, *, digits=False, public=False):
+def dispatch(stage, folder=None, *, digits=False, terminal=False, public=False):
     """Keep evaluation and publishing opt-in separate from fitting the first actor."""
-    spec = specification(DIGIT_RUN if digits else NAME)
+    if digits and terminal:
+        raise ValueError("Choose exactly one language experiment")
+    if stage=="preview":
+        from . import az_shared
+        from .registry import LOCAL
+
+        if not terminal or public:
+            raise ValueError("Use az preview --terminal with the local or downloaded first block")
+        data = az_shared.preview(folder or LOCAL/NAME)
+        if az_shared.PROJECTED.exists():
+            if data!=read_json(az_shared.PROJECTED):
+                raise ValueError("Different draws than the pre-match preview")
+        elif folder is None:
+            write_json(az_shared.PROJECTED,data)
+        return {k:v for k,v in data.items() if k!="examples"}
+    spec = specification(TERMINAL_RUN if terminal else DIGIT_RUN if digits else NAME)
     if public:
         if stage!="verify" or folder is not None:
             raise ValueError("Use --public with verify and without --folder")

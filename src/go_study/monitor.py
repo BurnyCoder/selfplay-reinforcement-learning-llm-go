@@ -58,9 +58,9 @@ def server(port,live):
                if p.is_file() and p.suffix in {".html",".css",".js",".png",".jpg",".json",".gif",".svg",".md",".webm"}
                and p.resolve().is_relative_to(SITE.resolve())}
     # Training can create additional charts after launch. Predeclare exactly their public names.
-    from .verbal import DIGIT_RUN, NAME
+    from .verbal import DIGIT_RUN, NAME, TERMINAL_RUN
 
-    for run in (NAME,DIGIT_RUN):
+    for run in (NAME,DIGIT_RUN,TERMINAL_RUN):
         for kind in ("first","training","examples","match","shared"):
             name = f"assets/{kind}-{run}.png"
             allowed["/"+name] = SITE/name

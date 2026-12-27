@@ -19,10 +19,10 @@ from .search import choose
 def repository(job):
     """Use a separate model repository for development and each registered arm."""
     start,arm = job["start"],job["arm"]
-    if arm in ("L","N"):
-        from .verbal import DIGIT_RUN, NAME, settings
+    if arm in ("L","N","S"):
+        from .verbal import DIGIT_RUN, NAME, TERMINAL_RUN, settings
 
-        run = NAME if arm=="L" else DIGIT_RUN
+        run = {"L":NAME,"N":DIGIT_RUN,"S":TERMINAL_RUN}[arm]
         if start!="post" or job.get("run_id")!=run or job.get("band")!=0:
             raise ValueError("Wrong language checkpoint")
         return settings(run)["model"]
@@ -94,9 +94,9 @@ def play(run,name,moves):
     from .model import Player
     from .phases import probe
     from .training import Spec
-    from .verbal import DIGIT_RUN, NAME
+    from .verbal import DIGIT_RUN, NAME, TERMINAL_RUN
 
-    language = run in (NAME,DIGIT_RUN)
+    language = run in (NAME,DIGIT_RUN,TERMINAL_RUN)
     frozen = read_json(RESULTS/("language" if language else "runs")/f"{run}.json")
     cfg = frozen["config"].copy()
     job = Job(**cfg.pop("job"))
