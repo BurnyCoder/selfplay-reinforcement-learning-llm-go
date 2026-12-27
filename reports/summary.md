@@ -2,9 +2,11 @@
 
 **0/180 study runs evaluated** · 0/60 initial · 0/120 deferred · 0 study models trained · 180 evaluations outstanding · 2 development runs trained.
 
-Latest record **dev-pilot-post-A-02**. It completed 1,728 games and 768 optimizer updates in 334.4 minutes of recorded block time. Match evaluation is pending. This is development evidence only.
+Latest record **dev-pilot-post-A-02**. It completed 1,728 games and 768 optimizer updates in 334.4 minutes of recorded block time. Verified match scores are pending. This is development evidence only.
 
-**Last operational snapshot** · 2026-12-27 05:21:22 UTC · dev-pilot-post-A-02 · 9×9 PUCT evaluation, 16/192 games recorded · in progress.
+**Last operational snapshot** · 2026-12-27 05:45:44 UTC · dev-pilot-post-A-02 · 9×9 PUCT evaluation, final checkpoint vs uct, 56/192 games recorded · in progress. At 38.3 min in this process, GPU 18%, VRAM 2402.2 MiB, CPU 36.7%, system RAM 20.772 GiB.
+
+**Time estimate** · Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions.
 
 Post-trained Qwen starts with search-guided reinforcement learning. A rule engine supplies legal moves. Training fits the search visits and signed final outcomes. We evaluate with search first, then test direct play. Base starts independently. [Methods](standardized-methods-review.md) · [Order](amendments.md) · [Evidence](../results/study.json) · [Scripted check](../results/rehearsal.json)
 
@@ -19,8 +21,6 @@ Search predicted self-play outcomes with lower mean squared error than the netwo
 Across all reported blocks, 675 of 765 drawn games ended without a stone removed or a point of empty territory awarded. The separate prediction for blocks 8–16 is **supported** (519 qualifying draws among 527 observed in that window). [What determined the tied scores](reviews/14-drawn-games.md).
 In the first 4 pilot blocks, 16,746 of 50,956 repeat predictions differed from the first reading of the same prompt under fixed weights. In 119 cases the two readings shared no highest-scoring legal move. Comparing each prompt with its first reading at the same batch size gave 0 differences in 31,458 repeats. These are network scores inside search. The actual player samples from visit counts. [Batch size and legal moves](reviews/13-batch-timing.md).
 A checkpoint write failed in block 2 of dev-pilot-post-A-02. We repeated 48 updates on the same positions in the same order. The highest-scoring legal move differed on 96 of 3,072 positions (3.125%). Only the resumed updates feed the next player. This measures sensitivity during training. [Restart analysis and time cost](reviews/08-recovery.md).
-
-Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions.
 
 ## Matched model comparisons
 

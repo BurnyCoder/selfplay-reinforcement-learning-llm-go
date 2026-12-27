@@ -17,7 +17,7 @@ from huggingface_hub import CommitOperationAdd, HfApi
 from .encoding import snapshot
 from .records import now, read_json, write_json
 from .registry import DATA, DESIGN, LOCAL, RESULTS, ROOT, digest
-from .reports import COLLECTION, GIT, HUB, SITE, findings, progress, scores
+from .reports import COLLECTION, GIT, HUB, SITE, scores, study_text
 
 TYPES = {"src":{".py",".cpp"},"tests":{".py"},"protocol":{".py",".csv",".toml",".cfg"},
          "reports":{".pdf",".md"},"docs":{".html",".css",".js",".svg",".png",".gif",".md",".json"},
@@ -262,9 +262,9 @@ configs:
 ---
 # Can Qwen learn Go by playing itself?
 
-{progress(data)}
+{study_text(data)}
 
-{findings(data)}
+[How to read the timing scenarios]({GIT}/blob/{revision}/docs/audit.md#time-and-resource-estimates) · [Dated progress and compute]({GIT}/blob/{revision}/reports/progress.md)
 
 The viewer displays the **prospective job register**. Its train split contains assignments, not evidence that any job has finished. The scripted replay uses no model. See [verified results]({GIT}/blob/{revision}/results/study.json) and [the interactive site]({SITE}).
 
@@ -343,6 +343,10 @@ datasets:
 - {DESIGN['hub']}
 ---
 # Qwen Go · {kind} · {start} {arm}
+
+[Study progress at this release]({GIT}/blob/{revision}/reports/progress.md) · [Latest study results]({HUB})
+
+{study_text(data)}
 
 {origin} The study trains post-trained Qwen first with search and then repeats independently from Base. Each self-play game uses tree search for both colors. The policy learns from the improved distribution and the value fits signed terminal rewards. Evaluation starts with search enabled before direct play on identical pairings. [Design and interventions]({GIT}/blob/{revision}/reports/preregistration.md).
 

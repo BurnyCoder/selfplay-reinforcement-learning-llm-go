@@ -8,7 +8,7 @@ import re
 from datetime import datetime
 
 from .records import read_json, write_json
-from .registry import DESIGN, LOGS, RESULTS
+from .registry import DESIGN, LOGS, RESULTS, jobs
 
 HISTORY = RESULTS/"progress.json"
 HARDWARE = ("elapsed_s","cpu_percent","ram_gib","rss_gib","gpu_percent","vram_mib","gpu_w","gpu_wh")
@@ -63,6 +63,12 @@ def snapshot(live):
              else "in progress")
     mode = move.get("mode")
     extra = {}
+    if phase=="evaluation":
+        # A move can carry full model inputs. Export only recognized schedule labels.
+        if move.get("checkpoint") in ("start","first","final"):
+            extra["checkpoint"] = move["checkpoint"]
+        if move.get("opponent") in DESIGN["evaluation"]["settings"]:
+            extra["opponent"] = move["opponent"]
     if phase=="training" and cfg["volume"]:
         batch = DESIGN["training"]["batch"]
         planned = cfg["volume"]*cfg["blocks"]
@@ -96,6 +102,8 @@ def status_text(row,brief=False):
     size = row["size"]
     if row["phase"]=="evaluation":
         detail = f"{(row['mode'] or 'match').upper()} evaluation"
+        if row.get("checkpoint") and row.get("opponent"):
+            detail += f", {row['checkpoint']} checkpoint vs {row['opponent']}"
         if row["scheduled"]:
             detail += f", {row['completed']}/{row['scheduled']} games recorded"
     else:
@@ -110,6 +118,13 @@ def status_text(row,brief=False):
         if row["volume"] and row["finished"]<row["blocks"] and row["positions"]:
             detail += f", {row['positions']:,} collected for a {row['volume']:,}-position sample in this block"
     text = f"{stamp} · {row['id']} · {size}×{size} {detail} · {row['state']}."
+    if not brief:
+        r = row["resources"]
+        parts = [f"{label} {r[k]:g}{unit}" for k,label,unit in (
+            ("gpu_percent","GPU","%"),("vram_mib","VRAM"," MiB"),
+            ("cpu_percent","CPU","%"),("ram_gib","system RAM"," GiB")) if r.get(k) is not None]
+        if parts:
+            text += f" At {r['elapsed_s']/60:.1f} min in this process, "+", ".join(parts)+"."
     if not brief and (p:=row.get("pace")):
         noun = "block" if p["sample"]==1 else "blocks"
         text += (f" At {p['mean_seconds']/60:.1f} min per self-play block over {p['sample']} completed "
@@ -133,3 +148,41 @@ def history_text(history):
 def scenarios(volume,groups,blocks=DESIGN["training"]["blocks"]):
     """Repeat each observed group separately. Include the last, sometimes surplus, game batch."""
     return [blocks*math.ceil(volume/g["positions"])*g["seconds"] for g in groups]
+
+
+def evaluation_time(rows):
+    """Scale completed pilot match batches to outstanding assignments, without using scores.
+
+    The pilot and study share the parallelism cap (study_lock). The number of
+    openings can change both throughput and the time of the slowest game.
+    See docs/audit.md#time-and-resource-estimates for both scenarios.
+    """
+    pilot = next((r for r in rows if r["kind"]=="development" and r["evaluation"]
+                  and len(r["blocks"])==DESIGN["training"]["blocks"]),None)
+    done = {r["id"] for r in rows if r["kind"]=="study" and r["evaluation"]}
+    pending = [j for j in jobs() if j.run_id not in done]
+    if not pilot or not pending:
+        return None
+    ev = pilot["evaluation"]
+    timing = ev["timings"]
+    settings = DESIGN["evaluation"]["settings"]
+    expected = {f"{m}-{c}-{bot}" for m in ("puct","direct") for c in ("start","final")
+                for bot in settings}
+    dev_games = len(ev["identity"]["openings"])*2
+    parallel = ev["identity"]["spec"]["parallel"]
+    if (set(timing)!=expected or not all(math.isfinite(v) and v>0 for v in timing.values())
+            or not math.isclose(sum(timing.values()),ev["seconds"],rel_tol=1e-12)
+            or ev["executed"]!=len(expected)*dev_games or not 0<dev_games<=parallel):
+        raise ValueError("Invalid pilot timing evidence")
+    # Average the direct start and finish against the primary two opponents
+    # to approximate the extra first-block panel, which the pilot did not play.
+    interim = sum(timing[f"direct-{c}-{bot}"] for c in ("start","final") for bot in settings[:2])/2
+    searched = sum(v for k,v in timing.items() if k.startswith("puct-"))
+    study_games = pending[0].endpoint_games//len(expected)
+    if any(j.endpoint_games!=len(expected)*study_games or j.interim_games not in (0,2*study_games)
+           for j in pending):
+        raise ValueError("Unexpected registered evaluation schedule")
+    unit = len(pending)*ev["seconds"]+sum(bool(j.interim_games) for j in pending)*interim
+    return {"games":sum(j.games for j in pending),"searched":searched,"direct":ev["seconds"]-searched,
+            "reference":pilot["id"],"pilot_width":dev_games,"study_width":parallel,
+            "batch_seconds":unit*math.ceil(study_games/parallel),"game_seconds":unit*study_games/dev_games}

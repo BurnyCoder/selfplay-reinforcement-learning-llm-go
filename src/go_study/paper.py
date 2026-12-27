@@ -341,7 +341,7 @@ def manuscript(data,path,assets):
             "immediately. A short game can supply legal labels without establishing useful play. "
             "The policy and value losses mix changes in the weights and changes in the positions encountered [20].",9.4)
         p.head("Compute and projections",12)
-        p.p(forecast(data)+" [17][20]",9.1)
+        p.p((data.get("projection") or forecast(data))+" [17][20]",9.1)
         # A failed comparison has no measured speed ratio, even if the device completed warmup.
         if data.get("runtime",{}).get("failure"):
             p.p("The CUDA graph execution check stopped before paired speed measurements. "
@@ -357,6 +357,15 @@ def manuscript(data,path,assets):
                     f"{row['updates']} updates in {row['t']/60:.2f} min. {outcome}",8.6,gap=7)
             p.p("Development and timing records remain separate from Table 2. Minutes include measured block "
                 "time only. Changes are in percentage points. Resources and raw records [20][24].",9,color=MUTED)
+            if index==0:
+                from .reports import resources
+
+                p.head("Latest measurements",12)
+                if data.get("snapshot"):
+                    p.p("Operational snapshot. "+data["snapshot"]+" [20]",9)
+                p.p("Training. "+resources(latest)+" [20]",9)
+                if (ev:=latest.get("evaluation")) and "resources" in ev:
+                    p.p("Evaluation. "+resources({"id":latest["id"],"resources":ev["resources"]})+" [20]",9)
     measured = [r for r in data["runs"] if r.get("paired")]
     if measured:
         from .match_report import HEIGHT, note

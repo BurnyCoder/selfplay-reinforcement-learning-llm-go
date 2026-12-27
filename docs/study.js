@@ -370,6 +370,10 @@ function populate(){
   put("completed",c.evaluated);put("denominator","/ "+c.jobs);
   el("progress").max=c.jobs;el("progress").value=c.evaluated;
   put("progressNote",c.development+" development "+(c.development===1?"run":"runs")+" trained. Counted separately.");
+  if(data.projection) {
+    put("estimate",data.projection);
+    el("workload").hidden=false;
+  }
   if(data.snapshot) {
     put("observation","Last recorded snapshot · "+data.snapshot);
     el("observation").hidden=false;
