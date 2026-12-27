@@ -49,8 +49,10 @@
       · <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/31-upstream.md">Reused AlphaZero code ↗</a></p>
     <img class="diagram" src="assets/language-az.png" alt="Board to Qwen to one reason. Policy and value branches feed tree search. LoRA learns from root visits and signed results.">
     <p><strong>First we train the probability version.</strong> In a second experiment, Qwen will
-      write numeric scores for every move and a numeric value. Search will parse those numbers.
-      Each player faces its own initial weights with the same search budget.</p>
+      write a digit from 0 to 8 for each move and for the outcome. A higher move rating increases its prior.
+      An outcome digit of 0 means loss, 4 means draw and 8 means win. Each player faces its own initial
+      weights with the same search budget. Both finish the English answer at their own end marker.
+      <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/numeric-protocol.md">Read the written-score protocol ↗</a></p>
     <p>After Qwen described imaginary stones on an empty diagram, we changed how the board is shown.
         Qwen now receives explicit lists of Black and White stones and a statement of who played last.
         Its explanation ends only at its own message boundary. The chat template uses Qwen’s non-thinking mode. Both predictions read the visible explanation, with no separate hidden reasoning stream.</p>

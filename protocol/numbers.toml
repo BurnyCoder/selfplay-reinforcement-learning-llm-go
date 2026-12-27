@@ -1,0 +1,9 @@
+# Overrides only. Inherit protocol/language.toml including unbounded EOS generation and all budgets.
+run = "dev-language-post-N-digits-02"
+model = "BurnyCoder/qwen-go-selfplay-dev-numbers"
+opening_seed = "language-az-number-openings-1"
+arm = "N"
+digits = "012345678"
+rating_cue = "\nRate the last named Go move from 0 (worst) to 8 (best) for the player to move. Give a digit after the colon."
+value_cue = "\nOutcome for the player to move from 0 (loss) through 4 (draw) to 8 (win):"
+gradient = "straight-through-expectation"

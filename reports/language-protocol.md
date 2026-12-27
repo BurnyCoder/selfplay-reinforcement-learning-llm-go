@@ -42,6 +42,8 @@ Record root policy entropy, pass probability, visited-action count, reason lengt
 
 ## Second interface, written numbers
 
+[The separate preregistration](numeric-protocol.md) fixes the digit alphabet, search interpretation, biased gradient estimate and new openings before this version runs.
+
 Both the policy and value must come from Qwen tokens. The primary implementation above uses probabilities over existing tokens and saves the full output distribution and scalar in readable form. It can fit continuous targets directly. In the second implementation the same decoder will emit **numeric tokens** after the reason to represent every move score and the value. Search will parse the numbers. It still plays a single move. A format constraint can ensure parseability, without telling the player what the numbers should be.
 
 Start from the same post-trained release and fresh adapters. Preserve the same self-play, reward, visit budget, training schedule and comparison with that interface's own starting checkpoint. Declare the encoding, precision, gradient estimator, diagnostics, opening families and decision rule before numeric inference. Quantization and decoding cost are possible disadvantages. Neither result is known. Report both regardless of the result for the first interface. Keep the two experiments separate from the original numerical heads, which do not use generated text.
