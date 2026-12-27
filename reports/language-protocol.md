@@ -55,3 +55,7 @@ Before any optimizer update we proposed [reusing exact-size decoder captures and
 ## Memory amendment before the first update
 
 The [input lengths from the initial collection](../results/checks/language-accumulation.json) exposed substantial padding when one replayed explanation was much longer than its neighbor. [The amendment](reviews/44-long-replay.md) lets both language players divide a training microbatch into single positions when needed. It preserves the full explanations, the order and weights of the sampled positions, the effective batch size and the timing of the optimizer step. Grouping can affect floating-point results. No evaluation game informed this change.
+
+## Evaluation grouping · 27 December 2026
+
+Before either language evaluation, [the comparison schedule](reviews/46-evaluation-batches.md) combines the Black and White halves of the uniform panel into one concurrent group per checkpoint. The two full groups in each head-to-head panel keep the original grouping. Both language players use the same assignment rule. Opening families, colors, random streams, per-move search budgets, scoring and decision thresholds stay fixed. Different concurrent groupings may affect numerical rounding, including generated words.
