@@ -116,6 +116,9 @@ def capture(source=LOGS/"live.json",path=HISTORY):
     row = snapshot(live)
     attach(row,live["starting"]["settings"])
     items = read_json(path) if path.exists() else []
+    # The last worker observation cannot cancel an explicit postponement of that same run.
+    if items and items[-1]["state"]=="postponed" and items[-1]["at"]==row["at"] and items[-1]["id"]==row["id"]:
+        return items[-1]
     if not items or items[-1]!=row:
         if items and datetime.fromisoformat(row["at"])<=datetime.fromisoformat(items[-1]["at"]):
             raise ValueError("Snapshot predates the latest saved observation")

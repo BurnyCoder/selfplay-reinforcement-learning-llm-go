@@ -668,6 +668,14 @@ function populate(){
   showMatches(data.matches_summary,data.uniform_audit);
   passExamples(data.early_passes);
   latePasses(data.late_passes);
+  if(data.postponement) {
+    const hold=data.postponement;
+    put("stopDate","Research status · "+hold.date);
+    put("stopSummary",hold.summary);
+    put("stopDetail",hold.detail);
+    put("stopUsage",hold.hardware);
+    el("postponement").hidden=false;
+  }
   if(data.primary_status)put("primaryStatus",data.primary_status);
   if(data.early_searches){
     put("replayNote",data.early_searches+" ");
