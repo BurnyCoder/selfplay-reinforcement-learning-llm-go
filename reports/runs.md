@@ -9,7 +9,7 @@
 
 Latest record **dev-timing9-post-A-01**. It completed 48 games and 82 optimizer updates in 43.7 minutes of recorded block time. The timing rule selects 9×9 and 3,072 positions per block. This measures throughput only.
 
-**Last operational snapshot** · 2026-12-26 23:55:25 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 1/16 blocks saved, 48/768 optimizer updates, 3,072/49,152 training positions processed, 1,457 positions collected toward 3,072 in this block · in progress. At 28.2 min per self-play block over 1 completed block, projected remaining training time was 6.82 h. Game lengths vary. Evaluation and publication take additional time.
+**Last operational snapshot** · 2026-12-27 00:10:18 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 1/16 blocks saved, 60/768 optimizer updates, 3,840/49,152 training positions processed, 4,386 collected for a 3,072-position sample in this block · in progress.
 
 | Run | Type | Board | Games | Updates | Minutes | Search | Direct |
 |---|---|---:|---:|---:|---:|---|---|
@@ -28,6 +28,20 @@ Repeating each measured 9×9 group until a block covers 3,072 positions gives 6.
 On 9×9 the slowest group took 960.030 seconds. Repeating it 16 times gives 4.27 hours for the board decision. The registered limit is 8 hours.
 
 The [timing rule](preregistration.md#pilot-and-final-lock) selected **9×9**. Multiplying the slowest unrounded rate (displayed as 1.7240 selected positions per second) by 1,800 seconds and rounding down to batches of 64 with a one-batch minimum gives **3,072 positions per block**. Each full run has 49,152 examples over 768 updates. Duration estimates must also include any extra groups needed to fill a block.
+
+## Development before the study lock
+
+Each row restarts Qwen. The numbers are planned budgets. The pilot measures the full loop. Base checks the full block volume. The shorter controls check the other trainable components and GPU memory. Their unequal budgets preclude a comparison of playing strength.
+
+| Development ID | Weights and move interface | Blocks | Fitted positions | Updates | Matches | Status |
+|---|---|---:|---:|---:|---:|---|
+| dev-pilot-post-A-02 | LoRA, Go heads | 16 | 49,152 | 768 | 192 | Logged in progress |
+| dev-control-base-A-03 | LoRA, Go heads | 1 | 3,072 | 48 | 192 | Planned |
+| dev-control-post-H-03 | Frozen text model, Go heads | 1 | 128 | 2 | 192 | Planned |
+| dev-control-post-B-03 | LoRA, move tokens and value head | 1 | 128 | 2 | 192 | Planned |
+| dev-control-post-X-03 | Full text model, Go heads | 1 | 128 | 2 | 192 | Planned |
+
+Every training decision uses standard search. Each evaluation checks the start and finish with search first, then directly, on disjoint development openings against all settings. See the [protocol](preregistration.md#pilot-and-final-lock), [source](../src/go_study/study_lock.py) and [lock procedure](../docs/reproduce.md#study-lock). No row counts toward the study.
 
 ## Inference execution check
 

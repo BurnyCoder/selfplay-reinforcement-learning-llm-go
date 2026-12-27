@@ -28,6 +28,8 @@ def main(argv=None):
     pilot.add_argument("stage",help="time, main or a control such as base-A")
     speed = sub.add_parser("throughput",help="Verify CUDA graph replay on the selected released timing model")
     speed.add_argument("run",type=run_id)
+    lock = sub.add_parser("lock",help="Freeze the measured study conditions once, before the first study job")
+    lock.add_argument("--check",action="store_true",help="List outstanding development steps without writing")
     sub.add_parser("train",help="Train the next registered job after the protocol lock")
     pause = sub.add_parser("pause",help="Save and exit the named active training or evaluation worker")
     pause.add_argument("run",type=run_id)
@@ -135,6 +137,13 @@ def main(argv=None):
     os.environ.setdefault("TOKENIZERS_PARALLELISM","false")
     from . import phases
 
+    if args.command=="lock" and args.check:
+        from .study_lock import LOCK, lock_status, verify
+
+        if LOCK.exists():
+            verify()
+        print(json.dumps(lock_status(),indent=2))
+        return
     if args.command == "check":
         phases.rehearsal(args.folder)
         return
@@ -143,7 +152,11 @@ def main(argv=None):
     guard = ROOT/".runtime"/"gpu.lock"
     guard.parent.mkdir(exist_ok=True)
     with FileLock(guard,timeout=0):
-        if args.command=="play":
+        if args.command=="lock":
+            from .study_lock import create
+
+            print(json.dumps(create(),indent=2))
+        elif args.command=="play":
             from .public_player import play as decide
 
             decide(args.run,args.checkpoint,args.moves)

@@ -37,7 +37,18 @@ The last JSON line reports the chosen coordinate, the vector of root visits in b
 
 ## Inputs and run order
 
-`uv run --no-sync go-study fetch` downloads the two pinned original checkpoints to `GO_HUB_CACHE` and the [pinned KataGo assets](../protocol/engine.toml) to `GO_KATAGO`. It runs no network. The experiment uses actual full move histories, [Tromp–Taylor rules](https://tromp.github.io/go.html) and an independent score check with [sgfmill](https://mjw.woodcraft.me.uk/sgfmill/doc/1.1.1/boards.html). The teacher and evaluation networks are separate. On Windows the [engine launcher](../src/go_study/katago.py) adds the actual CUDA and cuDNN library directories from the pinned environment to the child process's [DLL search path](https://learn.microsoft.com/en-us/windows/win32/dlls/dynamic-link-library-search-order). This includes nested architecture directories in CUDA 13 wheels. The [engine settings](../protocol/analysis.cfg) disable symmetry pruning, random symmetries and root noise and retain pre-root history. KataGo search has internal sources of randomness that the [analysis API](https://github.com/lightvector/KataGo/blob/v1.19.0/docs/Analysis_Engine.md) does not seed per query. We retain its responses.
+`uv run --no-sync go-study fetch` downloads the two pinned original checkpoints to `GO_HUB_CACHE` and the [pinned KataGo assets](../protocol/engine.toml) to `GO_KATAGO`. It performs no model inference. The experiment uses actual full move histories, [Tromp–Taylor rules](https://tromp.github.io/go.html) and an independent score check with [sgfmill](https://mjw.woodcraft.me.uk/sgfmill/doc/1.1.1/boards.html). The teacher and evaluation networks are separate. On Windows the [engine launcher](../src/go_study/katago.py) adds the actual CUDA and cuDNN library directories from the pinned environment to the child process's [DLL search path](https://learn.microsoft.com/en-us/windows/win32/dlls/dynamic-link-library-search-order). This includes nested architecture directories in CUDA 13 wheels. The [engine settings](../protocol/analysis.cfg) disable symmetry pruning, random symmetries and root noise and retain pre-root history. KataGo search has internal sources of randomness that the [analysis API](https://github.com/lightvector/KataGo/blob/v1.19.0/docs/Analysis_Engine.md) does not seed per query. We retain its responses.
+
+To check the downloaded originals against their exact Hub revisions, use the [Hub checksum command](https://huggingface.co/docs/huggingface_hub/en/package_reference/cli#hf-cache-verify). The [recorded verification](../results/checks/qwen-cache.json) stores only the revisions, file counts and verification times. Repeating it reads the files and contacts the Hub without loading either model.
+
+```powershell
+$cache = uv run --no-sync python -c "from go_study.registry import CACHE; print(CACHE)"
+$inputs = (Get-Content -Raw results/checks/qwen-cache.json | ConvertFrom-Json).sources
+foreach ($model in $inputs) {
+    uv run --no-sync hf cache verify $model.id --revision $model.revision --cache-dir $cache --fail-on-missing-files --fail-on-extra-files
+    if ($LASTEXITCODE) { throw 'Checkpoint verification failed' }
+}
+```
 
 The following commands are the study maintainer's sequence. Each new model phase checks a verified public release. Keep model work out of the scripted check. A clean clone contains no maintainer credentials or receipt.
 
@@ -50,10 +61,22 @@ The following commands are the study maintainer's sequence. Each new model phase
 | `resume RUN_ID` | Continue an interrupted training run from its last verified local snapshot. |
 | `evaluate RUN_ID` | After the training release, compare start and finish with search, then direct play. Repeat the command to resume an interrupted evaluation. |
 | `pilot base-A` | After the first pilot's evaluation, check one common block starting at the original Base checkpoint. |
-| `pilot post-H` | Check the frozen-backbone control on separate development randomness. Other pure controls use their configuration IDs. |
+| `pilot post-H` | Check the frozen-backbone control on separate development randomness. |
+| `pilot post-B` | Check the tied move-token interface with LoRA and a value head. |
+| `pilot post-X` | Check memory and optimizer behavior when training the full text decoder and both heads. |
+| `lock --check` | Inspect pending development work. Reads only, without inference. |
+| `lock` | Create the dated study lock once, after reviews and public releases, before any study data. |
 | `train` | With the study lock in place, train only the next unreviewed [assignment](../protocol/jobs.csv). |
 
 A game uses zero-based moves, A1 first, increasing up the board, skipping the letter I. Pass is `size²`. Each compressed `results/local/RUN_ID/blocks/NN.jsonl.zst` contains all complete games from one block. The matching selection file lists sample IDs in optimization order. The trainer checks legality, provenance, signs, scores and policy support before use. `matches.jsonl.zst` holds the separate evaluation games. Use `replay FILE --index 0` to recompute the first score. [Source for game records](../src/go_study/rollout.py) and [match records](../src/go_study/evaluation.py).
+
+## Study lock
+
+The [development table](../reports/runs.md#development-before-the-study-lock) is generated from the same configuration objects and [match schedule](../src/go_study/evaluation.py) used by the worker. Base A runs a full block. Shorter checks exercise the frozen text model, tied vocabulary scores and full text updates. Every development model is trained with search, released, evaluated with search first, released again and reviewed. None of their outcomes enters the registered test.
+
+Run `uv run --no-sync go-study lock --check` to inspect local readiness without starting the GPU worker. A clean clone lacks maintainer release receipts, so it can still show missing local verifications. Before the first registered job, use `uv run --no-sync go-study lock` in a clean checkout after the last development release. It writes `results/lock.json`. Review the file, regenerate the paper and reports, merge the lock and publish the preflight release. The lock command rejects existing study folders to prevent a retrospective freeze. Keep the prior file if a change requires an [amendment](../reports/amendments.md).
+
+The [lock implementation](../src/go_study/study_lock.py) recomputes the timing choice and records the model revisions, update and search settings, sequence of assignments, openings, move codes, KataGo inputs, sample cutoff, execution precision, versioned software and hashes of core source files. It checks which models were evaluated and which weights they used. It never requires a win. The first-block checkpoint is an extra direct condition only for assignments that include it in [the register](../protocol/jobs.csv). Training, recovery and evaluation recheck the experiment specification and the next eligible assignment. The [checks and limits](../reports/reviews/06-study-lock.md) distinguish configuration consistency from numerical reproducibility.
 
 ## Local dashboard
 

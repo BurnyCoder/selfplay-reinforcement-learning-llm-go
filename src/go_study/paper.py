@@ -157,7 +157,7 @@ class Paper:
 
 def manuscript(data,path,assets):
     """Regenerate the narrative from committed measurements. Separate estimates from observations."""
-    day = date.fromisoformat(data["at"][:10]).strftime("%d %B %Y")
+    day = date.fromisoformat(data.get("as_of",data["at"])[:10]).strftime("%d %B %Y")
     p = Paper(path,day)
     c = data["counts"]
     trials = data["simulations"]

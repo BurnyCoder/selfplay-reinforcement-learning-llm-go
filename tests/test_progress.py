@@ -42,6 +42,8 @@ def test_estimate_uses_finished_selfplay_only_and_shows_the_actual_update_budget
     early = snapshot(live)
     assert "48/768" in status_text(early) and "3,072/49,152" in status_text(early)
     assert "projected" not in status_text(early)
+    live["collected"] = {"block":2,"positions":4386}
+    assert "4,386 collected for a 3,072-position sample" in status_text(snapshot(live))
     # A previous completed teacher block does not estimate the cost of fresh games.
     live["blocks"] = [{"block":1,"seconds":999,"source":"teacher","at":live["at"]}]
     assert "projected" not in status_text(snapshot(live))
