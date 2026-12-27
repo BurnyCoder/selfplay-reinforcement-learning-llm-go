@@ -17,7 +17,7 @@ def release(run,repeat):
     sample["observed"]["blocks"] = [dict(block,block=i,mean_reward=z,examples=64,
                                         distinct_examples=45,longest=200,visits=1024)
                                       for i,z in enumerate([-.5,.75],1)]
-    sample["training"].update(metrics=[dict(block=i,step=i,value_mse=.5/i,policy=2/i) for i in [1,2]],
+    sample["training"].update(metrics=[{"block":i,"step":i,"value_mse":.5/i,"policy":2/i} for i in [1,2]],
                               updates=2,examples=128)
     x = sample["observed"]["examples"]["1"]
     x.update(board=["O........"]+["........."]*8,turn=1,tokens=[1]*12000+[2],

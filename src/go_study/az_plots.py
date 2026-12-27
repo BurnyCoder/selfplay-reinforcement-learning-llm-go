@@ -95,7 +95,7 @@ def results(r):
         point = v["points"]/v["games"]
         lo,hi = v["interval"]
         x1,x2 = 628+520*lo,628+520*hi
-        color = GREEN if label.startswith("Final") or label.startswith("Reserved") else RUST
+        color = GREEN if label.startswith(("Final","Reserved")) else RUST
         s.line(x1,y-7,x2,y-7,color,5)
         for end in (x1,x2):
             s.line(end,y-17,end,y+3,color,3)

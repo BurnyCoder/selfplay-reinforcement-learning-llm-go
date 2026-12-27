@@ -203,8 +203,7 @@ def brief(row,status=None):
             text += "\n\nFirst occupied position per mover result in the last self-play block. "
         else:
             text += "\n\nNo occupied positions occurred in the last block. "
-        text += (
-                 f"The result does not grade the reason or isolate the effect of this move. "
+        text += ("The result does not grade the reason or isolate the effect of this move. "
                  f"[Inputs and measurements]({link(run)}) · [Probabilities and visits]({EVIDENCE.replace(NAME,run)}) · "
                  f"[Adapters](https://huggingface.co/{settings(run)['model']})")
     return text
