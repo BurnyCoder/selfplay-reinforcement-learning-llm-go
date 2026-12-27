@@ -3,6 +3,39 @@
 **Independent engineering check · 27 December 2026.** A write failed at the end of a block of the post-trained development run. This analysis was added after the failure. It follows the [registered failure policy](../preregistration.md#decision-and-uncertainty) and does not change the study design. The pilot uses development randomness and has no weight in the primary test. [Progress](../progress.md) and [schedule](../runs.md) distinguish this work from registered training.
 
 <!-- begin recovery -->
+## Comparison of both attempts
+
+A checkpoint write failed in block 2 of dev-pilot-post-A-02. We repeated 48 updates on the same positions in the same order. The highest-scoring legal move differed on 96 of 3,072 positions (3.125%). Only the resumed updates feed the next player. This measures sensitivity during training.
+
+[Paired data](../../results/checks/pilot-recovery.json) · [Independent journal replay](../../results/checks/pilot-recovery-archive.json) · [Source comparison](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/compare/3d5a5d7d7af2a00071c429d1ab2d6ab2dca96005...3b3b97e7e172e78fc36351aee25b0498ae79d0a6)
+
+![Differences in raw scores and legal choices by update](../../docs/assets/recovery.png)
+
+| Absolute difference | First batch | Largest across batches | Last batch |
+|---|---:|---:|---:|
+| Logit | 0 | 0.530306 | 0.530306 |
+| Value prediction | 0 | 0.143637 | 0.13574 |
+| Cross-entropy | 0 | 0.013499 | 0.00516987 |
+| Outcome MSE | 0 | 0.026693 | 0.00266397 |
+| Summed loss | 0 | 0.0327191 | 0.00783348 |
+| Gradient norm | 1.04904e-05 | 3.83325 | 0.094883 |
+
+Both attempts started from the save after update 48. All predictions were identical on 1 of the 48 batches. The prediction rows show the largest absolute gap within each batch. The remaining rows compare batch summaries before taking an optimizer step. We reconstructed 96 retained updates on 6,144 positions with a maximum absolute loss discrepancy of 8.42e-07.
+
+## What the restart cost
+
+| Event | UTC |
+|---|---|
+| Started | 2026-12-26T23:13:30.778Z |
+| Saved | 2026-12-27T00:08:32.234Z |
+| Failed | 2026-12-27T00:15:10.275Z |
+| Restarted | 2026-12-27T00:17:24.185Z |
+| Restored | 2026-12-27T00:18:10.592Z |
+| Committed | 2026-12-27T00:24:41.931Z |
+
+From successful save to failed attempt took 398.041 s. The gap before starting again was 133.910 s and restoring took 46.407 s. These intervals add 578.358 s outside the retained trajectory. The next 391.339 s, through the new block event, cover the repeated optimization and save. Count this interval once. The event boundaries can differ slightly from synchronized block timings.
+
+The last archived pre-failure sample at 2026-12-27T00:10:18.137Z measured 44.5043 Wh of cumulative whole-GPU energy. It omits the remainder of that process. The meter starts again after a restart. The last worker's estimate alone understates total energy. [Archived readings](../../results/progress.json).
 <!-- end recovery -->
 
 ## What went wrong
