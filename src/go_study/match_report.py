@@ -75,7 +75,7 @@ def figure(row):
         for k,label in enumerate(("Start","Final","Gain (pp)")):
             s.label(x+400+90*k,214,label,17,MUTED,True,center=True)
         for i in (0,50,100):
-            pos = x+157+1.93*i
+            pos = x+152+1.78*i
             s.label(pos,214,f"{i}%",16,MUTED,center=True)
             s.line(pos,226,pos,493,"#d1dfd7",1.3)
         for i,bot in enumerate(SETTINGS):
@@ -83,7 +83,7 @@ def figure(row):
             s.label(x+22,y,LABELS[bot],18,INK,True,123)
             before,after = a[bot]["score"],b[bot]["score"]
             for k,(v,tone) in enumerate(((before,MUTED),(after,GREEN))):
-                s.rect(x+157,y-18+12*k,1.93*v,9,tone)
+                s.rect(x+152,y-18+12*k,1.78*v,9,tone)
                 s.label(x+400+90*k,y,f"{v:.2f}",18,tone,center=True)
             gain = after-before
             s.label(x+580,y,f"{gain:+.2f}",18,RUST if gain<0 else GREEN if gain>0 else INK,True,center=True)

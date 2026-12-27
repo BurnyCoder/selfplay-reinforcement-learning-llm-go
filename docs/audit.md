@@ -88,6 +88,22 @@ uv run --no-sync hf download BurnyCoder/qwen-go-selfplay --repo-type dataset --i
 uv run --no-sync go-study pilot-values --folder ".runtime/public/runs/$run"
 ```
 
+## Paired matches
+
+The [match review](../reports/reviews/12-paired-examples.md) fixes the example by schedule. The [paired verifier](../src/go_study/paired_play.py) recomputes the signed results, official scores and opening comparisons from the [evaluation archive](../src/go_study/evidence.py). Its extra pass replay covers only the main post-trained development pilot. It scores the first winning second pass for the learner. A win already taken, a win delayed and a game without such a choice all add zero points. The resulting hypothetical totals have no role in the registered test.
+
+After an evaluated release, the following commands select the most recent evaluated player and check its public records on CPU. Use an empty target directory and the revision matching your checkout when reproducing an older release.
+
+```powershell
+$study = Get-Content -Raw results/study.json | ConvertFrom-Json
+$run = ($study.runs | Where-Object { $_.evaluation } | Select-Object -Last 1).id
+if (-not $run) { throw "No evaluated release in this checkout" }
+uv run --no-sync hf download BurnyCoder/qwen-go-selfplay --repo-type dataset --include "runs/$run/*" --local-dir .runtime/matches
+uv run --no-sync go-study verify-matches $run --folder ".runtime/matches/runs/$run"
+```
+
+The verification matches model export digests in the match identity to the public reload record. It checks every game against its planned color, opening, opponent and seed. [Opponent checks](../src/go_study/evaluation.py) recompute the simple bots, validate the classical UCT visit budget and chosen maximum, and reparse recorded KataGo requests and responses with the pinned evaluation identity. The verifier checks played actions against saved probabilities and visits. It does not rerun Qwen, the UCT rollouts or KataGo, and it cannot establish that the logs represent unique optimal moves. The [methods review](../reports/standardized-methods-review.md) explains how histories affect positional superko and legal moves.
+
 ## Fixed-batch diagnostic
 
 The [development protocol](../reports/reviews/07-fixed-batch.md) selects the first eligible observation for each combination of color and signed outcome in the post-trained pilot's initial training permutation. This exercises the real adapter and both heads on visit targets from self-play. It deliberately reuses examples. It has no evaluation matches, does not alter the pilot's final weights and never enters a registered score.
