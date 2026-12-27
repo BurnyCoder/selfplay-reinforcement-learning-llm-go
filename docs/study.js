@@ -275,7 +275,12 @@ function valueReplay(){
     el("drawReplay").hidden=false;
     // Keep the illustrated game fixed when the block selector changes. Load media only on demand.
     // https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/video
-    if(data.draws.blocks.some(b=>b.examples?.both)){
+    const game=data.draws.blocks.find(b=>b.examples?.both)?.examples.both;
+    if(game){
+      const [black,white]=game.placed;
+      // No removals or awarded empty points. In this draw the difference is exactly komi.
+      put("drawScore",`Draw · ${black} = ${white} + ${black-white}. White's ${black-white} points of komi `+
+        `offset Black’s extra stones. All ${game.unclaimed} empty points were neutral. Both sides received zero reward.`);
       const movie=el("drawMovie").querySelector("video");
       movie.poster="assets/draw-cover.png";
       movie.src="assets/draw.webm";

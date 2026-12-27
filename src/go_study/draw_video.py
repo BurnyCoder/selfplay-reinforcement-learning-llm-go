@@ -29,10 +29,13 @@ def transcript(ex):
     """
     black,white = ex["placed"]
     bp,wp = ex["passes"]
+    def frequency(n):
+        return "once" if n==1 else f"{n} times"
+
     return (f"The [silent video](../../docs/assets/draw.webm) shows `{ex['id']}`. "
             f"The marker follows the latest placement. Black places {black} stones and passes "
-            f"{bp} time{'s' if bp!=1 else ''}. White places {white} stones and passes "
-            f"{wp} time{'s' if wp!=1 else ''}. No stones leave the board. The last two turns are passes. "
+            f"{frequency(bp)}. White places {white} stones and passes {frequency(wp)}. "
+            "No stones leave the board. The last two turns are passes. "
             f"All {ex['unclaimed']} empty points are neutral. White receives {KOMI[ex['size']]} points "
             f"of komi, so both sides finish on {black} and each receives reward zero.")
 
