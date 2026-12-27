@@ -1,7 +1,5 @@
-# What the language experiment tests
+# Why the stopping rule changed
 
-Primary language experiment · training and matched results pending.
+The stopped 12-token run reached the cutoff on 44/44 root explanations. 5/16 self-play games finished before the pause, with 0 optimizer updates. On the first empty board, Qwen gave pass 76.7% and A1 2.3%. Search visited them 4 and 2 times in 16 traversals. Self-play sampled A1. These games are excluded from later training.
 
-An earlier player with two extra Go heads lost every searched game against its start in the [first comparison](../head-to-head/experiment.md). We therefore test a player using only the existing vocabulary. The [separate chat probe](../dev-language-probe-post-A-02/experiment.md) motivates recording the actual pre-search reason and all outcomes, including truncated answers.
-
-[Protocol](../../language-protocol.md) · [Implementation check](../../reviews/30-alphazero.md) · [Settings](../../../protocol/language.toml)
+The first answer ends in the middle of a sentence. [Saved game prefixes and complete model outputs](../../../results/checks/language-cap.json). The replacement preserves every generated word until Qwen ends its message. It also removes the letter mask and the instruction to be brief. The combined changes preclude attributing future differences to the length rule alone.

@@ -21,6 +21,8 @@
 
 <!-- begin language-az -->
 **Primary language experiment · training and matched results pending.**
+
+**Why remove the cutoff?** The stopped 12-token run reached the cutoff on 44/44 root explanations. 5/16 self-play games finished before the pause, with 0 optimizer updates. On the first empty board, Qwen gave pass 76.7% and A1 2.3%. Search visited them 4 and 2 times in 16 traversals. Self-play sampled A1. These games are excluded from later training. The first response ended mid-sentence at ` With White having a strong advantage and two passes ending play in`. [All saved positions](results/checks/language-cap.json).
 <!-- end language-az -->
 
 [Primary protocol and exact loss](reports/language-protocol.md) · [Settings](protocol/language.toml) · [Design review](reports/reviews/29-language-design.md) · [Interactive comparison](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#methods)
