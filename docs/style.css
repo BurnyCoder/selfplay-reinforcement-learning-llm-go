@@ -201,16 +201,16 @@ footer{padding:36px 0 48px;color:var(--copy);font-size:14px}
 
 /* Keep both opponents and both search settings together even on a narrow phone. */
 @media(max-width:850px) {
-  :is(#comparisons,#randomCounts).table { background:transparent;overflow:visible }
-  :is(#comparisons,#randomCounts) table { display:block }
-  :is(#comparisons,#randomCounts) thead { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%) }
-  :is(#comparisons,#randomCounts) tbody { display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr)) }
-  :is(#comparisons,#randomCounts) tr { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-radius:.7rem;
+  .evidence.table { background:transparent;overflow:visible }
+  .evidence table { display:block }
+  .evidence thead { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%) }
+  .evidence tbody { display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr)) }
+  .evidence tr { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-radius:.7rem;
     overflow:hidden;background:var(--paper);border:1px solid var(--stroke) }
-  :is(#comparisons,#randomCounts) td { text-align:left;padding:.6rem .9rem;white-space:normal;font-weight:600 }
-  :is(#comparisons,#randomCounts) td:first-child { grid-column:1/-1;background:var(--ink);color:var(--paper);padding:.8rem .9rem }
+  .evidence td { text-align:left;padding:.6rem .9rem;white-space:normal;font-weight:600 }
+  .evidence td:first-child { grid-column:1/-1;background:var(--ink);color:var(--paper);padding:.8rem .9rem }
   #comparisons td:first-child a { color:var(--paper) }
-  :is(#comparisons,#randomCounts) td:not(:first-child)::before { content:attr(data-label);display:block;
+  .evidence td:not(:first-child)::before { content:attr(data-label);display:block;
     font-weight:400;font-size:.81rem;color:var(--copy);margin-bottom:.12rem }
   #comparisons td:nth-child(2) { grid-column:1/-1;display:flex;align-items:baseline;gap:.6rem;padding-block:.3rem }
 }

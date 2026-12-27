@@ -601,6 +601,10 @@ function showMatches(m,d){
   put("randomNote",d.note);
   put("randomStory",d.story);
   put("randomMath",d.check);
+  if(d.simulation){
+    put("simulatedPass",d.simulation.note);
+    evidenceGrid("simulatedVisits",d.simulation.columns,d.simulation.rows);
+  }
   evidenceGrid("randomCounts",["Qwen","W/D/L","Qwen passes","Bot passes","Expected","Behind","Capture"],d.rows);
   const t=d.trial,picker=el("randomChoice");
   picker.replaceChildren(new Option("Pass · played","0"));
@@ -721,6 +725,17 @@ function populate(){
       a.href=figure.src;
       a.append(figure);
       box.append(a);
+    }
+    if(experiment.evaluation){
+      const metric=experiment===data.az?"az_passes":"numbers_passes",d=data[metric];
+      if(d){
+        const choices=make("div");
+        choices.id=metric;
+        choices.className="table evidence";
+        choices.tabIndex=0;
+        box.append(make("h4","When did each player pass?"),choices,make("p",d.note));
+        evidenceGrid(metric,d.columns,d.rows);
+      }
     }
     // The consecutive-turn illustration applies only to the starting probability player.
     const displayed=first&&!experiment.case?[]:Object.values(experiment.observed.examples);

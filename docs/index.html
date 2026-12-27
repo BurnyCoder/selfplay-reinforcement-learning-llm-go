@@ -32,7 +32,7 @@
   <section id="checkpointTable" aria-labelledby="compareTitle" hidden>
     <div class="kicker">Wins / draws / losses · 9×9</div>
     <h2 id="compareTitle">Can trained Qwen beat its starting checkpoint?</h2>
-    <div id="comparisons" class="table" tabindex="0"></div>
+    <div id="comparisons" class="table evidence" tabindex="0"></div>
     <p id="comparisonNote" class="small"></p>
     <p><a href="#randomPlay">Why could it lose to a random bot?</a> · <a href="#firstBlock">See the first training block</a></p>
   </section>
@@ -383,7 +383,7 @@
       <div class="kicker">Earlier post-trained Qwen · Go heads</div>
       <h3>Why could it lose to a random bot?</h3>
       <p id="randomNote"></p>
-      <div id="randomCounts" class="table" tabindex="0"></div>
+      <div id="randomCounts" class="table evidence" tabindex="0"></div>
       <p class="small">Pass counts exclude fixed openings and forced moves. Expected is the sum of the
         chances of passing if an action were drawn uniformly at each Qwen turn. Behind and Capture count
         passes while trailing on area or with a legal capture. Those descriptions can apply to the same turn.</p>
@@ -396,6 +396,10 @@
       <p id="randomScore" aria-live="polite"></p>
       <p class="small" id="randomMath"></p>
       <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/50-uniform.md">Check the calculation and its limits ↗</a>
+      <h4>Can the new search rule still choose a known loss?</h4>
+      <p id="simulatedPass"></p>
+      <div id="simulatedVisits" class="table evidence" tabindex="0"></div>
+      <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/51-pass-decisions.md">Why visit counts can still favor pass ↗</a>
     </div>
     <div id="captureReplay" class="chart" hidden>
       <div class="kicker">Checkpoint matches · Search on both sides</div>
