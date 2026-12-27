@@ -13,7 +13,7 @@
 
 Latest record **dev-timing9-post-A-01**. It completed 48 games and 82 optimizer updates in 43.7 minutes of recorded block time. The timing rule selects 9×9 and 3,072 positions per block. This measures throughput only.
 
-**Last operational snapshot** · 2026-12-27 01:10:52 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 4/16 blocks saved, 192/768 optimizer updates, 12,288/49,152 training positions processed · in progress. At 26.3 min per self-play block over 3 completed blocks, projected remaining training time was 5.25 h. Game lengths vary. Evaluation and publication take additional time.
+**Last operational snapshot** · 2026-12-27 01:52:46 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 6/16 blocks saved, 288/768 optimizer updates, 18,432/49,152 training positions processed · in progress. At 24.0 min per self-play block over 5 completed blocks, projected remaining training time was 3.99 h. Game lengths vary. Evaluation and publication take additional time.
 <!-- end status -->
 
 [Interactive study](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/) · [Paper](reports/paper.pdf) · [Summary](reports/summary.md) · [Hugging Face collection](https://huggingface.co/collections/BurnyCoder/learning-go-through-self-play-and-mcts-with-qwen-6b302d537f2cb348ec982765) · [Public evidence](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay) · [Glossary](docs/glossary.md)
@@ -37,9 +37,13 @@ In the last block of dev-timing9-post-A-01, 160/160 opening decisions with alter
 
 ### Did the player notice when it could end the game and win?
 
-In 4 of 4 pilot blocks, search predicted self-play outcomes with lower mean squared error than the network alone. A second pass would have won immediately in 439 positions. Search visited pass in 99 and the player chose it in 98. Taking the first winning second pass for either side would have changed 63 of 192 results. The player with that opportunity later drew 32 games and lost 31. This replay measures decisions in the recorded games. Playing strength requires separate matches. [All blocks and examples](reports/experiments/dev-pilot-post-A-02/values.md) · [Inspect the position](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#valueReplay)
+Search predicted self-play outcomes with lower mean squared error than the network alone in 6 of 6 blocks over full games and 4 of 6 in the opening. A second pass would have won immediately in 529 positions. Search visited pass in 150 and the player chose it in 149. Taking the first winning second pass for either side would have changed 68 of 400 results. The player with that opportunity later drew 35 games and lost 33. This replay measures decisions in the recorded games. Playing strength requires separate matches. [All blocks and examples](reports/experiments/dev-pilot-post-A-02/values.md) · [Inspect the position](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#valueReplay)
 
 ![Mean squared outcome errors on self-play moves and openings](docs/assets/values.png)
+
+### Did the same board receive the same scores?
+
+In the first 4 pilot blocks, 16,746 of 50,956 repeat predictions differed from the first reading of the same prompt under fixed weights. In 119 cases the two readings shared no highest-scoring legal move. Comparing each prompt with its first reading at the same batch size gave 0 differences in 31,458 repeats. These are network scores inside search. The actual player samples from visit counts. [Timing and numerical checks](reports/reviews/13-batch-timing.md).
 
 ### Did the restarted training reproduce the original updates?
 

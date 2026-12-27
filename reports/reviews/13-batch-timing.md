@@ -7,7 +7,46 @@
 [Go engines can reuse predictions](https://github.com/lightvector/KataGo/blob/v1.19.0/cpp/neuralnet/nneval.cpp#L1200-L1211). A full search often reaches a board that another search already evaluated. Avoiding a network call would save time. A shortcut that changes the network outputs could change how the tree grows. [PyTorch's numerical accuracy notes](https://docs.pytorch.org/docs/2.16/notes/numerical_accuracy.html#batched-computations-or-slice-computations) describe how different ways of grouping floating-point operations can affect a result. We asked what actually happened here.
 
 <!-- begin batches -->
-Awaiting replay.
+## Observations
+
+In the first 4 pilot blocks, 16,746 of 50,956 repeat predictions differed from the first reading of the same prompt under fixed weights. In 119 cases the two readings shared no highest-scoring legal move. Comparing each prompt with its first reading at the same batch size gave 0 differences in 31,458 repeats. These are network scores inside search. The actual player samples from visit counts.
+
+[Actor trace and pilot files](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay/tree/main/runs/dev-pilot-post-A-02) · [Computed counts](../../results/checks/pilot-batches.json)
+
+| Block | Calls | Inputs | Repeats | Changed | Different best sets | Disjoint | Repeated at same size | Changed at same size | Exact whole calls repeated |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 6,209 | 65,385 | 11,016 | 1,586 | 20 | 20 | 6,786 | 0 | 320 |
+| 2 | 7,798 | 59,556 | 13,070 | 6,091 | 44 | 44 | 6,955 | 0 | 1,250 |
+| 3 | 4,987 | 53,505 | 13,043 | 4,131 | 22 | 22 | 8,931 | 0 | 246 |
+| 4 | 4,209 | 45,860 | 13,827 | 4,938 | 33 | 33 | 8,786 | 0 | 95 |
+
+| Block | Largest absolute logit difference | Largest absolute value difference |
+|---:|---:|---:|
+| 1 | 0.007874 | 0.004336 |
+| 2 | 0.046079 | 0.006111 |
+| 3 | 0.076077 | 0.030293 |
+| 4 | 0.104462 | 0.008338 |
+
+## How long did calls take?
+
+| Boards in later call | Adjacent prediction records | Median gap (ms) |
+|---:|---:|---:|
+| 1 | 3,168 | 184 |
+| 2 | 1,424 | 183 |
+| 3 | 886 | 182 |
+| 4 | 915 | 183 |
+| 5 | 803 | 183 |
+| 6 | 626 | 179 |
+| 7 | 610 | 183 |
+| 8 | 741 | 183 |
+| 9 | 704 | 186 |
+| 10 | 771 | 184 |
+| 11 | 697 | 185 |
+| 12 | 794 | 186.5 |
+| 13 | 865 | 197 |
+| 14 | 925 | 211 |
+| 15 | 1,532 | 223 |
+| 16 | 6,271 | 240 |
 <!-- end batches -->
 
 ## How to interpret the comparison

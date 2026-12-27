@@ -1,6 +1,6 @@
 # What the saved games show
 
-In 4 of 4 pilot blocks, search predicted self-play outcomes with lower mean squared error than the network alone. A second pass would have won immediately in 439 positions. Search visited pass in 99 and the player chose it in 98. Taking the first winning second pass for either side would have changed 63 of 192 results. The player with that opportunity later drew 32 games and lost 31. This replay measures decisions in the recorded games. Playing strength requires separate matches.
+Search predicted self-play outcomes with lower mean squared error than the network alone in 6 of 6 blocks over full games and 4 of 6 in the opening. A second pass would have won immediately in 529 positions. Search visited pass in 150 and the player chose it in 149. Taking the first winning second pass for either side would have changed 68 of 400 results. The player with that opportunity later drew 35 games and lost 33. This replay measures decisions in the recorded games. Playing strength requires separate matches.
 
 [Errors, positions and denominators](values.md) · [Restart and numerical limits](../../reviews/08-recovery.md) · [Exploratory analysis plan](../../reviews/10-development-values.md)
 

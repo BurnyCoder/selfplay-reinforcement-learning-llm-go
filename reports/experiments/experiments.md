@@ -4,7 +4,7 @@
 
 Latest record **dev-timing9-post-A-01**. It completed 48 games and 82 optimizer updates in 43.7 minutes of recorded block time. The timing rule selects 9×9 and 3,072 positions per block. This measures throughput only.
 
-**Last operational snapshot** · 2026-12-27 01:10:52 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 4/16 blocks saved, 192/768 optimizer updates, 12,288/49,152 training positions processed · in progress. At 26.3 min per self-play block over 3 completed blocks, projected remaining training time was 5.25 h. Game lengths vary. Evaluation and publication take additional time.
+**Last operational snapshot** · 2026-12-27 01:52:46 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 6/16 blocks saved, 288/768 optimizer updates, 18,432/49,152 training positions processed · in progress. At 24.0 min per self-play block over 5 completed blocks, projected remaining training time was 3.99 h. Game lengths vary. Evaluation and publication take additional time.
 
 A game is a full alternating trajectory through two passes. An update fits one effective batch of positions. Points measure wins plus half the draws. A percentage point (pp) is the difference of two scores measured in percent. Search shows how the model plays with a lookahead budget. Direct play tests the learned policy alone. There is no unique ground-truth move. See the [glossary](../../docs/glossary.md), [training schedule](../runs.md), [thresholds](../preregistration.md) and [lessons](learnings.md).
 
