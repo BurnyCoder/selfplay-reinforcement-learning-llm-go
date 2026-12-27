@@ -64,17 +64,34 @@ def test_immediate_terminal_pass_values_and_unvisited_actions():
 
     # B passes, W declines an immediate win, B passes and now W takes the win.
     g = game([49,0,49,49],[0.]*4)
+    g["id"] = "mock"
     for i,d in enumerate(g["decisions"]):
-        d.update(q=[0.]*50,visits=[0]*50,legal=[0,49])
+        d.update(q=[0.]*50,visits=[0]*50,legal=[0,49],policy=[.98]+[0]*48+[.02])
         if i==3:
             d["q"][-1] = 1.
             d["visits"][-1] = 16
     seen = pass_counts([g])
     assert seen["win"]=={"opportunities":2,"visited":1,"played":1,"forced":0}
     assert seen["loss"]["played"]==0
+    assert seen["first"]["delayed"]==1 and sum(seen["first"].values())==1
+    assert seen["example"]["ply"]==2
+    assert seen["example"]["actual"]=="A1"
+    assert seen["example"]["pass_margin"]==-9
     g["decisions"][-1]["q"][-1] = -1.
     with pytest.raises(ValueError,match="terminal"):
         pass_counts([g])
+
+
+def test_first_win_is_relative_to_the_eligible_mover():
+    from go_study.value_check import first_win
+
+    # White can win after an opening pass. Black later wins by surrounding the board.
+    g = game([49,0,1,49,7,49,49],[0.]*7)
+    assert g["winner"]==1
+    assert first_win(g)==(1,-9,"loss")
+    # Restricting the counterfactual to Black advances to a later opportunity.
+    assert first_win(g,1)==(6,40,"taken")
+    assert first_win(game([0,1,49,49],[0.]*4),1) is None
 
 
 def test_include_only_contiguous_committed_pilot_blocks(tmp_path):
