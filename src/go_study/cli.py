@@ -54,6 +54,9 @@ def main(argv=None):
     verify = sub.add_parser("verify-updates",help="Recompute all policy and outcome losses without a model")
     verify.add_argument("run",type=run_id)
     verify.add_argument("--folder",type=Path,help="Local directory containing the public run files")
+    matches = sub.add_parser("verify-matches",help="Recount released panels and paired decisions on CPU")
+    matches.add_argument("run",type=run_id)
+    matches.add_argument("--folder",type=Path,help="Local directory containing the public run files")
     recovery = sub.add_parser("verify-recovery",help="Reconstruct both attempts at the interrupted pilot block")
     recovery.add_argument("--folder",type=Path,help="Directory containing the public pilot files")
     values = sub.add_parser("pilot-values",help="Compare the pilot's root predictions to its own game results")
@@ -95,6 +98,16 @@ def main(argv=None):
 
         paired = verify(args.folder or LOCAL/read_json(SUMMARY)["run_id"])
         print(json.dumps({k:v for k,v in paired.items() if k!="steps"},indent=2))
+        return
+    if args.command=="verify-matches":
+        from .paired_play import verify
+        from .records import read_json
+        from .registry import RESULTS
+
+        saved = read_json(RESULTS/"runs"/f"{args.run}.json")
+        if saved["config"]["job"]["run_id"]!=args.run or "evaluation" not in saved:
+            raise ValueError("Expected an evaluated run")
+        print(json.dumps(verify(args.folder or LOCAL/args.run,saved),indent=2))
         return
     if args.command=="verify-updates":
         from .audit import verify_updates
