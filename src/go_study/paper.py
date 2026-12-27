@@ -66,6 +66,7 @@ REFS = [
     ("Repeated prompts, legal move sets and timing under recorded search.",BASE+"reports/reviews/13-batch-timing.md"),
     ("PyTorch. Numerical accuracy of batched operations.",
      "https://docs.pytorch.org/docs/2.16/notes/numerical_accuracy.html#batched-computations-or-slice-computations"),
+    ("Tied scores. Time split, prediction, game histories and exact counts.",BASE+"reports/reviews/14-drawn-games.md"),
 ]
 
 
@@ -511,6 +512,41 @@ def manuscript(data,path,assets):
             "verify the changed result by scoring the unchanged prefix plus one pass. This post hoc "
             "intervention does not estimate what the model would learn with the rule enabled. The registered "
             "players and scores are unchanged [8][16][20][30].",9.6)
+    if data.get("draws"):
+        from .draw_scores import FIRST, LAST
+        from .draw_scores import note as draw_note
+
+        d = data["draws"]
+        p.page("Appendix   /   Self-play scores")
+        p.head("When can passes account for the final score?")
+        p.p(draw_note(d)+" [20][33]")
+        p.figure(assets/"draws.png",610/1440)
+        p.p("The first draw of each kind in block and game order. A turn is either a stone placement or "
+            "a pass. A point is awarded to a color if occupied by it or if empty and connected through "
+            "empty points to that color alone [8][24][33].",8.7,color=MUTED)
+        p.head("An accounting identity",12)
+        p.p("For each side, subtract passes from turns to count stones placed. Subtract all stones removed, "
+            "including self-captures, to obtain the final number of stones. Add empty points awarded, "
+            "then give White komi. With neither removals nor empty points awarded, a tie requires Black "
+            "to have placed exactly as many extra stones as White received in komi [8][17][33].",9.6)
+        fields = ("games","draws","neither","selected_draws","selected")
+        counts = []
+        for lo,hi in [(1,FIRST-1),(FIRST,LAST)]:
+            group = [r for r in d["blocks"] if lo<=r["block"]<=hi]
+            results = [f"{sum(r[k] for r in group):,}" for k in fields] if group else ["—"]*len(fields)
+            counts.append((f"{lo}–{hi}",len(group),*results))
+        p.table(["Window","Blocks seen","Games","Draws","Both","Zero targets","Selected"],counts,
+                [.13,.18,.13,.12,.1,.18,.16],19,8.5)
+        p.p("Both counts draws with neither a stone lost nor an empty point scored. Zero targets counts "
+            "sampled training positions from draws. A long game contributes more candidate positions "
+            "than a short one. No selected position enters the calculation as a separate game [20][33].",
+            8.7,color=MUTED)
+        p.head("Timing and uncertainty",12)
+        p.p(f"The first {FIRST-2} blocks motivated the question. Block {FIRST-1} was in progress when "
+            f"we recorded the prediction that a strict majority of drawn games in blocks {FIRST}–{LAST} "
+            "would satisfy both conditions. We require the whole window and at least one draw. The same "
+            "model evolves throughout this pilot. The count cannot measure repeatability across training "
+            "seeds, establish strategic intent or show an advantage against fixed opponents [16][33].",9.6)
     if data.get("batches"):
         from .batch_report import note as batch_note
 
@@ -563,7 +599,7 @@ def manuscript(data,path,assets):
         p.text(p.left,p.y,text,size,"Body",GREEN)
         p.c.linkURL(url,(p.left,p.height-p.y-3,p.left+p.w,p.height-p.y+9),relative=0,thickness=0)
         # Reserve the bottom of the page for both disclosure paragraphs.
-        p.y += 2.8
+        p.y += 2.4
     p.y += 15
     p.head("Research transparency",11)
     p.p("The preregistration predates model inference. The execution-order amendment preserves the direct "

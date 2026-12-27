@@ -136,10 +136,12 @@ def test_local_match_reports_only_the_actual_batch(tmp_path):
 
 def test_pilot_value_selector_links_each_example_to_its_own_block(tmp_path):
     """The first recorded missed win may still end in a real win by that player."""
+    from go_study.draw_scores import RESULT as DRAW_RESULT
     from go_study.records import read_json
     from go_study.value_check import RESULT
 
     d = read_json(RESULT)
+    scores = read_json(DRAW_RESULT)["blocks"]
     with viewer(tmp_path/"absent.json",public=True) as page:
         expect(page.locator("#valueReplay")).to_be_visible(timeout=4500)
         for row in d["blocks"]:
@@ -147,6 +149,10 @@ def test_pilot_value_selector_links_each_example_to_its_own_block(tmp_path):
             expect(page.locator("#valueError")).to_contain_text(f'{row["all"]["network"]:.4f}')
             for source in ("network","search"):
                 expect(page.locator("#valueError")).to_contain_text(f'{row["opening"][source]:.4f}')
+            score = scores[row["block"]-1]
+            expect(page.locator("#drawCounts")).to_contain_text(f'{score["neither"]} of {score["draws"]} draws')
+            expect(page.locator("#drawCounts")).to_contain_text(
+                f'{score["selected_draws"]:,} of {score["selected"]:,} selected')
             ex = row["passes"]["example"]
             if ex:
                 assert page.locator("#valuePrompt").inner_text().strip()==ex["prompt"].strip()

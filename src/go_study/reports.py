@@ -382,6 +382,16 @@ def render_reports(data,history=()):
                     f" [All blocks and examples](reports/experiments/{rid}/values.md) · "
                     f"[Inspect the position]({SITE}#valueReplay)\n\n"
                     "![Mean squared outcome errors on self-play moves and openings](docs/assets/values.png)")
+    if data.get("draws"):
+        from .draw_scores import note as draw_note
+        from .draw_scores import report as draw_report
+
+        d = data["draws"]
+        update(REPORTS/"reviews"/"14-drawn-games.md","totals",draw_report(d))
+        insights.append(draw_note(d)+" [What determined the tied scores](reviews/14-drawn-games.md).")
+        diagram += ("\n\n### Why did these games tie?\n\n"+draw_note(d)+
+                    f" [Score breakdown](reports/reviews/14-drawn-games.md) · [Examples]({SITE}#drawReplay)\n\n"
+                    "![First examples of two ways the final score tied](docs/assets/draws.png)")
     if data.get("batches"):
         from .batch_report import note as batch_note
         from .batch_report import report as batch_report
@@ -474,6 +484,12 @@ def build():
 
         data["values"] = read_json(values)
         check_values(data["values"],next((r for r in data["runs"] if r["id"]==data["values"]["run_id"]),None))
+    draws = RESULTS/"checks"/"pilot-draws.json"
+    if draws.exists():
+        from .draw_scores import check as check_draws
+
+        data["draws"] = read_json(draws)
+        check_draws(data["draws"],data["values"])
     batches = RESULTS/"checks"/"pilot-batches.json"
     if batches.exists():
         from .actor_batches import check as check_batches
