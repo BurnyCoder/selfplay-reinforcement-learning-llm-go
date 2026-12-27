@@ -67,6 +67,10 @@ REFS = [
     ("PyTorch. Numerical accuracy of batched operations.",
      "https://docs.pytorch.org/docs/2.16/notes/numerical_accuracy.html#batched-computations-or-slice-computations"),
     ("Tied scores. Time split, prediction, game histories and exact counts.",BASE+"reports/reviews/14-drawn-games.md"),
+    ("Primary experiment. Token projections, search, training, hypotheses and comparison.",BASE+"reports/language-protocol.md"),
+    ("Leela Chess Zero. Win, draw and loss conversion.","https://lczero.org/dev/lc0/search/alphazero/"),
+    ("Silver et al. Mastering the game of Go with deep neural networks and tree search.","https://www.nature.com/articles/nature16961"),
+    ("DeepMind. AlphaGo Zero, starting from scratch.","https://deepmind.google/blog/alphago-zero-starting-from-scratch/"),
 ]
 
 
@@ -183,11 +187,11 @@ def manuscript(data,path,assets):
     p.text(p.width/2,201,"Hypercurious Lab    /    burian.lib@gmail.com",9.7,"Body",INK,True)
     p.y = 217
     p.head("Abstract",12)
-    p.p(f"Can a small, general language model improve its Go policy from its own games? We start with "
-        f"post-trained Qwen3.5-0.8B, then repeat from Base. Both players use {trials} simulations of Monte Carlo "
-        "tree search per self-play decision. Search visits provide policy targets. The signed result of a "
-        "completed game supplies the reward. A separate match with search disabled tests what the policy "
-        "retains. The preregistered endpoint concerns the probability that a Base training seed improves "
+    p.p("Can a language model learn Go from its own games? Our primary experiment uses post-trained "
+        "Qwen3.5-0.8B as AlphaZero’s network. After a short English reason, token scores give a policy "
+        "and a value. Monte Carlo tree search plays one move. LoRA learns from visit counts and final "
+        "outcomes. We test the updated player against its own start under equal search [34]. "
+        "The original protocol separately asks how often a Base training seed improves "
         f"by at least {data['threshold']} percentage points against two fixed opponents [16][18]. "
         f"{c['evaluated']} of {c['jobs']} assignments have complete match records [20]. "
         +("The original registered result is pending." if not data["assessment"]["decisions"]["base-A"]["p"]
@@ -215,8 +219,36 @@ def manuscript(data,path,assets):
         "efficient Go training [10] and a way to intervene on policy labels [11]. These interventions are "
         "scheduled separately from the initial pure self-play experiments.")
 
-    p.page("Learning algorithm")
-    p.head("3   Model and self-play reinforcement learning")
+    p.page("Primary experiment   /   Language and search")
+    p.head("Qwen as the policy and value network",17)
+    p.p("The primary player uses the released language projection for all predictions. For each new "
+        "nonterminal position generate a short public English reason from the board and side to move. "
+        "Append each cue to that identical prefix, without revealing either answer to the other [34].")
+    p.figure(assets/"language-az.png",638/1440)
+    p.p("At the move cue, normalize token logits over legal points and pass. The two letters of each "
+        "point form a single token with a leading space. At the outcome cue, normalize over win, draw "
+        "and loss. Let w and l be the win and loss probabilities from the mover’s perspective [34][35].",9.6)
+    p.formula("v = w − l          π(a) = N(a) / ∑ N(b)          loss = −∑ π(a) log p(a) + (v − z)²")
+    p.p("Use raw PUCT mean returns and negate the child value at each edge [12]. Sample a move from "
+        "visits during training. In evaluation use a most visited move. LoRA gradients pass through the "
+        "decoder processing the recorded reason. Its discrete selection has no separate gradient or "
+        "truth label. Scalar supervision does not calibrate all three outcome probabilities [1][7][34].",9.6)
+    p.head("Which part does search play?",12)
+    p.table(["System","Policy and value","Source of Go training","Choice"],
+            [("Qwen language [34]","Shared vocabulary","Self-play, LoRA","MCTS"),
+             ("AlphaZero [1]","One network","Self-play","MCTS"),
+             ("AlphaGo Zero [37]","One network","Self-play","MCTS"),
+             ("AlphaGo [36]","Separate networks","Expert play + self-play","MCTS + rollouts"),
+             ("Qwen pilot [20]","Two new heads","Self-play, heads + LoRA","MCTS or direct")],
+            [.245,.235,.31,.21],17,8.4)
+    p.p("Only the first system generates a sentence before scoring positions. Its primary screen requires "
+        "a majority of outright wins over the initial export, then another majority on reserved openings. "
+        "Uniform legal play is a separate baseline. A single seed cannot support a population claim [34].",9.4)
+    p.p("The first implementation reads probabilities over Qwen tokens. A second will generate numeric "
+        "scores and value as text for search to parse. We will measure the effect of this precision and "
+        "runtime tradeoff against each interface’s own initial weights [34].",9.4)
+    p.page("Earlier protocol   /   Learning algorithm")
+    p.head("3   Numerical model and self-play reinforcement learning")
     p.p("The model reads an absolute-color text board, turn, komi, board size, previous move and pass state. "
         "The referee retains the full history and masks illegal actions. The text decoder receives no teacher "
         "answer or future outcome. A fixed prompt ends in a move cue. A linear head reads the final hidden state "
@@ -283,7 +315,7 @@ def manuscript(data,path,assets):
         "its two budgets before averaging over the five opponents. The evaluation network is distinct from the "
         "teacher. Use the same opening, color and opponent streams before and after training [16].")
     p.formula(f"Gain (pp) = 100 (final match points - initial match points) / {games}")
-    p.p(f"The sole primary claim is that more than half of new Base A seeds gain at least "
+    p.p(f"The original protocol tests whether more than half of new Base A seeds gain at least "
         f"{data['threshold']} percentage points in direct play. A one-sided exact binomial test at "
         f"{ev['alpha']} needs at least 13 of {n} successes, with a separate two-sided 95% exact interval "
         "[14][16][21]. Fewer leave the prediction unconfirmed. Games within a seed are dependent. Report "
@@ -678,7 +710,7 @@ def manuscript(data,path,assets):
         "data paths are in the linked protocol, review and release records. All tables and figures are built "
         "from the same checked-in evidence [19][20][22].",9)
     for i,(label,url) in enumerate(REFS,1):
-        p.y += 12.5
+        p.y += 10.96
         text = f"[{i}]  {label}"
         size = min(8.7,8.7*p.w/stringWidth(text,"Body",8.7))
         p.text(p.left,p.y,text,size,"Body",GREEN)

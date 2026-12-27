@@ -1,0 +1,20 @@
+# Prospective language-first primary experiment, separate from the archived v1 jobs.
+run = "dev-language-post-L-02"
+revision = "2fc06364715b967f1860aea9cf38778875588b17"
+size = 9
+blocks = 2
+parallel = 16
+minimum_positions = 256
+micro = 2
+trials = 16
+c_puct = 1.25
+reason_limit = 12
+reason_min = 3
+move_suffix = "\nMove:"
+outcome_suffix = "\nOutcome:"
+outcomes = [" win"," draw"," loss"]
+opening_seed = "language-az-openings-1"
+pairs_per_length = 4
+uniform_pairs_per_length = 2
+bootstrap = 10000
+model = "BurnyCoder/qwen-go-selfplay-dev-language"

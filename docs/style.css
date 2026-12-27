@@ -82,6 +82,10 @@ summary{font-weight:600;cursor:pointer}
 details pre{max-height:430px;overflow:auto;color:var(--paper);background:var(--ink);padding:22px;white-space:pre-wrap;word-break:break-word}
 /* A board prompt is a short fixed-width diagram. Keep the final rows and move cue visible. */
 #detail:has(pre){height:auto;min-height:151px;overflow:visible}
+#methods table{white-space:normal;line-height:1.5;min-width:720px}
+#methods td,#methods th{vertical-align:top;text-align:left}
+#methods tbody th{background:var(--paper);color:var(--ink);font-size:14px;text-transform:none;letter-spacing:0}
+#methods tbody tr:last-child>*{background:#e2f5ee;color:var(--ink);font-weight:600}
 #languageAnswer{overflow-wrap:anywhere;line-height:1.55}
 #detail pre{font:clamp(11px,3.2vw,14px)/1.25 "Consolas",monospace;color:var(--paper);margin:0;white-space:pre-wrap}
 label{color:var(--copy);font-size:14px}
@@ -163,3 +167,10 @@ footer{padding:36px 0 48px;color:var(--copy);font-size:14px}
 #moveTrace .played{background:#dff5eb;color:var(--ink);font-weight:700}
 #traceCaption,#tracePlay{overflow-wrap:anywhere}
 @media(max-width:600px){#moveTrace table{font-size:12px}#moveTrace td,#moveTrace th{padding:9px 4px}}
+
+.azBranches { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr)); gap:1rem; margin:1.2rem 0 }
+.azBranches article { padding:1rem 1.25rem; border-inline-start:.26rem solid #068161; background:#e9f4ed; color:#122f2a }
+.azBranches article + article { border-color:#c25b31; background:#fff0df }
+.azBranches h3 { margin:.12em 0; font-size:1.18rem }
+.azBranches p { margin:.35em 0; font-size:1rem }
+#primaryStatus { font-weight:650 }

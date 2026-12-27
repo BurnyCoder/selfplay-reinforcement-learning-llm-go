@@ -1,24 +1,53 @@
 # Can Qwen learn Go by playing itself?
 
-**The goal is for Qwen trained by self-play reinforcement learning with Monte Carlo tree search (MCTS) to beat the same Qwen before Go training.** Both sides get the same search budget. They play each opening twice and swap colors. We retest the first trained checkpoint to win a majority of the games on a fresh set of openings. [Head-to-head run plan](reports/runs.md#head-to-head-priority) · [Decision rule](reports/reviews/17-recovery-matches.md).
+**The goal is for Qwen trained by self-play reinforcement learning with Monte Carlo tree search (MCTS) to beat the same Qwen before Go training.** Both sides get the same search budget. They play each opening twice and swap colors. We retest the first trained checkpoint to win a majority of the games on a fresh set of openings. [Run plan](reports/runs.md#one-reason-and-one-move) · [Decision rule](reports/language-protocol.md#question-and-decision).
 
-**Our new primary experiment asks Qwen for a short English reason followed by one move.** Qwen will actually play that move. It will learn by playing both sides with MCTS. Reinforcement learning with verifiable rewards (RLVR) means the Go referee can check the result of the game and a specific claim about the move. A legal answer can still be a bad move, and a win does not prove that the explanation is true.
+## Primary experiment · Qwen as AlphaZero’s network
+
+**Qwen gives a short English reason, then its own vocabulary supplies both predictions that [AlphaZero](https://arxiv.org/pdf/1712.01815#page=3) needs.** On each new position, the model estimates which moves look promising and how well the player to move will do. Tree search uses both and plays **one move**. This happens for both colors during training, starting with [post-trained Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B).
+
+| After the same reason | What we read from Qwen | What search uses |
+|---|---|---|
+| `Move:` | A score for each legal point and pass, each written as one existing token | Probabilities over legal moves. For example, ` ee` is the center E5 in [SGF coordinates](https://www.red-bean.com/sgf/go.html). |
+| `Outcome:` | The next-token probabilities restricted to ` win`, ` draw` and ` loss` | [Win probability minus loss probability](https://lczero.org/dev/lc0/search/alphazero/), always for the player to move. |
+
+**Two ways to use Qwen tokens.** We will train the probability version above first. It preserves continuous predictions. In a separate experiment Qwen will write a numeric score for each point and pass, plus a numeric value. Search will read those numbers. Both versions use a reason first, the same search budget and exactly one played move. [Comparison and limits](reports/language-protocol.md#second-interface-written-numbers).
+
+**Self-play reinforcement learning updates only [LoRA adapters](https://arxiv.org/pdf/2106.09685v2) inside Qwen.** The referee checks how the finished game turned out. The policy learns from the fraction of searches that tried each move. The value learns the final win, draw or loss. The updated player generates the next games. This version has no new Go output layers, expert moves, capture bonus or separate reward for the wording. A win cannot establish that the reason is true.
+
+[Primary protocol and exact loss](reports/language-protocol.md) · [Settings](protocol/language.toml) · [Design review](reports/reviews/29-language-design.md) · [Interactive comparison](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#methods)
+
+![Qwen generates an English reason before the move and outcome branches. Search uses both, chooses one move and returns learning targets after play.](docs/assets/language-az.png)
+
+### How does this compare with AlphaGo and AlphaZero?
+
+<!-- begin methods -->
+| System | Neural network | How it learns Go | Who chooses the move? | English reason? |
+|---|---|---|---|---|
+| [Qwen language player](reports/language-protocol.md) | Qwen vocabulary for policy and value | Self-play updates LoRA from search visits and game outcomes | MCTS chooses one move | Yes, before both predictions |
+| [AlphaZero](https://arxiv.org/pdf/1712.01815#page=3) | One network, two heads | Self-play from random weights | MCTS | No |
+| [AlphaGo Zero](https://deepmind.google/blog/alphago-zero-starting-from-scratch/) | One Go network, two heads | Self-play from random weights | MCTS | No |
+| [AlphaGo](https://www.nature.com/articles/nature16961) | Separate policy and value networks | Human games and self-play RL | MCTS with fast rollouts | No |
+| [Qwen pilot](src/go_study/model.py) | Released Qwen and two new Go heads | Self-play updates adapters and heads | MCTS, or policy alone in direct tests | No |
+<!-- end methods -->
 
 **Can this player already beat random play? Does training help?** The released [post-trained Qwen](https://huggingface.co/Qwen/Qwen3.5-0.8B) already knows how to produce language. We will measure how often it beats the same uniform-random bot before and after Go training. The main test is whether the updated player beats its own starting checkpoint with equal search and both colors. We know neither answer yet.
 
 We chose this [new priority](reports/runs.md#one-reason-and-one-move) after seeing the losses below. Those games used numerical scores alone. A [separate chat probe](reports/reviews/27-language-probe.md) asks what Qwen would recommend on recorded positions. We keep the [original preregistered study](reports/preregistration.md) intact.
 
+## Earlier players and comparison experiments
+
 If none of the first three ordinary follow-ups wins a majority, we will test [Gumbel AlphaZero](https://openreview.net/pdf?id=bERaNdoegnO) earlier. It tries several candidate moves before spending more search on the most promising ones. We change how Qwen trains and give both players the same ordinary search in the match. [What we can learn from self-play chess](reports/reviews/21-chess-transfer.md) · [Checking for a chess search bug in Go](reports/reviews/25-chess-history.md) · [Conditional run matrix](reports/runs.md#conditional-gumbel-training) · [Check the algorithm](reports/reviews/24-gumbel-training.md).
 
-**First we train [post-trained Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) with search.** The model plays both Black and White on a 9×9 Go board. Before every self-play move, [AlphaZero-style Monte Carlo tree search](https://arxiv.org/pdf/1712.01815#page=3) tries 16 continuations, using Qwen’s move probabilities and estimated game outcome to guide the search.
+**The earlier pilot trained [post-trained Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) with search.** The model plays both Black and White on a 9×9 Go board. Before every self-play move, [AlphaZero-style Monte Carlo tree search](https://arxiv.org/pdf/1712.01815#page=3) tries 16 continuations, using Qwen’s move probabilities and estimated game outcome to guide the search.
 
-**The training is reinforcement learning.** The referee scores the finished game. A win earns +1, a draw 0 and a loss −1 from each player’s perspective. Search visits teach the policy head which moves to favor. The final reward teaches the value head to predict the result. We update both heads and small [LoRA adapters](https://arxiv.org/pdf/2106.09685v2#page=4) inside Qwen, then the updated player generates the next block of games. The first experiment uses no expert moves, labels or demonstrations. [How to check the updates from the saved games](docs/audit.md).
+**How the numerical pilot learned.** The referee scores the finished game. A win earns +1, a draw 0 and a loss −1 from each player’s perspective. Search visits teach the policy head which moves to favor. The final reward teaches the value head to predict the result. We update both heads and small [LoRA adapters](https://arxiv.org/pdf/2106.09685v2#page=4) inside Qwen, then the updated player generates the next block of games. The first experiment uses no expert moves, labels or demonstrations. [How to check the updates from the saved games](docs/audit.md).
 
 **We also test [Qwen3.5-0.8B-Base](https://huggingface.co/Qwen/Qwen3.5-0.8B-Base).** Each model starts from its own released weights. We begin with one development seed, use three study seeds per configuration before any further replications and leave the other 120 runs for the end. A [timing rule](reports/preregistration.md#pilot-and-final-lock) allows a common 7×7 fallback.
 
 **Evaluation also starts with search enabled.** We compare the starting and trained players, then turn search off and repeat on identical openings. Do the players retain what they learned without looking ahead? That is the [preregistered primary test for Base](reports/preregistration.md#question-and-prediction). We measure the extra strength from search separately. [Execution order and rationale](reports/amendments.md).
 
-**How can Qwen play before Go training?** Qwen starts with its released language weights. We attach two small layers with [random weights and zero biases](src/go_study/model.py#L77-L103). One assigns a score to each board point and to pass. The other estimates the outcome. They produce numbers immediately, even though neither layer has learned Go. The [referee](src/go_study/go.py) rules out illegal moves, and [search](src/go_study/search.py) can use exact results when it reaches the end of a game. The software turns the chosen move into a coordinate. This player generates no text tokens.
+**How did the pilot play before Go training?** Qwen starts with its released language weights. We attach two small layers with [random weights and zero biases](src/go_study/model.py#L77-L103). One assigns a score to each board point and to pass. The other estimates the outcome. They produce numbers immediately, even though neither layer has learned Go. The [referee](src/go_study/go.py) rules out illegal moves, and [search](src/go_study/search.py) can use exact results when it reaches the end of a game. The software turns the chosen move into a coordinate. This player generates no text tokens.
 
 **What does “untrained” mean here?** We save that exact player before its first Go update. Its preferences can be consistent even when they are wrong. We also play against a [different bot that picks uniformly at random](src/go_study/bots.py#L23-L29) from the legal moves, including pass. Both Qwen checkpoints get the same search budget and swap colors on every opening. [All games by color](reports/experiments/head-to-head/experiment.md) · [Reproduce the comparison](docs/audit.md#head-to-head) · [Follow-up tests with Base and different training lengths](reports/reviews/17-recovery-matches.md).
 

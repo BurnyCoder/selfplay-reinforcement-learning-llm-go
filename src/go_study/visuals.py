@@ -195,23 +195,23 @@ def brief(data,poster):
     s.line(60,92,1380,92,"#61837c")
     s.label(60,187,"Can Qwen learn Go",74,CREAM,True,753)
     s.label(60,273,"by playing itself?",74,CREAM,True,753)
-    s.label(64,348,"Post-trained Qwen starts with search.",31,MINT,True,730)
-    s.label(64,399,f"Both colors search {data['simulations']} continuations per move.",26,CREAM)
-    s.label(64,438,"The player learns from visits and the outcome.",26,CREAM,width=730)
-    s.label(64,477,"Then it plays again with the updated weights.",26,CREAM)
+    s.label(64,348,"Qwen plays AlphaZero’s network role.",31,MINT,True,730)
+    s.label(64,399,"A reason comes before policy and value tokens.",26,CREAM,width=730)
+    s.label(64,438,"MCTS plays one move. Both sides search.",26,CREAM,width=730)
+    s.label(64,477,"LoRA learns from visits and the final outcome.",26,CREAM,width=730)
     board(s,876,133,487,example)
     s.label(1120,666,game["label"]+"   /   next move "+example["action"],19,OCHRE,True,520,True)
     s.label(64,563,"TEST   /   SAME OPENINGS, BOTH COLORS",18,OCHRE,True)
-    s.label(64,613,"Search first. Then test direct play.",29,CREAM,True)
-    s.label(64,655,"Repeat from Base. Compare against random starts.",24,CREAM,width=755)
+    s.label(64,613,"Can it beat its own starting weights?",29,CREAM,True,width=745)
+    s.label(64,655,"Check a majority again on fresh openings.",24,CREAM,width=755)
     c = data["counts"]
     s.rect(0,723,1440,87,MINT)
-    s.label(60,779,f"{c['evaluated']} of {c['jobs']} study runs evaluated",29,INK,True)
+    s.label(60,779,f"{c['evaluated']} of {c['jobs']} original runs evaluated",29,INK,True)
     verdict = data["assessment"]["decisions"]["base-A"]["verdict"]
-    s.label(824,779,"Primary result   /   "+verdict,28,INK,True,555)
+    s.label(824,779,"Original Base test   /   "+verdict,28,INK,True,555)
     if poster:
         s.rect(0,810,1440,h-810,CREAM)
-        s.label(60,888,"A   /   WHAT CHANGES?",24,GREEN,True)
+        s.label(60,888,"A   /   ORIGINAL COMPARISONS",24,GREEN,True)
         rows = [("Initialization","Post-trained Qwen, Base Qwen or random weights"),
                 ("Policy","A Go head or one tied vocabulary row per move"),
                 ("Learning","Adapters and heads, heads alone or full text updates"),
@@ -222,7 +222,7 @@ def brief(data,poster):
             s.label(60,y,name,28,INK,True)
             s.label(440,y,answer,26,INK,width=930)
             s.line(60,y+22,1378,y+22,"#bdd3c8")
-        s.label(60,1340,"B   /   WHAT WOULD COUNT AS LEARNING?",24,GREEN,True)
+        s.label(60,1340,"B   /   EARLIER PREREGISTERED BASE TEST",24,GREEN,True)
         for j,(title,lines) in enumerate([
             ("Compare",["Tactical and UCT bots","Both colors per opening","Win 1, draw ½, loss 0"]),
             ("Subtract",["Final minus initial","Direct score for Base A",f"At least {data['threshold']} percentage points"]),
@@ -249,6 +249,9 @@ def brief(data,poster):
 
 def figures(data,folder):
     folder.mkdir(parents=True,exist_ok=True)
+    from .verbal import diagram
+
+    diagram().save(folder/"language-az.png")
     flow().save(folder/"architecture.png")
     brief(data,False).save(folder/"share.png")
     brief(data,True).save(folder/"poster.png")

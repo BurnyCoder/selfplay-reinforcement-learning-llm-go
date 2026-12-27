@@ -84,7 +84,8 @@ def choice(s,a,r,options):
 def decision(x):
     """Use probabilities and visits to describe what the player actually did."""
     ret = "no return estimate" if x["q"] is None else f"mean return {x['q']:+.3f}"
-    return f"{x['name']} ({x['p']:.2%} prior, {x['visits']} visits, {ret})"
+    visits = "visit" if x["visits"]==1 else "visits"
+    return f"{x['name']} ({x['p']:.2%} prior, {x['visits']} {visits}, {ret})"
 
 
 def note(r):

@@ -19,6 +19,8 @@ The [block records](dev-timing9-post-A-01/experiment.md#training-blocks) show th
 ## Run notes
 
 <!-- begin runs -->
+The [primary setup](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/language-protocol.md) trains post-trained Qwen with a reason before the two token distributions. It has no new Go output layers. Earlier timings omit language generation and cannot predict its cost.
+
 ### Follow-up results against the starting weights
 
 Wins, draws and losses refer to the trained player. A draw earns half a point. Each new pair uses both colors on the same board. Only a repeat uses the reserved openings.

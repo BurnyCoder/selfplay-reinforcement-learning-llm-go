@@ -272,7 +272,10 @@ def study_text(data,*,goal=True):
     if data.get("projection"):
         text += "\n\n**Time estimate** · "+data["projection"]
     if goal:
-        text = ("**Primary experiment going forward** · Qwen gives a reason and one move in MCTS self-play. "
+        text = ("**Primary experiment** · Qwen fills the role of AlphaZero’s network. After a short English reason, "
+                "Qwen’s own vocabulary gives a legal policy and a value for the mover. MCTS selects one move. "
+                "Only LoRA learns from root visits and game outcomes. First use the probabilities of Qwen tokens, "
+                "then test a second player that writes numeric scores and a value in tokens. "
                 "Can it beat uniform random play before Go training? Can reinforcement learning make it "
                 "beat its own starting checkpoint with equal search on both sides? Test both colors and "
                 "repeat the first searched majority on new openings. "
@@ -380,6 +383,12 @@ def render_reports(data,history=()):
     # The README opens with the goal in plain language. Keep it once on each surface.
     update(ROOT/"README.md","status",study_text(data,goal=False))
     update(ROOT/"README.md","scores",comparison)
+    methods = ["| System | Neural network | How it learns Go | Who chooses the move? | English reason? |",
+               "|---|---|---|---|---|"]
+    for row in data["methods"]:
+        methods.append(f"| [{row['name']}]({row['link']}) | {row['network']} | {row['training']} | "
+                       f"{row['choice']} | {row['reason']} |")
+    update(ROOT/"README.md","methods","\n".join(methods))
     diagram = ""
     if data["runs"]:
         from .diagnostics import interpretation, pilot_comparison, pilot_row
@@ -610,6 +619,9 @@ def render_reports(data,history=()):
         ev = latest["evaluation"]
         if "resources" in ev:
             compute += "\n\nEvaluation. "+resources({"id":latest["id"],"resources":ev["resources"]})
+    insights.insert(0,f"The [primary setup]({GIT}/blob/main/reports/language-protocol.md) trains post-trained "
+                    "Qwen with a reason before the two token distributions. It has no new Go output layers. "
+                    "Earlier timings omit language generation and cannot predict its cost.")
     status = [main,compute,*insights]
     update(REPORTS/"progress.md","status","\n\n".join(status))
     update(REPORTS/"progress.md","history",history_text(history) if history else "No snapshots yet.")
@@ -624,7 +636,7 @@ Post-trained Qwen starts with search-guided reinforcement learning. A rule engin
 
 {chr(10).join(insights)}
 
-## Matched model comparisons
+## Matched model comparisons in the earlier protocol
 
 Mean changes are percentage points on the fixed tactical and classical MCTS panel. Each row aggregates only evaluated study seeds. [Protocol](preregistration.md) · [Matched effects and thresholds](comparisons.md) · [Raw records]({HUB})
 
@@ -760,7 +772,9 @@ def build():
                 if "captures" in roots:
                     pair["captures"] = capture_report(pair,roots["captures"])
     from . import language_probe, language_report
+    from .verbal import compare
 
+    data["methods"] = compare()
     if language_probe.FILE.exists():
         raw = read_json(language_probe.FILE)
         data["language"] = language_report.compact(raw)
