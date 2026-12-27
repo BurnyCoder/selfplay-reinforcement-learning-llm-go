@@ -121,8 +121,8 @@ def brief(r,*,complete=False):
     from .az_report import example
 
     run = identity(r)
-    parts = [summary(r),f"[Block record]({GIT}/blob/main/results/checks/{path(run).name}) · "
-             f"[Checks and timing]({link(run)}#first-block)"]
+    parts = [summary(r),(f"[Block record]({GIT}/blob/main/results/checks/{path(run).name}) · "
+             f"[Checks and timing]({link(run)}#first-block)")]
     if not complete:
         parts.append(f"![First block training losses and replay rewards](docs/assets/training-{run}.png)")
     if run==NAME:
