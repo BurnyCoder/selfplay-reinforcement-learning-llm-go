@@ -603,7 +603,9 @@ function showMatches(m,d){
   put("randomMath",d.check);
   if(d.simulation){
     put("simulatedPass",d.simulation.note);
-    evidenceGrid("simulatedVisits",d.simulation.columns,d.simulation.rows);
+    const labels=["Black loss","Draw","Black win"];
+    const hypothetical=d.simulation.rows.map(([z,...rest])=>[labels[Number(z)+1]+" ("+Number(z)+")",...rest]);
+    evidenceGrid("simulatedVisits",d.simulation.columns,hypothetical);
   }
   evidenceGrid("randomCounts",["Qwen","W/D/L","Qwen passes","Bot passes","Expected","Behind","Capture"],d.rows);
   const t=d.trial,picker=el("randomChoice");

@@ -21,4 +21,16 @@ Black was 5 points behind on turn 41. White had passed. Qwen assigned pass 98.58
 
 The older PUCT rule gave pass a score of +0.87142 on traversal two. Using the raw signed value changes its score to -0.12858. H2, the next highest prior (0.103%), scores +0.00183. The current AlphaZero search also tries H2 second on these frozen inputs. Neither calculation used the new language model or continued play.
 
+## Would signed search prevent every losing pass?
+
+Simulation only. Keep the old board and prior. Give every newly evaluated nonterminal position the same hypothetical value for Black and equal move priors. Keep exact terminal scores. Under the new search rule, the losing pass can get at most 4 of 16 visits here. With neutral estimates it still leads 4 to 2. With estimates of a Black win, H2 leads 14 to 2. These are sensitivity checks. No new Qwen game was played.
+
+| Assumed value for Black | Pass visits | Top placement visits | Selected |
+|---|---:|---:|---|
+| -1 | 4 | 1 | pass |
+| +0 | 4 | 2 | pass |
+| +1 | 2 | 14 | H2 |
+
+[Derivation and simulated leaf values](../../reviews/51-pass-decisions.md)
+
 Recompute with `uv run --no-sync go-study uniform-audit --folder PATH_TO_PILOT`.
