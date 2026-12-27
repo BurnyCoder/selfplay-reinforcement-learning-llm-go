@@ -59,13 +59,16 @@ def inspect_training(spec, raw, codec, stats):
             for ply,(m,d) in enumerate(zip(g["moves"],g["decisions"],strict=True)):
                 verify_decision(codec,s,d,m,spec.trials,evaluation=ply>=CFG["sampling_moves"])
                 p = np.asarray(d["policy"])
-                counts.update(positions=1,truncated=int(d["text"]["stop"]=="limit"),visits=sum(d["visits"]),
+                length = len(d["text"]["tokens"])-1
+                counts["longest"] = max(length,counts["longest"])
+                counts.update(positions=1,reason_tokens=length,empty=int(not d["text"]["reason"].strip()),
+                              visits=sum(d["visits"]),
                               passes=int(m==s.pass_move),pass_probability=p[-1],evaluations=d["evaluations"],
                               distinct=int(np.count_nonzero(d["visits"])),entropy=-float((p[p>0]*np.log(p[p>0])).sum()))
                 phrases[d["text"]["reason"]] += 1
-                # First nonempty-board example per outcome in the final block. No quality filter.
+                # First occupied-board example per outcome in the final block. No quality filter.
                 label = str(s.turn*g["winner"])
-                if block==spec.blocks and ply and label not in examples:
+                if block==spec.blocks and any(s.stones) and label not in examples:
                     examples[label] = dict(example(s,d,m,g["winner"]),game=g["id"],ply=ply+1)
                 s = s.play(m)
             if s.winner!=g["winner"]:
@@ -78,7 +81,8 @@ def inspect_training(spec, raw, codec, stats):
             raise ValueError("Wrong block size or training exposure")
         rows.append({"block":block,"games":len(games),"positions":n,"examples":info["examples"],
                      "distinct_reasons":len(phrases),"most_common":phrases.most_common(1)[0][0],
-                     "most_common_count":max(phrases.values()),"truncated":counts["truncated"],
+                     "most_common_count":max(phrases.values()),"mean_length":counts["reason_tokens"]/n,
+                     "longest":counts["longest"],"empty":counts["empty"],
                      **{k:counts[k] for k in ("black","white","draw","passes","visits","evaluations")},
                      **{k:float(counts[k]/n) for k in ("distinct","pass_probability","entropy")}})
     return {"blocks":rows,"examples":examples}

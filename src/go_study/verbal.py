@@ -36,8 +36,8 @@ def diagram():
     s.label(149,424,"Board + turn",21,INK,True,center=True)
     s.arrow(278,275,316)
     s.rect(332,164,293,222,INK,13)
-    for y,words,pt,color in [(209,"Qwen",28,MINT),(264,"Write a short",25,PAPER),
-                             (297,"English reason",25,PAPER),(349,"Shared prefix",20,OCHRE)]:
+    for y,words,pt,color in [(209,"Qwen",28,MINT),(264,"Explain until",25,PAPER),
+                             (297,"message end",25,PAPER),(349,"Shared prefix",20,OCHRE)]:
         s.label(479,y,words,pt,color,True,center=True)
     s.line(625,275,664,275,GREEN,4)
     s.line(664,207,664,355,GREEN,4)

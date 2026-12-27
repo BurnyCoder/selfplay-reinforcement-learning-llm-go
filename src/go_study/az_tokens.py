@@ -56,6 +56,8 @@ class Codec:
         if CFG["revision"] != DESIGN["post"]["revision"]:
             raise ValueError("Unregistered tokenizer")
         self.tok = chat_tokenizer()
+        # The tokenizer may enumerate added tokens on every length query. It stays frozen.
+        self.vocab_size = len(self.tok)
         self.ids = lru_cache(maxsize=16384)(self._ids)
         self.moves = self.labels(CFG["move_suffix"],[" "+point(i) for i in range(82)])
         self.outcomes = self.labels(CFG["outcome_suffix"],CFG["outcomes"])
@@ -93,7 +95,7 @@ class Codec:
 
     def validate(self, reason):
         """Keep exactly the generated tokens through Qwen's first natural stop, including EOS."""
-        end, size = self.tok.eos_token_id, len(self.tok)
+        end, size = self.tok.eos_token_id, self.vocab_size
         if (not reason or reason[-1]!=end or end in reason[:-1]
                 or any(type(x) is not int or not 0<=x<size for x in reason)):
             raise ValueError("Reason must end with exactly one terminal EOS")
