@@ -51,6 +51,12 @@ def test_repeat_is_reserved_for_first_searched_majority():
     repeat = replace(early,repeat=True)
     assert choose_repeat(won)==repeat==next_case(won)
     assert next_case([*won,score(repeat,0)]) is None
+    from go_study.challenge_report import verdict
+
+    assert "No searched majority" in verdict(failed)
+    assert "pending" in verdict(won)
+    assert "did not repeat" in verdict([*won,score(repeat,16,16)])
+    assert "repeated" in verdict([*won,score(repeat,17)])
     for tampered in ([won[-1]],[*won,score(replace(late,repeat=True),24)]):
         with pytest.raises(ValueError):
             next_case(tampered)
@@ -74,6 +80,18 @@ def test_scheduled_checkpoints_and_budgets_are_bound_to_source(tmp_path):
         assert {g["run_id"] for g in games}=={case.name}
         rows = audit(spec,games,**args)
         assert summarize(rows,[])["puct"]["games"]==32
+        from go_study.duel_report import compact, write
+
+        evidence = {"id":case.name,"source":"dev-source","games":rows,"weights":hashes,"size":7,
+                    "trials":2,"scores":summarize(rows,[]),"sensitivity":summarize(rows,[]),
+                    "overlap":{"families":[],"remaining":16},"resources":{"elapsed_s":12}}
+        checked = compact(evidence,spec,hashes,plan=case.plan(7),source="dev-source")
+        full = dict(checked,key=case.key,repeat=False,updates=1,archive=case.archive,
+                    checkpoint=case.checkpoint,label=case.label)
+        write(full,tmp_path/case.key)
+        release = (tmp_path/case.key/"experiment.md").read_text(encoding="utf-8")
+        assert case.name+".png" in release and case.archive in release and case.label in release
+        assert "post-trained pilot exports" not in release and "head-to-head.json" not in release
         with pytest.raises(ValueError):
             audit(spec,games,plan=batches(7),checkpoint=case.checkpoint)
         with pytest.raises(ValueError):

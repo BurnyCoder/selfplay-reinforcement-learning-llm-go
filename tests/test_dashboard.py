@@ -7,6 +7,7 @@ import re
 import threading
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
 from playwright.sync_api import Error, expect, sync_playwright
@@ -100,6 +101,28 @@ def test_show_both_head_to_head_colors_for_the_same_opening(tmp_path):
         page.evaluate("d=>showDuel(d)",record)
         expect(page.locator("#duelSummary")).to_contain_text("1 win, 1 draw, 2 losses")
         assert page.locator("#headToHead svg").count()==2
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def test_compare_uses_one_selected_run_for_every_opening_and_score(tmp_path):
+    """Keep the original pilot visible, even after evaluating another player."""
+    from go_study.records import read_json
+
+    d = read_json(Path("docs/data/study.json"))["duel"]
+    later = {**d,"label":"Base, first block","id":"dev-match-base",
+             "scores":{**d["scores"],"puct":{"points":32,"games":32,"wins":32,"draws":0,"losses":0}},
+             "games":[dict(g,points=1,margin=g["color"]) for g in d["games"]]}
+    with viewer(tmp_path/"absent.json",public=True) as page:
+        expect(page.locator("#headToHead")).to_be_visible()
+        page.evaluate("d=>showDuel(d[0],[d[1]])",[d,later])
+        expect(page.locator("#duelCase")).to_have_value("dev-match-base")
+        expect(page.locator("#duelSummary")).to_contain_text("32 wins")
+        expect(page.locator("#duelWhite")).to_contain_text("Win")
+        page.select_option("#duelCase",d["id"])
+        expect(page.locator("#duelSummary")).to_contain_text("32 losses")
+        expect(page.locator("#duelWhite")).to_contain_text("Loss")
+        page.select_option("#duelOpening","1")
+        expect(page.locator("#duelWhite")).to_contain_text("Loss")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
