@@ -1,6 +1,6 @@
 # Can a reasoning-first Qwen player learn Go through AlphaZero self-play?
 
-**Primary project protocol · 27 December 2026 UTC.** Written after the [two numerical players](runs.md#head-to-head-priority), their [missed endings](reviews/28-endings.md) and a [separate chat probe](experiments/dev-language-probe-post-A-02/experiment.md), before any calls to this new player. Those screens motivate the experiment. No language-player score was available. This is a new prospective test. [Protocol v1](preregistration.md) remains the original confirmatory analysis. [Change log](amendments.md) · [Settings](../protocol/language.toml) · [Design review](reviews/29-language-design.md).
+**Primary project protocol · 27 December 2026 UTC.** Written after the [two numerical players](runs.md#head-to-head-priority), their [missed endings](reviews/28-endings.md) and a [separate chat probe](experiments/dev-language-probe-post-A-02/experiment.md), before any calls to this new player. Those screens motivate the experiment. No language-player score was available. This is a new prospective test. [Protocol v1](preregistration.md) remains the original confirmatory analysis. [Change log](amendments.md) · [Settings](../protocol/language.toml) · [Design review](reviews/29-language-design.md) · [Upstream implementation and changes](reviews/31-upstream.md).
 
 ## Question and decision
 

@@ -7,32 +7,66 @@ import torch
 
 from go_study.az_model import LanguagePlayer, specification
 from go_study.az_replay import draw
+from go_study.az_search import AlphaTree
 from go_study.az_tokens import history
 from go_study.go import State, replay
-from go_study.search import Node, Tree
+from go_study.search import Node, choose
 from go_study.verbal import CFG
 
 
 def test_score_noise_and_temperature_schedule():
     rng = np.random.default_rng(7)
     root = Node(State(9),np.zeros(82),.6)
-    tree = Tree(root,7,"alphazero",True,16)
+    tree = AlphaTree(root,7,True,16)
     expected = .75/82+.25*rng.dirichlet(np.full(82,.03))
-    np.testing.assert_allclose(tree.prior,expected)
-    assert Tree(root,7,"alphazero",False,16).prior is root.prior
-    root.count=16
-    root.visits[:2]=[7,9]
-    root.q[:2]=[.13,.14]
-    scores = root.az_scores(expected,root=True)
-    ref = root.q + (math.log((16+19652+1)/19652)+1.25)*expected*4/(root.visits+1)
+    node = tree.node
+    np.testing.assert_allclose(node.child_P,expected)
+    np.testing.assert_array_equal(AlphaTree(root,7,False,16).node.child_P,root.prior)
+    node.N=16
+    node.child_N[:2]=[7,9]
+    node.child_W[:2]=[-.13*7,-.14*9]
+    scores = -node.child_Q()+node.child_U(19652,1.25)
+    q = np.zeros(82)
+    q[:2] = [.13,.14]
+    ref = q + (math.log((16+19652+1)/19652)+1.25)*expected*4/(node.child_N+1)
     np.testing.assert_allclose(scores,ref,rtol=1e-14)
     assert CFG["sampling_moves"]==30
     for ply in (0,29,30,31):
         root.state = State(9,moves=(1,)*ply)
-        decisions = [Tree(root,s,"alphazero",True,16).decide() for s in range(50)]
+        decisions = [tree.decide() for _ in range(50)]
         assert {d.move for d in decisions}==({0,1} if ply<30 else {1})
         assert all(d.target[0]==7/16 for d in decisions)
-    assert Tree(root,3,"alphazero",False,16).decide().move==1
+    root.state = State(9)
+    tree.train=False
+    assert tree.decide().move==1
+
+
+def test_reused_alpha_zero_search_counts_all_traversals_and_masks_before_noise(monkeypatch):
+    from go_study import hu_mcts
+    from go_study.publication import allowed
+
+    assert allowed("src/go_study/hu_mcts.LICENSE")
+    state = replay(9,[1,5,7])
+    prediction = Node(state,np.zeros(82),.5)
+    tree = AlphaTree(prediction,75,True,16)
+    assert tree.node.N==0 and tree.node.is_expanded
+    assert tree.node.child_P.sum()==pytest.approx(1)
+    assert not tree.node.child_P[~state.legal].any()
+    calls = []
+    actual = hu_mcts.backup
+
+    def counted(node,value):
+        calls.append(value)
+        actual(node,value)
+
+    def fake(states):
+        return np.zeros((len(states),82)),np.full(len(states),.6)
+
+    monkeypatch.setattr(hu_mcts,"backup",counted)
+    one,two = choose([state,State(9)],fake,[42,43],"alphazero",train=True,trials=16)
+    assert len(calls)==32 and one.visits.sum()==two.visits.sum()==16
+    np.testing.assert_array_equal(one.visits,choose([state],fake,[42],"alphazero",train=True,trials=16)[0].visits)
+    assert not one.visits[~state.legal].any()
 
 
 def test_replay_is_position_uniform_and_uses_earlier_games():

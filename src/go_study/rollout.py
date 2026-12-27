@@ -82,11 +82,12 @@ def select_games(games, count, seed, block):
 def samples(games, ids, source):
     """Rebuild inputs independently of the model stream and preserve the exact selected order."""
     selected = set(ids)
-    repeat = games and all(g["search"]=="alphazero" for g in games)
-    if len(selected) != len(ids) and not repeat:
-        raise ValueError("Duplicate training position")
+    # The source may be a one-pass compressed iterator. Validate while consuming it exactly once.
+    repeated = len(selected) != len(ids)
     rows = {}
     for g in games:
+        if repeated and g["search"]!="alphazero":
+            raise ValueError("Duplicate training position")
         if g["source"] != source or g["margin"] != verify_replay(g["size"], g["moves"]):
             raise ValueError("Origin or outcome mismatch")
         if g["winner"] != int(np.sign(g["margin"])):

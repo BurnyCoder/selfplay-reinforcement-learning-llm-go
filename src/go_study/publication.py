@@ -31,7 +31,8 @@ def allowed(name):
     if ("\\" in name or path.is_absolute() or any(p.startswith(".") for p in path.parts)
             or name.startswith("results/local/") or ".." in path.parts):
         return False
-    if name in ("README.md","pyproject.toml","uv.lock","AGENTS.md","docs/assets/draw.webm"):
+    if name in ("README.md","pyproject.toml","uv.lock","AGENTS.md","docs/assets/draw.webm",
+                "src/go_study/hu_mcts.LICENSE"):
         return True
     return bool(path.parts and path.suffix in TYPES.get(path.parts[0],set()))
 
