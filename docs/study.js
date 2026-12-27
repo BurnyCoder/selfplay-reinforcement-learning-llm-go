@@ -580,6 +580,7 @@ function evidenceGrid(id,headers,rows,links=[]){
     const line=body.insertRow();
     row.forEach((value,k)=>{
       const cell=line.insertCell();
+      cell.dataset.label=headers[k];
       if(k===0&&links[i]){
         const a=make("a",value);
         a.href=links[i];
