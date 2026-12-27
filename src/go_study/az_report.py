@@ -34,6 +34,36 @@ def pause_note(r):
             f"The longest answer was {max(lengths):,} tokens. These games continue from the saved moves.")
 
 
+SCHEDULE = RESULTS/"checks"/"language-schedule.json"
+
+
+def schedule_note(raw):
+    """Measure live token draws per available game slot, a workload measure independent of NVML."""
+    width,trials = raw["config"]["parallel"],raw["config"]["trials"]
+    rows,games = raw["batches"],raw["games"]
+    counts = [sum(len(g["moves"])>=i for g in games) for i in range(1,len(rows)+1)]
+    if (len(games)!=width or counts!=[x["active"] for x in rows] or raw["updates"] or
+            [x["ply"] for x in rows]!=list(range(1,len(rows)+1)) or
+            sum(counts)!=sum(len(g["decisions"]) for g in games)):
+        raise ValueError("Missing or repeated turn in the saved schedule")
+    for g in games:
+        for a,d in zip(g["moves"],g["decisions"],strict=True):
+            if d["text"]["stop"]!="eos" or sum(d["visits"])!=trials or not d["visits"][a]:
+                raise ValueError("Unfinished answer or missing search")
+    groups = [group["tokens"] for r in rows for group in r["groups"]]
+    if not groups or any(not 0<len(q)<=width or min(q)<0 for q in groups):
+        raise ValueError("Inconsistent response lengths")
+    tokens = sum(map(sum,groups))
+    distinct = sum(map(len,groups))
+    steps = sum(max(q)+1 for q in groups)
+    fraction = (tokens+distinct)/(steps*width)
+    return (f"Before changing the schedule, {sum(counts):,} moves used {trials*sum(counts):,} MCTS simulations "
+            f"and {distinct:,} new responses with {tokens:,} tokens excluding end markers. "
+            f"The longest response had {max(map(max,groups)):,} tokens. Counting each end marker as a draw, "
+            f"the average batch used {fraction:.2%} of {width} game slots. Identical requests can share a reply. "
+            "This measures the workload, independently of GPU utilization. No optimizer step had occurred.")
+
+
 def names(row):
     """The verifier and publisher share an explicit allowlist. No logs or recovery files."""
     yield from ("config.json","model.json","training.json","reload.json","updates.jsonl.zst")
@@ -189,6 +219,13 @@ def write(row,folder,status=None,opening=None):
         from .records import read_json
 
         parts.append(pause_note(read_json(PAUSE))+f" [Evidence](../../../results/checks/{PAUSE.name})")
+    if SCHEDULE.exists():
+        from .records import read_json
+
+        record = read_json(SCHEDULE)
+        parts.append(schedule_note(record)+f" [Boundary](../../../results/checks/{SCHEDULE.name}) · "
+                     "[Schedule review](../../reviews/39-continuous-search.md)")
+        parts.append("Process through the second pause. "+resources(record))
     if row:
         trace = row["audit"]["replay"]
         parts.extend([(f"[Frozen record]({EVIDENCE}) · [Raw data]({HUB}) · "

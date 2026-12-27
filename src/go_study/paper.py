@@ -79,6 +79,7 @@ REFS = [
     ("Board representation, operational checks and recovery.",BASE+"reports/reviews/36-board-prompt.md"),
     ("First searched move. Exact prompts, vocabulary predictions and visits.",BASE+"results/checks/language-opening.json"),
     ("Decoder partitions and changing batches.",BASE+"reports/experiments/partition-check/experiment.md"),
+    ("Turn history and scheduling checks.",BASE+"reports/reviews/39-continuous-search.md"),
 ]
 
 
@@ -298,6 +299,8 @@ def manuscript(data,path,assets):
             p.p(compact["summary"]+" [43]",9.2)
         if partition:=data.get("partition"):
             p.p(partition["summary"]+" [45]",9.2)
+        if schedule:=data.get("scheduling"):
+            p.p(schedule+" [46]",9.1)
     if opening:=data.get("language_opening"):
         p.page("Primary experiment   /   First full search")
         p.head("From an English plan to one move",16)
