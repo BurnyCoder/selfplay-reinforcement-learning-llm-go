@@ -106,7 +106,7 @@ tags:
 
 These are rank-{DESIGN["training"]["rank"]} LoRA tensors for [the pinned decoder](https://huggingface.co/{DESIGN["post"]["id"]}/tree/{CFG["revision"]}). The [custom loader]({GIT}/blob/{revision}/src/go_study/public_player.py) checks the selected export against its digest. After [setup]({GIT}/blob/{revision}/docs/reproduce.md) run `uv run --no-sync go-study play {NAME} --checkpoint final`. The other exports are `start` and `first`.
 
-One constrained English reason precedes two token distributions. Root visits train the policy. Win minus loss predicts the signed game result. Search selects one move. Only the adapters learn. No expert or prose labels are used. Single-seed development evidence cannot establish strength across seeds or the truth of the generated text.
+One constrained English reason precedes two token distributions. Root visits train the policy. Win minus loss predicts the signed game result. Search selects one move. Only the adapters learn, using [AdamW](https://docs.pytorch.org/docs/2.16/generated/torch.optim.AdamW.html). No expert or prose labels are used. Single-seed development evidence cannot establish strength across seeds or the truth of the generated text.
 
 [Method]({GIT}/blob/{revision}/reports/language-protocol.md) · [Raw games]({HUB}) · [Results and complete output distributions]({GIT}/blob/{revision}/results/language/{NAME}.json)
 
@@ -154,7 +154,7 @@ def write(row,folder):
               "motivates recording the actual pre-search reason and all outcomes, including truncated answers.")
     parts = ["# Qwen token probabilities in AlphaZero self-play",links,note(row),
              ("Use the released post-trained decoder and a fresh adapter. Every self-play decision for both "
-             "colors uses search. The [design](../../language-protocol.md) fixes the update schedule, signs, "
+             "colors uses search. AdamW updates LoRA. The [design](../../language-protocol.md) fixes the update schedule, signs, "
              "batch floor, opening separation, decision rule and comparison with uniform legal play.")]
     if row:
         trace = row["audit"]["replay"]

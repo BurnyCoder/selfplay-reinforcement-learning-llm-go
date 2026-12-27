@@ -43,7 +43,7 @@
       Small LoRA adapters inside Qwen learn from visit counts and the final game result. The updated
       player generates fresh games. There are no new Go output layers or rewards for persuasive wording.</p>
     <p>During self-play, search explores with root noise and samples from visits for the first
-      30 turns. Momentum SGD updates LoRA on positions sampled from completed games. Matches
+      30 turns. AdamW updates LoRA on positions sampled from completed games. Matches
       use no noise and play a most visited move on every turn.
       <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/30-alphazero.md">Compare with AlphaZero ↗</a></p>
     <img class="diagram" src="assets/language-az.png" alt="Board to Qwen to one reason. Policy and value branches feed tree search. LoRA learns from root visits and signed results.">
