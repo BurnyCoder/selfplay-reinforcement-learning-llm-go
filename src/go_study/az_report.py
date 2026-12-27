@@ -342,10 +342,10 @@ def rating_table(rows):
         counts = " / ".join(map(str,a["values"]))
         out.append(f"| {row['block']} | {a['distinct']:.2f} | {a['constant']:.1%} | {a['rating_ties']:.1%} | "
                    f"{a['visit_ties']:.1%} | {a['action_distance']:.3f} / {a['value_distance']:.3f} | {counts} |")
-    out.extend(["","Each root counts once. Distinct is the mean number of different ratings on legal moves "
+    out.extend(["",("Each root counts once. Distinct is the mean number of different ratings on legal moves "
                 "including pass. A tie means at least two actions shared the maximum. Gap is absolute distance "
                 "from the expected digit, averaged over legal moves within each position or measured on the "
-                "outcome digit, in units of one digit. Outcome counts are raw totals."])
+                "outcome digit, in units of one digit. Outcome counts are raw totals.")])
     return "\n".join(out)
 
 
