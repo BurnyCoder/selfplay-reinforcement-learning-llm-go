@@ -85,3 +85,63 @@ def surface(data):
             "method":(f"Self-play mixed {CFG['noise_fraction']:.0%} Dirichlet noise into the probabilities "
                       f"before search. After move {CFG['sampling_moves']}, the most visited move was played. "
                       "Evaluation adds no noise.")}
+
+def markdown(data,full=False):
+    """Distinguish a sequence of root traversals from a sequence of moves played in a game."""
+    from .az_report import GIT, verbatim
+
+    base = GIT+"/blob/main/"
+    lines = ["### When search overruled Qwen and when it missed a win",data["summary"],data["method"],
+             f"[Explore both boards](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#latePasses) · "
+             f"[Raw positions and predictions]({base}results/checks/{PATH.name}) · "
+             f"[Checks and limitations]({base}reports/reviews/54-late-passes.md)"]
+    for row in data["cases"]:
+        played,passed = row["played"],row["passed"]
+        action = row["action"]
+        lines.append(f"**{row['status']}.** {row['description']} The probability of pass went from "
+                     f"{passed['raw']:.2%} to {passed['mixed']:.2%} after noise. For {action} it went from "
+                     f"{played['raw']:.3%} to {played['mixed']:.2%}. Search visited pass {passed['visits']} "
+                     f"times and {action} {played['visits']} times. {row['issue']}")
+        title = f"{row['actor']} · {row['tokens']} tokens · Qwen’s explanation before search"
+        text = ("<pre>"+verbatim(row["prompt"])+"</pre>\n" if full else "")
+        text += "<pre>"+verbatim(row["answer"])+"</pre>"
+        text += "\n\nRoot move tried on each simulation, in order · "+", ".join(row["sequence"])+"."
+        lines.append(f"**{title}**\n\n{text}" if full else f"<details><summary>{title}</summary>\n\n{text}\n</details>")
+    return "\n\n".join(lines)
+
+
+def figure(data):
+    """Compare two selected opportunities. Each square is one visit to a move at the root."""
+    from .visuals import CREAM, GREEN, INK, MINT, MUTED, OCHRE, PAPER, RUST, Sheet, board
+
+    s = Sheet(1440,758,CREAM)
+    s.rect(0,0,1440,104,INK)
+    s.label(42,40,f"QWEN   /   SELF-PLAY AFTER {data['updates']} ADAMW UPDATES   /   SELECTED EXAMPLES",19,MINT,True)
+    s.label(42,83,"The opponent just passed. Should Qwen pass too?",37,PAPER,True,1280)
+    for i,r in enumerate(data["cases"]):
+        y = 116+281*i
+        board(s,31,y,265,r)
+        color = GREEN if r["margin"]<0 else RUST
+        s.label(326,y+34,r["status"],27,color,True)
+        s.label(594,y+34,r["description"],23,INK,True,793)
+        for x,label in ((326,"Move"),(532,"Qwen"),(827,"After noise"),(1147,"Visits")):
+            s.label(x,y+81,label,21,MUTED,True)
+        for j,(move,kind) in enumerate(((r["action"],"played"),("pass","passed"))):
+            line = y+120+37*j
+            choice = r[kind]
+            s.label(326,line,move,23,INK,True)
+            s.label(532,line,f"{choice['raw']:.3%}",22,INK)
+            s.label(827,line,f"{choice['mixed']:.2%}",22,INK)
+            s.label(1147,line,f"{choice['visits']}/{data['trials']}",22,INK,True)
+        s.label(326,y+200,"Root move tried on each simulation, from left to right",20,MUTED)
+        for k,move in enumerate(r["sequence"]):
+            x = 326+65*k
+            ink = GREEN if move==r["action"] else RUST if move=="pass" else MUTED
+            s.rect(x,y+214,60,37,ink,6)
+            s.label(x+30,y+240,move,19,PAPER,True,center=True)
+        s.line(37,y+270,1403,y+270,"#b7c8bf",1)
+    s.label(41,712,"The ring marks the move played. The score for passing follows directly from the rules.",22,INK,True,1358)
+    s.label(41,743,"The second pass would end play. Other moves have no known final score at this point.",20,MUTED,width=1358)
+    s.rect(1323,38,61,40,OCHRE,6)
+    s.label(1353,66,"9×9",20,INK,True,center=True)
+    return s.raster()

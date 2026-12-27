@@ -293,7 +293,7 @@ function valueReplay(){
     if(!e)return;
     const board=e.prompt.trim().split("\n").slice(1,-1).map(row=>row.replaceAll(" ",""));
     const move=cols.indexOf(e.actual[0])+(Number(e.actual.slice(1))-1)*board.length;
-    draw({board,move},"passBoard",false);
+    draw({board,move},"valueBoard",false);
     put("valuePrompt",e.prompt);
     put("valueChoice",e.id+" · Move "+e.ply+". "+(e.turn===1?"Black":"White")+" chose "+e.actual+" ("+
       e.actual_visits+" of "+d.trials+" visits). Pass had "+e.pass_visits+" visits and "+
@@ -543,6 +543,44 @@ function showPair(d){
   el("headToHead").hidden=false;
 }
 
+// The root choices are simulations on the same board. Only one move was played.
+function latePasses(data) {
+  if(!data)return;
+  const panel=el("latePasses"),picker=el("latePicker");
+  put("lateMethod",data.method+" These training examples were chosen after inspection. The ring marks the move actually played.");
+  function choose(i){
+    const row=data.cases[i];
+    [...picker.children].forEach((button,j)=>button.setAttribute("aria-pressed",String(i===j)));
+    draw(row,"lateBoard",false);
+    put("lateVerdict",row.description);
+    const rows=[["pass",row.passed],[row.action,row.played]];
+    evidenceGrid("lateNumbers",["Move","Qwen","After noise","Visits"],
+      rows.map(([move,x])=>[move,num(100*x.raw,3)+"%",num(100*x.mixed,2)+"%",x.visits+"/"+data.trials]));
+    put("lateChecked",row.q===null?"Search never tried pass, so it never saw that win.":
+        "Every simulation of pass returned "+sign(row.q,0)+" for "+row.actor+".");
+    el("lateSequence").replaceChildren(...row.sequence.map((move,k)=>{
+      const tile=make("li",move,move===row.action?"played":move==="pass"?"passed":"other");
+      tile.title="Simulation "+(k+1)+" · "+move;
+      return tile;
+    }));
+    put("lateTitle",row.actor+"’s answer before search · "+row.tokens+" tokens");
+    put("lateResponse",row.answer);
+    el("lateResponse").scrollTop=0;
+    put("lateIssue",row.issue);
+    put("latePrompt",row.prompt+"\n\n"+JSON.stringify({game:row.id,ply:row.ply,value:row.value,
+      marginIfPass:row.margin,meanReturnPass:row.q},null,2));
+  }
+  picker.replaceChildren(...data.cases.map((row,i)=>{
+    const button=make("button",row.status+" · "+row.action);
+    button.type="button";
+    button.setAttribute("aria-controls","lateDetails");
+    button.onclick=()=>choose(i);
+    return button;
+  }));
+  choose(0);
+  panel.hidden=false;
+}
+
 function passExamples(examples) {
   const panel=el("passExamples"),picker=el("passGame"),a=el("passPrior"),b=el("passLast");
   if(!examples||!examples.games.length)return;
@@ -629,6 +667,7 @@ function showMatches(m,d){
 function populate(){
   showMatches(data.matches_summary,data.uniform_audit);
   passExamples(data.early_passes);
+  latePasses(data.late_passes);
   if(data.primary_status)put("primaryStatus",data.primary_status);
   if(data.early_searches){
     put("replayNote",data.early_searches+" ");

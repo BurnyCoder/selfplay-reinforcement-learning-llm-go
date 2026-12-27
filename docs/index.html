@@ -34,7 +34,7 @@
     <h2 id="compareTitle">Can trained Qwen beat its starting checkpoint?</h2>
     <div id="comparisons" class="table evidence" tabindex="0"></div>
     <p id="comparisonNote" class="small"></p>
-    <p><a href="#randomPlay">Why could it lose to a random bot?</a> · <a href="#firstBlock">See the first training block</a></p>
+    <p><a href="#randomPlay">Why could it lose to a random bot?</a> · <a href="#firstBlock">See the first training block</a> · <a href="#latePasses">Replay a missed win</a></p>
   </section>
   <section id="primary" aria-labelledby="primaryTitle">
     <div class="kicker">Primary experiment · Qwen3.5-0.8B · Post-trained</div>
@@ -81,6 +81,27 @@
       <pre class="response" id="openingWords"></pre>
       <p id="openingCheck"></p>
       <details><summary>Opening position, prompt and all move probabilities</summary><pre id="openingRaw"></pre></details>
+    </article>
+    <article id="latePasses" hidden>
+      <h3>The opponent just passed. Should Qwen pass too?</h3>
+      <p id="lateMethod"></p>
+      <div id="latePicker" class="caseActions"></div>
+      <div id="lateDetails">
+        <div class="passCase">
+          <div id="lateBoard"></div>
+          <div>
+            <h4 id="lateVerdict" aria-live="polite"></h4>
+            <div id="lateNumbers"></div>
+            <p id="lateChecked"></p>
+            <p class="small">Each tile shows the first move tried in one simulation, in order.</p>
+            <ol id="lateSequence"></ol>
+          </div>
+        </div>
+        <h4 id="lateTitle"></h4><pre class="response" id="lateResponse"></pre>
+        <p id="lateIssue"></p>
+        <details><summary>Full prompt, value and score</summary><pre id="latePrompt"></pre></details>
+        <p class="small"><a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/54-late-passes.md">How both searches were checked</a></p>
+      </div>
     </article>
     <article id="passExamples" hidden>
       <h3>Why did both players pass?</h3>
@@ -275,7 +296,7 @@
         <p id="valueError"></p>
         <p id="passTotals"></p>
         <div id="passCase" class="matchedCase">
-          <div id="passBoard"></div>
+          <div id="valueBoard"></div>
           <div><p id="valueChoice"></p><pre id="valuePrompt"></pre></div>
         </div>
       </div>
