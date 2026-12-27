@@ -4,7 +4,18 @@ The player generates its own games, uses search to improve the move distribution
 
 ## Primary language player
 
-After release, download the run folder from the [public dataset](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay/tree/main/runs). With its pinned tokenizer installed, run `uv run --no-sync go-study az verify --folder path/to/dev-language-post-L-plain-02`. Point directly at the folder containing `config.json`. [The verifier](../src/go_study/az_run.py) replays every move, compares final scores with an independent implementation, checks root legality, both vocabulary projections and visit targets, and recomputes policy and value losses on CPU. It compares with the frozen result, including file hashes and any matched evaluation. It does not rerun Qwen, rerun leaf searches or recompute gradient updates. The adapter differences come from inspecting the original exports at freeze time.
+After a release, check out its GitHub revision and use the [local setup](reproduce.md#local-setup). Run the first command for the probability player or the second for the written-score player after its own release. These commands do not start a match or train a model.
+
+```powershell
+uv run --no-sync go-study az verify --public
+uv run --no-sync go-study az verify --public --digits
+```
+
+The [public verification path](../src/go_study/az_public.py) uses [anonymous Hub downloads](https://huggingface.co/docs/huggingface_hub/en/package_reference/file_download#huggingface_hub.snapshot_download) with explicit file lists. It retrieves the pinned post-trained tokenizer and its template, the [dataset](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay/tree/main/runs) files for one run and its three [adapter exports](https://huggingface.co/collections/BurnyCoder/learning-go-through-self-play-and-mcts-with-qwen-6b302d537f2cb348ec982765). Each public release has a committed file manifest under `results/language`. The script checks the file digests and reports the resolved Hub commits. If the checkout predates the corresponding release it stops without downloading. A newer Hub revision with different bytes cannot substitute for the files named by this checkout.
+
+[The verifier](../src/go_study/az_run.py) replays each game, checks legality and scores using an independent implementation, checks the policy and value readouts, and recomputes policy and value losses on CPU. It [reconstructs the search trees](../src/go_study/az_trace.py) from archived root and leaf predictions, using [a second implementation](../src/go_study/az_reference.py) to check visit counts, signed returns and final moves. It also checks any completed evaluation. It does not generate any of those predictions anew, compute gradients or reproduce optimizer steps. [Verification scope](../reports/reviews/52-public-weights.md).
+
+For an offline check of just the games, searches and loss calculations, install the pinned tokenizer first and point `uv run --no-sync go-study az verify --folder path/to/dev-language-post-L-plain-02` at the folder containing `config.json`. Use the other run folder with `--digits` for the numeric version. This mode checks the recorded adapter statistics for consistency with the release. Only `--public` additionally fetches the tensors and recomputes the changes.
 
 ## Verify the losses on a CPU
 

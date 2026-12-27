@@ -34,6 +34,8 @@ def test_report_uses_same_release_and_real_replay_shape(tmp_path,run):
     doc = (tmp_path/run/"experiment.md").read_text(encoding="utf-8")
     card = az_report.card(row,"c"*40)
     brief = az_report.brief(row)
+    public = "go-study az verify --public"+(" --digits" if run==DIGIT_RUN else "")
+    assert public+"`" in card and "No Qwen weights" in card
     for surface in (card,brief,doc):
         assert run in surface and " A line.\nNext line." in surface
         if run==DIGIT_RUN:

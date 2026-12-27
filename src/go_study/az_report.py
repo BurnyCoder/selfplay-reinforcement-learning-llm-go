@@ -252,6 +252,8 @@ Qwen generates an English explanation until the end of its message, without a le
 
 [Method]({GIT}/blob/{revision}/reports/{protocol}-protocol.md) · [Raw games]({HUB.replace(NAME,run)}) · [Results and example distributions]({GIT}/blob/{revision}/results/language/{run}.json)
 
+To audit the release on CPU, run `uv run --no-sync go-study az verify --public{" --digits" if run==DIGIT_RUN else ""}` from [this revision]({GIT}/tree/{revision}). No Qwen weights from the original full decoder are needed. The [verification guide]({GIT}/blob/{revision}/docs/audit.md#primary-language-player) describes what can be reconstructed from the adapters and recorded model outputs.
+
 ## Recorded self-play
 
 These are the first nonempty positions for each available mover outcome in the final block. These games were used for training.
@@ -280,8 +282,9 @@ def evaluation(ev):
     text.extend(["",details(ev["panels"]),"","[Definitions and scope](../../reviews/51-pass-decisions.md)",
                  "","## Reason replacement"])
     for k,r in ev["reason_effect"].items():
-        text.extend(["",(f"**{k}** · On {r['positions']} fixed Black positions, {r['changed_text']} donor reasons "
-                     f"differed. The top policy choice changed {r['changed_top']} times. Mean total variation "
+        text.extend(["",(f"**{k}** · On {r['positions']} fixed Black positions, {r['changed_text']} visible explanations "
+                     f"and {r['changed_tokens']} token sequences differed after removing the end marker. "
+                     f"The top policy choice changed {r['changed_top']} times. Mean total variation "
                      f"distance was {r['mean_tv']:.5f} and mean absolute value shift was "
                      f"{r['mean_absolute_value_change']:.5f}.")])
     if shared := ev.get("shared"):

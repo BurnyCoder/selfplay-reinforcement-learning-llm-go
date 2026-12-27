@@ -1,6 +1,6 @@
 # What the language experiment tests
 
-Primary language experiment · 2026-12-27 15:11:52 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates, 13/16 games entering move 10 in the current batch · in progress. At the 15:05:06 UTC save for this block, 3/16 games had ended, with 123 moves and 1,968 simulations across all started games.
+Primary language experiment · 2026-12-27 15:31:08 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates, 13/16 games entering move 14 in the current batch · in progress. At the 15:28:54 UTC save for this block, 5/16 games had ended, with 188 moves and 3,008 simulations across all started games. Across 4 recorded training intervals through 2026-12-27 15:31:08 UTC, the meter covered 3.28 hours. Estimated whole-GPU energy was 177.83 Wh and sampled peak VRAM was 8,063 MiB. These readings include other GPU use and exclude CPU power and gaps between processes.
 
 An earlier player with two extra Go heads lost every searched game against its start in the [first comparison](../head-to-head/experiment.md). We therefore test a player using only the existing vocabulary. The [separate chat probe](../dev-language-probe-post-A-02/experiment.md) motivates recording the actual pre-search reason and all outcomes, including truncated answers.
 

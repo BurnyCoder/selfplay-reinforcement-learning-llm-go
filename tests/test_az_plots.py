@@ -34,7 +34,7 @@ def release(run,repeat):
         players = (key.split("-")[1],"uniform") if key.startswith("uniform-") else ("final","start")
         panels[key] = {"scores":summary(games,[]),"sensitivity":summary(games,[]),
                        "choices":{a:{"player":27,"passes":3,"uniform_on_player":1.1} for a in players}}
-    effect = {"positions":8,"changed_text":6,"changed_top":1,"mean_tv":.057,"mean_absolute_value_change":.14}
+    effect = {"positions":8,"changed_text":6,"changed_tokens":6,"changed_top":1,"mean_tv":.057,"mean_absolute_value_change":.14}
     sample["evaluation"] = {"panels":panels,"difference":{"change":0.,"interval":[0.,0.]},
                             "reason_effect":{"start":effect,"final":effect}}
     return sample

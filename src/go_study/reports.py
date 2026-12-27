@@ -287,7 +287,8 @@ def study_text(data,*,goal=True):
                 "beat its own starting checkpoint with equal search on both sides? Test both colors and "
                 "repeat the first searched majority on new openings. "
                 f"[Language experiment]({GIT}/blob/main/reports/runs.md#one-reason-and-one-move) · "
-                f"[Head-to-head schedule]({GIT}/blob/main/reports/runs.md#head-to-head-priority)\n\n"+text)
+                f"[Head-to-head schedule]({GIT}/blob/main/reports/runs.md#head-to-head-priority) · "
+                f"[Verify a released player]({GIT}/blob/main/docs/audit.md#primary-language-player)\n\n"+text)
     return text
 
 
@@ -1001,6 +1002,8 @@ def build():
         raw = read_json(az_opening.FILE)
         data["language_opening"] = az_opening.verify(raw)
         data["as_of"] = max(data["as_of"],raw["at"])
+    from .az_progress import cost_note, process_totals
+
     for run,key in az_report.PLAYERS.items():
         tag = "primary_status" if run==az_report.NAME else "numeric_status"
         data[tag] = az_report.note(data.get(key),run)
@@ -1008,6 +1011,9 @@ def build():
             label = "Primary language" if run==az_report.NAME else "Numeric"
             snapshot = label+" experiment · "+status_text(history[-1],brief=True)
             data[tag] = data[tag]+" "+snapshot if data.get(key) else snapshot
+        if cumulative:=process_totals(history,run):
+            data[key+"_meter"] = cumulative
+            data[tag] += " "+cost_note(cumulative)
     from . import az_passes, match_overview, uniform_audit, uniform_report
 
     for key in az_report.PLAYERS.values():

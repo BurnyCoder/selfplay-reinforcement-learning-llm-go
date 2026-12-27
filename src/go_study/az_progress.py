@@ -57,3 +57,31 @@ def render(counts,brief):
         text += (f" Completed games supplied {counts['usable']:,} signed training targets. Each batch must "
                  "finish before updates, even after reaching the position minimum.")
     return text
+
+def process_totals(history,run):
+    """Sum a cumulative GPU meter only at distinct pause boundaries and the last observation."""
+    rows = [r for r in history if r["id"]==run and r["phase"]=="training"]
+    if not rows or any(r["state"]=="stopped with error" for r in rows):
+        return None
+    samples = [r for r in rows[:-1] if r["state"]=="paused"]+[rows[-1]]
+    if len(samples)<2:
+        return None
+    ends = [datetime.fromisoformat(r["at"]) for r in samples]
+    meters = [r["resources"] for r in samples]
+    if any((ends[i]-ends[i-1]).total_seconds()<meters[i]["elapsed_s"] for i in range(1,len(samples))):
+        return None
+    def aggregate(key,op):
+        values = [m.get(key) for m in meters]
+        return None if None in values else op(values)
+    return {"at":samples[-1]["at"],"intervals":len(samples),"seconds":aggregate("elapsed_s",sum),
+            "gpu_wh":aggregate("gpu_wh",sum),"peak_mib":aggregate("peak_mib",max)}
+
+
+def cost_note(data):
+    """Report estimates over the observed device intervals. Do not equate this to wall time."""
+    wh = f"{data['gpu_wh']:.2f} Wh" if data["gpu_wh"] is not None else "unavailable"
+    peak = f"{data['peak_mib']:,.0f} MiB" if data["peak_mib"] is not None else "unavailable"
+    return (f"Across {data['intervals']} recorded training intervals through {data['at'][:10]} "
+            f"{data['at'][11:19]} UTC, the meter covered {data['seconds']/3600:.2f} hours. "
+            f"Estimated whole-GPU energy was {wh} and sampled peak VRAM was {peak}. "
+            "These readings include other GPU use and exclude CPU power and gaps between processes.")

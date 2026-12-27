@@ -110,16 +110,21 @@ def reason_effect(rows):
             "changed_top":sum(r["different_move"] for r in rows)}
 
 
-def contrast(pairs):
+def contrast(pairs,codec):
     """Hold board, side and legality fixed. TV is half the L1 distance between the legal policies."""
     effects = []
+    changed = 0
     for r in pairs:
+        # The two natural end markers are not part of the readout. A visible string can
+        # also have more than one encoding. Retain the original tokenization for inference.
+        original,donor = (ids[:-1] for ids in r["tokens"])
+        changed += int(original!=donor)
         mask = np.array(r["legal"])
         a,b = (softmax(np.asarray(x)[mask]) for x in r["logits"])
-        effects.append({"original":r["tokens"][0],"donor":r["tokens"][1],
+        effects.append({"original":codec.decode(original),"donor":codec.decode(donor),
                         "tv":float(np.abs(a-b).sum()/2),"dv":abs(r["values"][0]-r["values"][1]),
                         "different_move":bool(a.argmax()!=b.argmax())})
-    return reason_effect(effects)
+    return dict(reason_effect(effects),changed_tokens=changed)
 
 
 def interventions(raw,checkpoint):
@@ -164,7 +169,7 @@ def replace_reasons(player,raw,checkpoint,log):
         log.emit("intervention",checkpoint=checkpoint,**row)
         rows.append(row)
     write_json(raw/(checkpoint+"-reasons.json"),rows)
-    return contrast(rows)
+    return contrast(rows,player.codec)
 
 
 def play_evaluation(spec,space):
@@ -218,7 +223,7 @@ def verify_evaluation(spec,raw,codec,evaluation,exports):
             if any(item[k]!=v for k,v in expected.items()):
                 raise ValueError("Wrong reason pair")
             check_readout(codec,item)
-        if contrast(rows)!=evaluation["reason_effect"][checkpoint]:
+        if contrast(rows,codec)!=evaluation["reason_effect"][checkpoint]:
             raise ValueError("Changed reason intervention")
 
 
@@ -267,9 +272,15 @@ def freeze(spec,space,*,verify_only=False):
             "losses":data["audit"]["replay"],"evaluated":"evaluation" in data}
 
 
-def dispatch(stage, folder=None, *, digits=False):
+def dispatch(stage, folder=None, *, digits=False, public=False):
     """Keep evaluation and publishing opt-in separate from fitting the first actor."""
     spec = specification(DIGIT_RUN if digits else NAME)
+    if public:
+        if stage!="verify" or folder is not None:
+            raise ValueError("Use --public with verify and without --folder")
+        from .az_public import verify
+
+        return verify(spec)
     space = Workspace.for_job(spec.job)
     if folder is not None:
         if stage!="verify":
