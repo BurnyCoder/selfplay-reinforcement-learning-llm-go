@@ -51,6 +51,19 @@ def test_compare_every_recovered_move_to_released_games():
         verify_retained([d],[game])
 
 
+def test_second_interruption_is_distinct_from_the_os_restart():
+    from go_study.az_restart import FILE, FOLLOWUP, followup, recovery
+    from go_study.records import read_json
+
+    prior,row = read_json(FILE),read_json(FOLLOWUP)
+    assert prior["confirmed_at"]==row["checkpoint"]["at"]<row["last_measure"]<row["started"]
+    assert row["updates"]==prior["updates"]
+    d = recovery(row)
+    assert d["matched"]==d["moves"] and d["action_changes"]==0 and d["visit_changes"]>0
+    assert "Windows" not in followup(row)
+    assert str(d["matched"]) in followup(row)
+
+
 def test_boot_time_separates_worker_sessions():
     from go_study.az_restart import FILE, detail, note
     from go_study.records import read_json
