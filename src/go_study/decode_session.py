@@ -10,7 +10,7 @@ from .records import read_json
 
 
 class Replay:
-    """Hold only one graph set on the GPU. Fall back to the untouched reference after a mismatch."""
+    """Bind at most one live batch to a frozen actor. Discard captured kernels before training."""
 
     def __init__(self,log,widths,factory=Decoder,mode="piecewise"):
         self.mode = mode
@@ -34,6 +34,14 @@ class Replay:
                     current = read_json(partition_report.FILE)
                     if record["gpu"]==current["gpu"] and record["torch"]==current["torch"]:
                         mode = partition_report.validated(current)
+                        if mode=="exact":
+                            from . import flow_check
+
+                            if flow_check.FILE.is_file():
+                                trial = read_json(flow_check.FILE)
+                                if (trial["gpu"]==current["gpu"] and trial["torch"]==current["torch"]
+                                        and flow_check.describe(trial)["decision"]["enable"]):
+                                    return cls(log,widths,mode="bank")
                         if mode in ("shared","exact"):
                             from .decode_partition import Partition
 
@@ -46,11 +54,14 @@ class Replay:
 
     def clear(self):
         self.decoder = None
+        self.bank = None
         self.checked = set()
 
     def compact(self):
-        """Keep a single graph over removals only if its shared-capacity arithmetic passed."""
-        if self.mode!="shared":
+        """A removal detaches the live history. The bank retains only the checked exact-width captures."""
+        if self.mode=="bank":
+            self.decoder = None
+        elif self.mode!="shared":
             self.clear()
 
     def step(self,model,x,mask,positions,cache,*,first):
@@ -67,8 +78,12 @@ class Replay:
         if width not in self.checked:
             # Retain an independent correct cache for fallback, even after a reorder.
             ref = model(input_ids=x,attention_mask=mask,position_ids=positions,cache=deepcopy(cache),use_cache=True)
+        if self.mode=="bank" and self.bank is None:
+            from .decode_bank import Bank
+
+            self.bank = Bank(model,cache,max(self.enabled))
         if self.decoder is None:
-            self.decoder = self.factory(model,cache,x)
+            self.decoder = (self.bank or self.factory)(model,cache,x)
         elif first or changing:
             self.decoder.reset(cache)
         observed = self.decoder.step(x,mask,positions,cache)
@@ -77,7 +92,7 @@ class Replay:
             self.log.emit("replay_check",width=width,matched=same,mode=self.mode)
             if not same:
                 self.clear()
-                if self.mode=="shared":
+                if self.mode in ("shared","bank"):
                     self.enabled.clear()
                 else:
                     self.enabled.remove(width)

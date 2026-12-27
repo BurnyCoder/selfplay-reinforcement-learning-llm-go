@@ -2,7 +2,7 @@
 from dataclasses import asdict
 from statistics import mean
 
-from . import az_greedy, az_interrupted, az_opening, az_report, decode_report, partition_report
+from . import az_greedy, az_interrupted, az_opening, az_report, decode_report, flow_check, partition_report
 from .analysis import check_panel_summary, study
 from .contrasts import report as paired_report
 from .evidence import frames
@@ -435,6 +435,16 @@ def render_reports(data,history=()):
                              f"[Lessons]({runtime['id']}/learnings.md)")
         entry += (f"\n\n**Generating to the end of each reply.** {runtime['summary']} "
                   f"[Measurements](reports/experiments/{runtime['id']}/experiment.md).")
+    if previous:=data.get("flow_prior"):
+        flow_check.write(previous,report/previous["id"])
+        extra_records.append(f"[First scheduling check]({previous['id']}/experiment.md) · "
+                             f"[Lessons]({previous['id']}/learnings.md)")
+        entry += f"\n\n{previous['summary']} [First test](reports/experiments/{previous['id']}/experiment.md)."
+    if flow:=data.get("flow"):
+        flow_check.write(flow,report/flow["id"])
+        extra_records.append(f"[Scheduling experiment]({flow['id']}/experiment.md) · "
+                             f"[Lessons]({flow['id']}/learnings.md)")
+        entry += f"\n\n{flow['summary']} [Measurements](reports/experiments/{flow['id']}/experiment.md)."
     update(ROOT/"README.md","language-az",entry)
     # The README opens with the goal in plain language. Keep it once on each surface.
     update(ROOT/"README.md","status",study_text(data,goal=False))
@@ -502,6 +512,8 @@ def render_reports(data,history=()):
         insights.append(progress+f" [Schedule evidence]({GIT}/blob/main/results/checks/{az_report.SCHEDULE.name})")
     if pause:=data.get("first_pause"):
         insights.append(pause+f" [Pause evidence]({GIT}/blob/main/results/checks/{az_report.PAUSE.name})")
+    if flow:=data.get("flow"):
+        insights.append(flow["summary"]+f" [Report]({GIT}/blob/main/reports/experiments/{flow['id']}/experiment.md)")
     if runtime:=data.get("partition"):
         insights.append(runtime["summary"]+
                         f" [Measurement]({GIT}/blob/main/reports/experiments/{runtime['id']}/experiment.md)")
@@ -888,6 +900,11 @@ def build():
         data["first_pause"] = az_report.pause_note(read_json(az_report.PAUSE))
     if az_report.SCHEDULE.exists():
         data["scheduling"] = az_report.schedule_note(read_json(az_report.SCHEDULE))
+    if flow_check.RETEST.exists():
+        data["flow_prior"] = flow_check.describe(read_json(flow_check.INITIAL))
+    if flow_check.FILE.exists():
+        data["flow"] = flow_check.describe(read_json(flow_check.FILE))
+        data["as_of"] = max(data["as_of"],data["flow"]["completed"])
     if partition_report.FILE.exists():
         data["partition"] = partition_report.describe(read_json(partition_report.FILE))
         data["as_of"] = max(data["as_of"],data["partition"]["completed"])
