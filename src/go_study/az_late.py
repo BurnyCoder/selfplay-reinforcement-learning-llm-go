@@ -92,9 +92,9 @@ def markdown(data,full=False):
 
     base = GIT+"/blob/main/"
     lines = ["### When search overruled Qwen and when it missed a win",data["summary"],data["method"],
-             f"[Explore both boards](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#latePasses) · "
+             (f"[Explore both boards](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#latePasses) · "
              f"[Raw positions and predictions]({base}results/checks/{PATH.name}) · "
-             f"[Checks and limitations]({base}reports/reviews/54-late-passes.md)"]
+             f"[Checks and limitations]({base}reports/reviews/54-late-passes.md)")]
     for row in data["cases"]:
         played,passed = row["played"],row["passed"]
         action = row["action"]
