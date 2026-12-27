@@ -91,7 +91,7 @@ select{max-width:100%;margin-left:7px;color:var(--ink);background:var(--paper)}
 .diagram{max-width:100%;margin-top:28px}
 #drawMovie video{display:block;width:100%;height:auto;margin:22px auto 10px;border-radius:12px}
 .matchedCase{display:grid;grid-template-columns:minmax(0,40fr) minmax(0,60fr);align-items:center;gap:26px;margin-top:22px}
-#passCase[hidden]{display:none}
+#passCase[hidden],#duelChoice[hidden],#firstMoves[hidden]{display:none}
 .duelGrid{grid-template-columns:repeat(2,minmax(0,1fr));text-align:center;align-items:start}
 #firstMoves h4{margin:22px 0 8px;font-size:1.13rem}
 #firstMoves strong{display:block;margin-top:8px}
