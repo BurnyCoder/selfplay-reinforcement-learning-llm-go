@@ -85,3 +85,42 @@ def cost_note(data):
             f"{data['at'][11:19]} UTC, the meter covered {data['seconds']/3600:.2f} hours. "
             f"Estimated whole-GPU energy was {wh} and sampled peak VRAM was {peak}. "
             "These readings include other GPU use and exclude CPU power and gaps between processes.")
+
+
+def postponement(row, first, receipt):
+    """Describe only the games inside the retained snapshot. Later moves have no outcome."""
+    block = first["observed"]["blocks"][0]
+    saved = row["selfplay"]
+    if (row["id"]!=receipt["run"] or row["at"]!=receipt["last_measure"] or saved!=receipt["latest"]
+            or row["updates"]!=first["training"]["updates"] or row["updates"]!=receipt["updates"]):
+        raise ValueError("Mismatched end-of-day records")
+    remaining, = [g for g in receipt["games"] if not g["finished"]]
+    tails = receipt["uncommitted"]
+    ply = remaining["ply"]
+    if [t["ply"] for t in tails]!=list(range(ply+1,ply+1+len(tails))):
+        raise ValueError("Unexpected moves after the saved boundary")
+    games = block["games"]+saved["games"]
+    finished = block["games"]+saved["complete"]
+    decisions = block["positions"]+saved["decisions"]
+    simulations = first["tree_replay"]["1"]["simulations"]+saved["simulations"]
+    peaks = receipt["peaks"]
+    return {
+        "date":receipt["postponed_at"][:10],
+        "summary":(f"All runs postponed. The primary Qwen player completed {finished}/{games} self-play games "
+                   f"and {row['updates']} AdamW updates to its LoRA parameters. The remaining game is saved "
+                   f"through move {ply}. No head-to-head games have been played with this player. "
+                   "Nothing is scheduled to restart."),
+        "detail":(f"The first block supplied {row['examples']} training examples. In the second block, "
+                  f"{saved['complete']}/{saved['games']} games ended and supplied {saved['usable']} positions "
+                  f"with known outcomes. Across both blocks the checkpoint covers {decisions:,} moves and "
+                  f"{simulations:,} MCTS simulations. Moves {tails[0]['ply']} and {tails[-1]['ply']} appear "
+                  "only in the log. They are excluded. The second block has no optimizer updates yet."),
+        "hardware":(f"The last process recorded peaks of {peaks['gpu_percent']:g}% GPU, "
+                    f"{peaks['vram_mib']:,.1f} MiB VRAM, {peaks['cpu_percent']:g}% CPU and "
+                    f"{peaks['ram_gib']:.2f} GiB system RAM. Its own peak resident memory was "
+                    f"{peaks['rss_gib']:.2f} GiB. System readings include other applications."),
+        "blocks":[[block["games"],block["games"],block["positions"],first["tree_replay"]["1"]["simulations"],
+                   first["training"]["updates"]],
+                  [saved["complete"],saved["games"],saved["decisions"],saved["simulations"],
+                   row["updates"]-first["training"]["updates"]]],
+    }

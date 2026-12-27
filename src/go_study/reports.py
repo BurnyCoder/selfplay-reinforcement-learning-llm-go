@@ -292,7 +292,20 @@ def study_text(data,*,goal=True):
                 f"[Language experiment]({GIT}/blob/main/reports/runs.md#one-reason-and-one-move) · "
                 f"[Head-to-head schedule]({GIT}/blob/main/reports/runs.md#head-to-head-priority) · "
                 f"[Verify a released player]({GIT}/blob/main/docs/audit.md#primary-language-player)\n\n"+text)
+    if goal and (hold:=data.get("postponement")):
+        text = (hold_note(hold)+"\n\n"+hold["detail"]+"\n\n"+hold["hardware"]+"\n\n"
+                "No completion date is set. The durations below are conditional estimates for the "
+                "original study schedule. They exclude the language experiments.\n\n"+text)
     return text
+
+
+def hold_note(hold):
+    """Use one dated status in the README, run schedule, study plan and Hub card."""
+    if not hold:
+        return ""
+    return (f"**{hold['date']} · {hold['summary']}** "
+            f"[Saved state]({GIT}/blob/main/results/checks/language-postponed.json) · "
+            f"[What remains]({GIT}/blob/main/reports/reviews/59-postponement.md)")
 
 
 def experiment(row,has_values=False):
@@ -387,6 +400,8 @@ The player has {row['trainable']:,} trainable entries out of {row['parameters']:
 def render_reports(data,history=()):
     c = data["counts"]
     main = study_text(data)
+    for path in (ROOT/"README.md",REPORTS/"plan.md",REPORTS/"runs.md"):
+        update(path,"hold",hold_note(data.get("postponement")))
     run = run_table(data)
     comparison = arm_table(data)
     report = REPORTS/"experiments"
@@ -396,11 +411,16 @@ def render_reports(data,history=()):
     from . import az_first
 
     late = data.get("late_passes")
-    az_report.write(az,report/az_report.NAME,status,opening,data.get("early_passes"),
+    experiment_status = status
+    if held:=data.get("postponement"):
+        experiment_status = hold_note(held)+"\n\n"+held["detail"]+"\n\n"+status
+    az_report.write(az,report/az_report.NAME,experiment_status,opening,data.get("early_passes"),
                     first=data.get("az_first"),late=late)
     extra_records = [(f"[Primary language experiment]({az_report.NAME}/experiment.md) · "
                      f"[Lessons]({az_report.NAME}/learnings.md)")]
     entry = az_report.brief(az,status)
+    if held:
+        entry = held["detail"]+"\n\n"+entry
     if first:=data.get("az_first"):
         entry += "\n\n"+az_first.brief(first,complete=bool(az))
     if diagnostic:=data.get("early_searches"):
@@ -795,7 +815,10 @@ def render_reports(data,history=()):
     active = history[-1]["id"] if (history and data.get("snapshot") and history[-1]["state"]=="in progress") else None
     sections = (main,run,*insights,timing_table(data["runs"]),pilot_table(data,active),
                 runtime_table(data.get("runtime")))
-    update(REPORTS/"runs.md","status","\n\n".join(filter(None,sections)))
+    runs = "\n\n".join(filter(None,sections))
+    if held:
+        runs = runs.removeprefix(hold_note(held)+"\n\n")
+    update(REPORTS/"runs.md","status",runs)
     compute = (resources(data["runs"][-1]) if data["runs"] else
                "Local GPU only. No cloud charge. Electricity cost requires a tariff.")
     if data["runs"] and (latest:=data["runs"][-1]).get("evaluation",{}):
@@ -1065,6 +1088,17 @@ def build():
         if cumulative:=process_totals(history,run,interrupted=interrupted):
             data[key+"_meter"] = cumulative
             data[tag] += " "+cost_note(cumulative)
+    if history and history[-1]["state"]=="postponed" and data.get("snapshot") and not data.get("az"):
+        from .az_progress import postponement
+
+        record = read_json(RESULTS/"checks"/"language-postponed.json")
+        hold = postponement(history[-1],data["az_first"],record)
+        data["postponement"] = hold
+        data["as_of"] = max(data["as_of"],record["postponed_at"])
+        # The site and README already lead with the summary. Keep the dated meter separate.
+        for key in ("terminal_status","numeric_status"):
+            data[key] = "Postponed. "+data[key]
+
     from . import az_compare, az_passes, match_overview, uniform_audit, uniform_report
 
     for key in az_report.PLAYERS.values():

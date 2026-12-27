@@ -90,6 +90,10 @@ REFS = [
     ("Conditional training protocol. Verified endings and curriculum.",BASE+"reports/terminal-protocol.md"),
     ("Comparing repeated searches after a language training interruption.",BASE+"reports/reviews/56-language-resume.md"),
     ("Terminal replay design checks and independent policy reconstruction.",BASE+"reports/reviews/57-terminal-implementation.md"),
+    ("Retained self-play games, uncommitted turns and final worker telemetry.",BASE+"results/checks/language-postponed.json"),
+    ("Postponement, recovery boundary and interpretation of the comparison.",BASE+"reports/reviews/59-postponement.md"),
+    ("First language block. Search, outcomes, optimizer steps and adapter changes.",
+     BASE+"results/checks/dev-language-post-L-plain-02-first.json"),
 ]
 
 
@@ -213,6 +217,8 @@ def manuscript(data,path,assets):
         "Qwen3.5-0.8B as AlphaZero’s network. After an English explanation, token scores give a policy "
         "and a value. Monte Carlo tree search plays one move. LoRA learns from visit counts and final "
         "outcomes. We test the updated player against its own start under equal search [34]. "
+        +("The primary run is postponed before its matches. Neither earlier player beat its start [58]. "
+          if data.get("postponement") else "")+
         "The original protocol separately asks how often a Base training seed improves "
         f"by at least {data['threshold']} percentage points against two fixed opponents [16][18]. "
         f"{c['evaluated']} of {c['jobs']} assignments have complete match records [20]. "
@@ -271,6 +277,33 @@ def manuscript(data,path,assets):
         "weights on separate openings [34][48].",9.4)
     if stopped:=data.get("stopped_language"):
         p.p(stopped["summary"]+" [34]",9.2)
+    if hold:=data.get("postponement"):
+        from .az_progress import cost_note
+
+        p.page("Primary experiment   /   Evidence at postponement")
+        p.head("What did self-play accomplish?",17)
+        p.p(hold["summary"]+" [57][58]")
+        p.head("Saved training data",12)
+        p.table(["Block","Games finished","Moves","Simulations","Updates"],
+                [(str(i),f"{done}/{total}",f"{moves:,}",f"{sims:,}",str(steps))
+                 for i,(done,total,moves,sims,steps) in enumerate(hold["blocks"],1)],
+                [.12,.26,.18,.24,.20])
+        p.p(hold["detail"]+" Only completed games enter the replay pool. The learner waits for "
+            "the whole group before drawing a batch [34][57].",9.6)
+        p.p(data["az_first"]["summary"]+" [59]",9.6)
+        p.head("Matches against the same Qwen before Go training",12)
+        p.table(["Player","Updates","With search","Direct play"],
+                [(r["label"],str(r["updates"]),r["search"],r["direct"])
+                 for r in data["matches_summary"]["rows"] if r["search"]!="Pending"],
+                [.41,.17,.22,.20],19,9)
+        p.p("The table shows wins / draws / losses for the trained player. Both older players used "
+            "additional Go output layers. Their losses motivated the token-based experiment. They "
+            "cannot tell us how that new player will perform [20][58].",9.6)
+        p.head("Cost and scope",12)
+        p.p(hold["hardware"]+" "+cost_note(data["az_meter"])+" [20][57]",9.5)
+        p.p("No completion date is set. Any later continuation would finish self-play, publish the "
+            "checked weights, then compare them with the starting checkpoint under equal search. "
+            "The written-score and conditional pass-target experiments have no match results [34][48][54].",9.5)
     if greedy:=data.get("greedy_language"):
         p.page("Primary experiment   /   First response")
         p.head("What did Qwen say before a move was played?",16)
