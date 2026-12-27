@@ -21,7 +21,8 @@ def test_three_fully_replayed_cases():
     assert "three-in-a-line pass" in avoid["answer"] and "7 extra points" in miss["answer"]
     assert "immediate" in data["summary"]
     assert lost["action"]=="pass" and lost["margin"]==-1
-    assert lost["sequence"]=="pass E6 D9 H3 B6 D8 F5 pass E8 G1 A5 D5 J9 pass A9 C9".split()
+    assert lost["sequence"]==["pass","E6","D9","H3","B6","D8","F5","pass",
+                              "E8","G1","A5","D5","J9","pass","A9","C9"]
     assert lost["bound"]==lost["passed"]["visits"]==3 and lost["q"]==-1
     assert lost["other"]==13 and lost["placements"]==53 and lost["most_other"]==1
     assert -1<lost["min_other"]<lost["max_other"]<0
