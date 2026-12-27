@@ -25,7 +25,8 @@ def combine(cache,mask,extra,additional):
         return pad(x,(length-x.shape[-1],0))
 
     def stack(a,b):
-        return torch.cat((align(a.transpose(-2,-1)),align(b.transpose(-2,-1))),0).transpose(-2,-1).contiguous()
+        # Dynamic keys and values store sequence at axis -2, ahead of the head dimension.
+        return torch.cat([pad(x,(0,0,length-x.shape[-2],0)) for x in (a,b)],0)
 
     if not length:
         raise ValueError("An active sequence must have content")
