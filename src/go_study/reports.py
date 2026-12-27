@@ -377,7 +377,7 @@ def render_reports(data,history=()):
                    "(docs/assets/training.png)")
         if original:=pilot_row(data):
             rid = original["id"]
-            diagram += (f"\n\n### What changed during the original post-trained pilot?\n\n"
+            diagram += ("\n\n### What changed during the original post-trained pilot?\n\n"
                         +pilot_comparison(original)+
                         f" [Block averages](reports/experiments/{rid}/experiment.md#training-blocks) · "
                         "[Head-to-head results](reports/experiments/head-to-head/experiment.md)\n\n"

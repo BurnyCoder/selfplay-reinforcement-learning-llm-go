@@ -97,15 +97,15 @@ def chart(row):
             20,MUTED,width=1340)
     return s.raster()
 
+
 def gallery(rows,folder):
     """Keep immutable per-run names and the existing latest-curve URL."""
     from shutil import copyfile
 
     for r in rows:
-        path = folder/f"training-{r['id']}.png"
-        chart(r).save(path)
+        chart(r).save(folder/f"training-{r['id']}.png")
     if rows:
-        copyfile(path,folder/"training.png")
+        copyfile(folder/f"training-{rows[-1]['id']}.png",folder/"training.png")
 
 
 def pilot_row(data):
