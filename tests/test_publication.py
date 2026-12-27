@@ -81,6 +81,32 @@ def test_publish_only_the_trace_bound_to_this_run(monkeypatch,tmp_path):
         publication.raw_files("pilot")
 
 
+def test_partial_pilot_files_follow_only_the_public_block_digests(tmp_path,monkeypatch):
+    """No file from a later in-flight game, backup or unrelated path can enter the upload."""
+    from go_study import publication
+    from go_study.registry import digest
+    from go_study.value_check import PILOT
+
+    monkeypatch.setattr(publication,"LOCAL",tmp_path)
+    folder = tmp_path/PILOT.run_id
+    (folder/"blocks").mkdir(parents=True)
+    names = ["config.json","blocks/01.jsonl.zst","blocks/01.selection.json","timing-01.json"]
+    for path in [*names,"blocks/02.jsonl.zst","timing-02.json","optimizer.pt",".env"]:
+        (folder/path).write_bytes(b"fixture")
+    d = {"run_id":PILOT.run_id,"blocks":[{"block":1,"sha256":digest(folder/names[1])}],
+         "metadata":{p:digest(folder/p) for p in names if p!=names[1]}}
+    assert set(publication.pilot_files(d))=={f"runs/{PILOT.run_id}/{name}" for name in names}
+    with pytest.raises(ValueError):
+        publication.pilot_files(dict(d,run_id="other"))
+    with pytest.raises(ValueError):
+        publication.pilot_files(dict(d,metadata={**d["metadata"],".env":digest(folder/".env")}))
+    for name in names:
+        (folder/name).write_bytes(b"changed")
+        with pytest.raises(ValueError,match="digest"):
+            publication.pilot_files(d)
+        (folder/name).write_bytes(b"fixture")
+
+
 def test_allowlist_no_secret_or_state():
     for path in [".env",".env.local","logs/status.json","private/optimizer.pt",
                  "results/local/secret.json","src/.env","docs/../.env","docs/secret.pem",
