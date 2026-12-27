@@ -206,3 +206,19 @@ uv run --no-sync go-study first-moves dev-pair-post-A-02 --folder ".runtime/publ
 ```
 
 Passing `--folder` verifies all [recorded policy and value vectors](../results/first-moves/dev-pair-post-A-02.json) on CPU. With the full local archive, omit `--folder` to regenerate the record before `go-study report`.
+
+## Matched search training
+
+These checks apply only if the [Gumbel comparison](../reports/runs.md#conditional-gumbel-training) runs. Use [the same two search algorithms](../reports/standardized-methods-review.md#gumbel-comparison-and-unvisited-moves) in reproduction. The [Gumbel verifier](../src/go_study/gumbel_audit.py) reconstructs the distinct candidates, final recommendation and policy target. The check on loss uses these targets and each player's signed terminal result. The ordinary PUCT verifier uses visit fractions.
+
+For a **released** comparison, use either pair of IDs from the [review](../reports/reviews/24-gumbel-training.md). This example downloads the post-trained pair. All games for the new player and the parent control's first training block suffice.
+
+```powershell
+$g = "dev-search-post-G-02"
+$a = "dev-pilot-post-A-02"
+uv run --no-sync hf download BurnyCoder/qwen-go-selfplay --repo-type dataset --include "runs/$g/*" "runs/$a/blocks/01.jsonl.zst" --local-dir .runtime/public
+uv run --no-sync go-study verify-updates $g --folder ".runtime/public/runs/$g"
+uv run --no-sync go-study compare-search $g --folder .runtime/public/runs
+```
+
+The comparison checks the same starting export hash, source model, tokenizer IDs, settings and both game files. It counts different moves visited on the first turn of each complete game. The two conditions may finish different numbers of games before reaching the training volume. Each opening contributes once. Use [follow-up games](#follow-up-games) separately to evaluate playing strength.
