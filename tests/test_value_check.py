@@ -38,8 +38,8 @@ def test_bad_root_estimates_fail_closed(change):
 def game(moves,values):
     """Use actual signed Tromp–Taylor outcomes for the tests of averaging and color."""
     end = replay(7,moves)
-    return dict(size=7,moves=moves,margin=end.margin,winner=end.winner,
-                decisions=[dict(value=v,q=[-v],visits=[16]) for v in values])
+    return {"size":7,"moves":moves,"margin":end.margin,"winner":end.winner,
+            "decisions":[{"value":v,"q":[-v],"visits":[16]} for v in values]}
 
 
 def test_signs_game_weighting_forced_passes_and_draw():
@@ -63,14 +63,14 @@ def test_include_only_contiguous_committed_pilot_blocks(tmp_path):
     """A missing middle block, changed owner or swapped stream is not a partial result."""
     from go_study.records import write_json
 
-    config = dict(job=asdict(PILOT),blocks=3,trials=16)
+    config = {"job":asdict(PILOT),"blocks":3,"trials":16}
     write_json(tmp_path/"config.json",config)
-    write_json(tmp_path/"timing-01.json",dict(block=1,source="pure"))
+    write_json(tmp_path/"timing-01.json",{"block":1,"source":"pure"})
     assert len(completed(tmp_path)["training"]["blocks"])==1
-    write_json(tmp_path/"timing-03.json",dict(block=3,source="pure"))
+    write_json(tmp_path/"timing-03.json",{"block":3,"source":"pure"})
     with pytest.raises(ValueError,match="consecutive"):
         completed(tmp_path)
-    write_json(tmp_path/"timing-02.json",dict(block=2,source="imitation"))
+    write_json(tmp_path/"timing-02.json",{"block":2,"source":"imitation"})
     with pytest.raises(ValueError,match="consecutive"):
         completed(tmp_path)
     write_json(tmp_path/"config.json",dict(config,job=dict(config["job"],seed=50)))
