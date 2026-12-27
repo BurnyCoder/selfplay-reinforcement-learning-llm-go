@@ -145,8 +145,9 @@ def audit_match(g,verify_opponents=False):
         expected = stable_seed(g["match_seed"],"player" if actor else "bot",len(state.moves))
         if d["seed"]!=expected or d["source"]!="evaluation":
             raise ValueError("Changed evaluation stream or source")
-        if actor:
-            if d["role"] != "player" or d["legal"] != np.flatnonzero(state.legal).tolist():
+        # In a supplementary head-to-head game both roles are network players.
+        if actor or g["opponent"]=="start":
+            if d["role"] != ("player" if actor else "start") or d["legal"] != np.flatnonzero(state.legal).tolist():
                 raise ValueError("Invalid actor or mask")
             key = "visits" if g["mode"] == "puct" else "policy"
             visits,policy = np.asarray(d["visits"]),np.asarray(d["policy"])
