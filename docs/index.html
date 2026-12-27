@@ -20,7 +20,7 @@
   <div class="lead">
     <div><div class="eyebrow"><span class="spot"></span> Qwen3.5 · Reinforcement learning</div>
     <h1>Can Qwen learn Go<br>by <em>playing itself?</em></h1>
-    <p>Qwen plays the role of AlphaZero’s neural network. It writes a short English reason,
+    <p>Qwen plays the role of AlphaZero’s neural network. It explains the position in English,
       then its own vocabulary predicts moves and the game outcome. Can 9×9 self-play make it beat its
       starting weights with equal search? <a href="#methods">Compare methods</a> · <a href="#languageProbe">Language test</a> ·
       <a href="#headToHead">Earlier games without text</a>.</p></div>
@@ -32,7 +32,7 @@
   <section id="primary" aria-labelledby="primaryTitle">
     <div class="kicker">Primary experiment · Qwen3.5-0.8B · Post-trained</div>
     <h2 id="primaryTitle">One reason, two predictions, one move</h2>
-    <p>First Qwen describes its aim. Two continuations of that same sentence give search what it needs.</p>
+    <p>Qwen explains how to play the position until it ends its message. There is no token or sentence limit. Two continuations of that same explanation give search what it needs.</p>
     <div class="azBranches">
       <article><h3>Move → policy</h3><p>Read the next-token scores for legal points and pass.
         Normalize them into probabilities. The token <code>ee</code> denotes the center, E5.</p></article>
@@ -52,6 +52,7 @@
       write numeric scores for every move and a numeric value. Search will parse those numbers.
       Each player faces its own initial weights with the same search budget.</p>
     <p id="primaryStatus">Earlier matches below used numerical Go heads.</p>
+    <p class="small" id="cappedNote" hidden></p>
     <div id="primaryExamples" hidden>
       <p>First nonempty position per outcome in the last self-play block. A game result cannot establish that the reason is true.</p>
     </div>

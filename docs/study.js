@@ -101,7 +101,7 @@ function render(){
   const text=f.text;
   el("liveReason").hidden=!text;
   if(text){
-    const reason=text.reason.trim()+(text.stop==="limit"?" … [token limit]":"");
+    const reason=text.reason.trim()+(text.stop==="limit"?" … [old run, cut off]":"");
     const result=text.wdl?" · Win / draw / loss "+text.wdl.map(x=>num(100*x,1)+"%").join(" / "):"";
     put("liveReason","Qwen before search · “"+reason+"”"+result+" · Search chose "+text.move.trim()+" ("+f.action+").");
   }
@@ -544,11 +544,15 @@ function showPair(d){
 
 function populate(){
   if(data.primary_status)put("primaryStatus",data.primary_status);
+  if(data.stopped_language){
+    put("cappedNote",data.stopped_language.summary+" First answer at cutoff · “"+data.stopped_language.reason.trim()+"…”");
+    el("cappedNote").hidden=false;
+  }
   if(data.az){
     const box=el("primaryExamples");
     for(const x of Object.values(data.az.observed.examples)){
       const sample=make("article"),score=x.reward===1?"Win":x.reward===-1?"Loss":"Draw";
-      const cap=x.stop==="limit"?" … [token limit]":"";
+      const cap=x.stop==="eos"?"":" [incomplete]";
       sample.append(make("h3",score+" for the mover · turn "+x.ply),
         make("p","Qwen · “"+x.reason.trim()+cap+"”"),
         make("p","Favorite "+x.favorite+" · value "+sign(x.value,3)+". Search played "+x.token.trim()+
@@ -720,7 +724,8 @@ async function poll(){
       const item=make("div");item.append(make("small",k),make("strong",v??"—"));readings.append(item);
     }
     put("events",JSON.stringify({run:live.run_id,at:live.at,loading:live.loading,error:live.error,
-      prediction:live.prediction,training:live.train_batch,recent:live.events},null,2));
+      prompts:live.reason_prompts,inProgress:live.explaining,prediction:live.prediction,
+      training:live.train_batch,recent:live.events},null,2));
     if(changed||live.move?.at!==lastMoveTime){render(); lastMoveTime=live.move?.at;}
     plot();
   }catch{

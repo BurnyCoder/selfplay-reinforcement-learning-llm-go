@@ -190,7 +190,7 @@ def manuscript(data,path,assets):
     p.y = 217
     p.head("Abstract",12)
     p.p("Can a language model learn Go from its own games? Our primary experiment uses post-trained "
-        "Qwen3.5-0.8B as AlphaZero’s network. After a short English reason, token scores give a policy "
+        "Qwen3.5-0.8B as AlphaZero’s network. After an English explanation, token scores give a policy "
         "and a value. Monte Carlo tree search plays one move. LoRA learns from visit counts and final "
         "outcomes. We test the updated player against its own start under equal search [34]. "
         "The original protocol separately asks how often a Base training seed improves "
@@ -224,8 +224,8 @@ def manuscript(data,path,assets):
     p.page("Primary experiment   /   Language and search")
     p.head("Qwen as the policy and value network",17)
     p.p("The primary player uses the released language projection for all predictions. For each new "
-        "nonterminal position generate a short public English reason from the board and side to move. "
-        "Append each cue to that identical prefix, without revealing either answer to the other [34].")
+        "nonterminal position generate an English explanation to Qwen’s end marker with no length limit. "
+        "Remove just that marker and append each cue to the same prefix independently [34].")
     p.figure(assets/"language-az.png",638/1440)
     p.p("At the move cue, normalize token logits over legal points and pass. The two letters of each "
         "point form a single token with a leading space. At the outcome cue, normalize over win, draw "
@@ -243,12 +243,14 @@ def manuscript(data,path,assets):
              ("AlphaGo [36]","Separate networks","Expert play + self-play","MCTS + rollouts"),
              ("Qwen pilot [20]","Two new heads","Self-play, heads + LoRA","MCTS or direct")],
             [.245,.235,.31,.21],17,8.4)
-    p.p("Only the first system generates a sentence before scoring positions. Its primary screen requires "
+    p.p("Only the first system generates text before scoring positions. Its primary screen requires "
         "a majority of outright wins over the initial export, then another majority on reserved openings. "
         "Uniform legal play is a separate baseline. A single seed cannot support a population claim [34].",9.4)
     p.p("The first implementation reads probabilities over Qwen tokens. A second will generate numeric "
         "scores and value as text for search to parse. We will measure the effect of this precision and "
         "runtime tradeoff against each interface’s own initial weights [34].",9.4)
+    if stopped:=data.get("stopped_language"):
+        p.p(stopped["summary"]+" [34]",9.2)
     p.page("Earlier protocol   /   Learning algorithm")
     p.head("3   Numerical model and self-play reinforcement learning")
     p.p("The model reads an absolute-color text board, turn, komi, board size, previous move and pass state. "

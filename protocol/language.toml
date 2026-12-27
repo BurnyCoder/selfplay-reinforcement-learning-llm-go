@@ -1,5 +1,5 @@
 # Prospective language-first primary experiment, separate from the archived v1 jobs.
-run = "dev-language-post-L-02"
+run = "dev-language-post-L-eos-02"
 revision = "2fc06364715b967f1860aea9cf38778875588b17"
 size = 9
 blocks = 2
@@ -15,8 +15,8 @@ dirichlet_alpha = 0.03
 replay_games = 1000000
 # Reuse the LoRA learning rate, betas, epsilon and decoupled weight decay in study.toml.
 optimizer = "AdamW"
-reason_limit = 12
-reason_min = 3
+# Use the model's own end of message. No length, punctuation or character constraint.
+reason_stop = "eos"
 move_suffix = "\nMove:"
 outcome_suffix = "\nOutcome:"
 outcomes = [" win"," draw"," loss"]

@@ -1,6 +1,5 @@
 """The primary Qwen interface. See reports/language-protocol.md and SGF FF[4] point syntax."""
-import re
-from functools import cached_property, lru_cache
+from functools import lru_cache
 
 from .go import KOMI, coordinate, points
 from .language_probe import chat, chat_tokenizer
@@ -45,8 +44,9 @@ def question(state):
             f"Area scoring, White gets {KOMI[9]} komi. Two passes end play. Last move: {last}.\n"
             f"{board}\nPrevious boards, undo newest first by restoring each listed point: {previous}.\n"
             "Use two lowercase letters for a point, column then row, or pass. "
-            f"In one very short English sentence give your aim for {mover} without naming a move. "
-            f"Estimate the outcome for {mover} (win, draw or loss) and choose a move.")
+            f"Explain in English how {mover} should approach this position. Reason about the board, "
+            "possible plays and their consequences as needed. Leave the final move and outcome "
+            "estimate to the separate prompts after your explanation.")
 
 
 class Codec:
@@ -56,13 +56,16 @@ class Codec:
         if CFG["revision"] != DESIGN["post"]["revision"]:
             raise ValueError("Unregistered tokenizer")
         self.tok = chat_tokenizer()
+        # The tokenizer may enumerate added tokens on every length query. It stays frozen.
+        self.vocab_size = len(self.tok)
         self.ids = lru_cache(maxsize=16384)(self._ids)
         self.moves = self.labels(CFG["move_suffix"],[" "+point(i) for i in range(82)])
         self.outcomes = self.labels(CFG["outcome_suffix"],CFG["outcomes"])
         if len(set(self.moves+self.outcomes)) != 85:
             raise ValueError("Repeated labels")
         self.suffixes = [self.ids(CFG[f"{k}_suffix"]) for k in ("move","outcome")]
-        self.period, = self.ids(".")
+        if self.tok.eos_token_id is None or CFG["reason_stop"]!="eos":
+            raise ValueError("The language player requires Qwen's end-of-message token")
 
     def mapping(self):
         return [{"action":m,"point":coordinate(9,m),"code":" "+point(m),"token_id":token}
@@ -87,35 +90,22 @@ class Codec:
         return self.tok.decode(tokens,skip_special_tokens=False,clean_up_tokenization_spaces=False)
 
     def prefix(self, state):
-        """Disable template thinking and elicit only a short public answer."""
+        """Use the chat template to request a public explanation of the current board."""
         return chat(self.tok,question(state))+"Reason:"
 
-    @cached_property
-    def allowed(self):
-        """Filter byte-level BPE spellings. Only the first token must start with a space."""
-        vocab = self.tok.get_vocab()
-        first, rest = (frozenset(idx for token, idx in vocab.items() if re.fullmatch(pattern,token))
-                       for pattern in ("Ġ[A-Za-z]+","Ġ?[A-Za-z]+"))
-        return first, rest, rest | {self.period}
-
-    def mask(self, position):
-        return self.allowed[0 if not position else 1 if position<CFG["reason_min"] else 2]
-
     def validate(self, reason):
-        """Retain incomplete reasoning honestly and rule out smuggled prompts or multiple turns."""
-        if (not reason or len(reason)>CFG["reason_limit"] or self.period in reason[:-1]
-                or any(x not in self.mask(i) for i,x in enumerate(reason))):
-            raise ValueError("Reason outside the grammar")
-        if reason[-1] == self.period:
-            return "period"
-        if len(reason) != CFG["reason_limit"]:
-            raise ValueError("Unexplained short reason")
-        return "limit"
+        """Keep exactly the generated tokens through Qwen's first natural stop, including EOS."""
+        end, size = self.tok.eos_token_id, self.vocab_size
+        if (not reason or reason[-1]!=end or end in reason[:-1]
+                or any(type(x) is not int or not 0<=x<size for x in reason)):
+            raise ValueError("Reason must end with exactly one terminal EOS")
+        return "eos"
 
     def branches(self, prompt, reason):
         """Keep the original BPE sequence even if decoding and retokenizing would merge tokens."""
         self.validate(reason)
-        joint = self.ids(prompt) + list(reason)
+        # The next cues belong to the same assistant message. Only the stop marker is omitted.
+        joint = self.ids(prompt) + list(reason[:-1])
         return [joint + suffix for suffix in self.suffixes]
 
 

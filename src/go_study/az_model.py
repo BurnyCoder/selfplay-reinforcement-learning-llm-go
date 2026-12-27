@@ -1,9 +1,9 @@
 """AlphaZero leaf evaluation with the released language vocabulary and trainable LoRA.
 
-The two branches are evaluated in the same decoder. The grammar only constrains
-the surface form of a public reason, never which ideas to express or how to play.
+The two branches are evaluated in the same decoder after a naturally completed
+public explanation. No word, punctuation or token budget determines the end.
 """
-from collections import defaultdict
+import time
 from dataclasses import replace
 
 import numpy as np
@@ -37,7 +37,7 @@ def verify_decision(codec, state, d, move, trials, *, evaluation=False):
     """Check policy projection, action correspondence, scalar sign and visited supervision."""
     r = d["text"]
     if (r["prompt"] != codec.prefix(state) or r["move"] != " "+point(move)
-            or r["reason"] != codec.decode(r["tokens"]) or r["stop"] != codec.validate(r["tokens"])):
+            or r["reason"] != codec.decode(r["tokens"][:-1]) or r["stop"] != codec.validate(r["tokens"])):
         raise ValueError("Wrong language output, earlier board or selected move")
     p, visits = np.asarray(d["policy"]), np.asarray(d["visits"])
     legal, logits = state.legal, np.asarray(r["logits"],dtype=np.float64)
@@ -74,7 +74,8 @@ class LanguagePlayer(Player):
             raise ValueError("Initial adapter must contribute exactly zero")
         self.moves = torch.tensor(self.codec.moves,device=self.device)
         self.outcomes = torch.tensor(self.codec.outcomes,device=self.device)
-        self.masks = [torch.tensor(sorted(mask),device=self.device) for mask in self.codec.allowed]
+        if self.text.config.eos_token_id!=self.codec.tok.eos_token_id:
+            raise ValueError("Tokenizer and model disagree on end-of-message")
         self.memo = {}
         self.eval()
         log.emit("loading", stage="ready", output=self.job.output, start=self.job.start,
@@ -107,41 +108,53 @@ class LanguagePlayer(Player):
         return logits,v
 
     def _generate(self, rows):
-        """Greedy constrained decoding with one independent cache per equal-length batch.
+        """Generate to EOS independently for each row, even across many sentences.
 
-        https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/models/qwen3_5/modeling_qwen3_5.py
-        DynamicCache manages both full attention and recurrent layers. No padding in this pass.
+        Left padding and explicit positions follow https://huggingface.co/docs/transformers/en/llm_tutorial
+        and Qwen3_5TextModel.forward. Cached decoding extends the mask one column at a time.
         """
-        x = torch.tensor(rows,device=self.device)
-        cache, result = None, []
-        for pos in range(CFG["reason_limit"]):
-            out = self.text(input_ids=x,cache=cache,use_cache=True)
+        pad, eos = self.codec.tok.pad_token_id, self.codec.tok.eos_token_id
+        width = max(map(len,rows))
+        x = torch.tensor([[pad]*(width-len(row))+row for row in rows],device=self.device)
+        mask = torch.tensor([[0]*(width-len(row))+[1]*len(row) for row in rows],device=self.device)
+        positions = (mask.cumsum(-1)-1).clamp_min(0)
+        cache, result = None, [[] for _ in rows]
+        done = torch.zeros(len(rows),dtype=torch.bool,device=self.device)
+        next_log = time.monotonic()+2
+        while True:
+            # Failing a request is preferable to treating an incomplete explanation as a valid target.
+            if mask.shape[1]>=self.text.config.max_position_embeddings:
+                raise RuntimeError("Qwen exhausted its context before EOS. No partial reason accepted.")
+            out = self.text(input_ids=x,attention_mask=mask,position_ids=positions,cache=cache,use_cache=True)
             cache = out.cache
-            allowed = self.masks[0 if not pos else 1 if pos<CFG["reason_min"] else 2]
-            # Project only the last position, then gather allowed rows in native token order.
-            all_logits = F.linear(out.last_hidden_state[:,-1],self.text.embed_tokens.weight)
-            token = allowed[all_logits.index_select(1,allowed).argmax(-1)]
-            result.append(token)
-            x = token[:,None]
-        generated = torch.stack(result,dim=1).tolist()
-        # Extra steps on finished rows are ignored, never used to predict either branch.
-        stop = self.codec.period
-        return [r[:r.index(stop)+1] if stop in r else r for r in generated]
+            token = F.linear(out.last_hidden_state[:,-1],self.text.embed_tokens.weight).argmax(-1)
+            for history,t in zip(result,token.tolist(),strict=True):
+                if not history or history[-1]!=eos:
+                    history.append(t)
+            done |= token.eq(eos)
+            if all(history[-1]==eos for history in result):
+                return result
+            if time.monotonic()>=next_log:
+                self.log.emit("explaining",tokens=result,reasons=[self.codec.decode(r) for r in result])
+                next_log = time.monotonic()+2
+            # A row that already emitted EOS is ignored. No row ever receives another row's text.
+            x = token.masked_fill(done,pad)[:,None]
+            mask = torch.cat((mask,(~done).long()[:,None]),dim=1)
+            positions = positions[:,-1:]+1
 
     def _fresh(self, prompts):
-        """Share only visible, unmasked predictions. Each tree applies its own superko mask."""
-        groups = defaultdict(list)
-        for q in prompts:
-            groups[len(self.codec.ids(q))].append(q)
-        for group in groups.values():
-            reasons = self._generate([self.codec.ids(q) for q in group])
-            items = [{"prompt":q,"tokens":r} for q,r in zip(group,reasons,strict=True)]
-            logits, values = self(*self.inputs(items))
-            for item,row,prob,v in zip(items,logits.tolist(),self.latest_wdl.tolist(),values.tolist(),strict=True):
-                reason = item["tokens"]
-                self.memo[item["prompt"]] = {**item,"reason":self.codec.decode(reason),
-                                             "stop":self.codec.validate(reason),
-                                             "logits":row,"wdl":prob,"value":v}
+        """Batch variable-length prompts. Reuse an answer only under the same frozen weights."""
+        if not prompts:
+            return
+        self.log.emit("reason_prompts",prompts=prompts)
+        reasons = self._generate([self.codec.ids(q) for q in prompts])
+        items = [{"prompt":q,"tokens":r} for q,r in zip(prompts,reasons,strict=True)]
+        logits, values = self(*self.inputs(items))
+        for item,row,prob,v in zip(items,logits.tolist(),self.latest_wdl.tolist(),values.tolist(),strict=True):
+            reason = item["tokens"]
+            self.memo[item["prompt"]] = {**item,"reason":self.codec.decode(reason[:-1]),
+                                         "stop":self.codec.validate(reason),
+                                         "logits":row,"wdl":prob,"value":v}
 
     @torch.inference_mode()
     def predict(self, states):

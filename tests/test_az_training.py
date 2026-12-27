@@ -25,7 +25,7 @@ class Words(Scripted):
         for state,row in zip(states,x,strict=True):
             reason = " Build a group." if state.turn==1 else " Secure the corner."
             traces.append({"prompt":self.codec.prefix(state),"reason":reason,
-                           "tokens":self.codec.ids(reason),"stop":"period",
+                           "tokens":self.codec.ids(reason)+[self.codec.tok.eos_token_id],"stop":"eos",
                            "wdl":[.25,.5,.25],"logits":row.tolist()})
         return x, v, traces
 
@@ -33,7 +33,7 @@ class Words(Scripted):
         for ex in examples:
             query = ex["prompt"]
             assert "Reason:" in query["prompt"]
-            assert self.codec.validate(query["tokens"])=="period"
+            assert self.codec.validate(query["tokens"])=="eos"
         return super().update(examples,optimizer,micro)
 
 

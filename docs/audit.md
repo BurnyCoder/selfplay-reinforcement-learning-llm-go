@@ -4,7 +4,7 @@ The player generates its own games, uses search to improve the move distribution
 
 ## Primary language player
 
-After release, download the run folder from the [public dataset](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay/tree/main/runs). With its pinned tokenizer installed, run `uv run --no-sync go-study az verify --folder path/to/dev-language-post-L-02`. Point directly at the folder containing `config.json`. [The verifier](../src/go_study/az_run.py) replays every move, compares final scores with an independent implementation, checks root legality, both vocabulary projections and visit targets, and recomputes policy and value losses on CPU. It compares with the frozen result, including file hashes and any matched evaluation. It does not rerun Qwen, rerun leaf searches or recompute gradient updates. The adapter differences come from inspecting the original exports at freeze time.
+After release, download the run folder from the [public dataset](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay/tree/main/runs). With its pinned tokenizer installed, run `uv run --no-sync go-study az verify --folder path/to/dev-language-post-L-eos-02`. Point directly at the folder containing `config.json`. [The verifier](../src/go_study/az_run.py) replays every move, compares final scores with an independent implementation, checks root legality, both vocabulary projections and visit targets, and recomputes policy and value losses on CPU. It compares with the frozen result, including file hashes and any matched evaluation. It does not rerun Qwen, rerun leaf searches or recompute gradient updates. The adapter differences come from inspecting the original exports at freeze time.
 
 ## Verify the losses on a CPU
 

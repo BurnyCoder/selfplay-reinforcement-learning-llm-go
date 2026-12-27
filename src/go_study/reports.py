@@ -2,7 +2,7 @@
 from dataclasses import asdict
 from statistics import mean
 
-from . import az_report
+from . import az_interrupted, az_report
 from .analysis import check_panel_summary, study
 from .contrasts import report as paired_report
 from .evidence import frames
@@ -274,7 +274,7 @@ def study_text(data,*,goal=True):
         text += "\n\n**Time estimate** · "+data["projection"]
     if goal:
         text = f"**{az_report.note(data.get('az'))}** [Evidence]({az_report.LINK})\n\n"+text
-        text = ("**Primary experiment** · Qwen fills the role of AlphaZero’s network. After a short English reason, "
+        text = ("**Primary experiment** · Qwen fills the role of AlphaZero’s network. After a complete English explanation, "
                 "Qwen’s own vocabulary gives a legal policy and a value for the mover. MCTS selects one move. "
                 "AdamW updates only LoRA from root visits and game outcomes. First use the probabilities of Qwen tokens, "
                 "then test a second player that writes numeric scores and a value in tokens. "
@@ -385,7 +385,14 @@ def render_reports(data,history=()):
     az_report.write(az,report/az_report.NAME)
     extra_records = [(f"[Primary language experiment]({az_report.NAME}/experiment.md) · "
                      f"[Lessons]({az_report.NAME}/learnings.md)")]
-    update(ROOT/"README.md","language-az",az_report.brief(az))
+    entry = az_report.brief(az)
+    if stop:=data.get("stopped_language"):
+        az_interrupted.write(stop,report/stop["id"])
+        extra_records.append(f"[Interrupted experiment]({stop['id']}/experiment.md) · "
+                             f"[Lessons]({stop['id']}/learnings.md)")
+        entry += (f"\n\n**Why remove the cutoff?** {stop['summary']} The first response ended mid-sentence "
+                  f"at `{stop['reason']}`. [All saved positions](results/checks/language-cap.json).")
+    update(ROOT/"README.md","language-az",entry)
     # The README opens with the goal in plain language. Keep it once on each surface.
     update(ROOT/"README.md","status",study_text(data,goal=False))
     update(ROOT/"README.md","scores",comparison)
@@ -436,6 +443,8 @@ def render_reports(data,history=()):
     # Only the development runs have the additional prediction trace for this intervention.
     diagnostics = [r["search_diagnostics"] for r in data["runs"] if r.get("search_diagnostics",{}).get("early")]
     insights = [f"[Primary language player]({az_report.LINK}) · {az_report.note(az)}"]
+    if stop:=data.get("stopped_language"):
+        insights.append(stop["summary"]+f" [Stopped run]({GIT}/blob/main/reports/experiments/{stop['id']}/experiment.md)")
     if d:=data.get("decisions"):
         from .decision_report import INTRO, TITLE, short, write
 
@@ -785,6 +794,12 @@ def build():
         raw = read_json(language_probe.FILE)
         data["language"] = language_report.compact(raw)
         data["as_of"] = max(data["as_of"],raw["completed"])
+    if az_interrupted.FILE.exists():
+        record = read_json(az_interrupted.FILE)
+        data["stopped_language"] = az_interrupted.describe(record)
+        data["as_of"] = max(data["as_of"],record["paused"])
+        if history and history[-1]["id"]==record["id"]:
+            data.pop("snapshot",None)
     if az_report.RESULT.exists():
         row = read_json(az_report.RESULT)
         if row["training"]["run_id"]!=az_report.NAME or not row["reload"]["matched"]:

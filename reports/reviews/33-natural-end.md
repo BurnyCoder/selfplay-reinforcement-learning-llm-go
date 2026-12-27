@@ -1,0 +1,12 @@
+# Review of natural stopping before the replacement run
+
+## Why the first launch cannot count
+
+[Saved turns and root predictions](../../results/checks/language-cap.json) and the [interruption report](../experiments/dev-language-post-L-02/experiment.md) show that every saved root reached the cutoff. The incomplete first answer illustrates a measurement problem even before learning. The initial weights had received no optimizer update. A prompt change accompanies the removal of the output constraint, so any difference in play between launches would confound those changes. The replacement uses its own [run ID](../../protocol/language.toml), optimizer and replay. No games from the retired launch enter training or evaluation.
+
+## Checks and unresolved risks
+
+* [The decoder test](../../tests/test_eos.py) exercises independent end markers, different prefix lengths, a long response, punctuation, and the inclusion of full prose in both readouts. [The archive test](../../tests/test_interrupted.py) checks the superseded run separately. These are control-flow and record checks. They do not measure uncapped Qwen performance.
+* [The prompt and branch construction](../../src/go_study/az_tokens.py) request a public English analysis of the current position. The chat template leaves the separate thinking mode off as in the [pinned model card](https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/2fc06364715b967f1860aea9cf38778875588b17/README.md). The public answer itself may contain multiple paragraphs, coordinates and numbers. It may also be empty, repetitive or factually wrong. The answer does not establish a faithful explanation of search or of internal computations.
+* [Generation](../../src/go_study/az_model.py) stops on the model's end marker independently per row. Only the marker is excluded from conditioning. There is no fallback to partial explanations. Native context exhaustion or allocation failure can interrupt a request. Caching, left padding during generation and right padding during scoring warrant checks on real batches. Precision can affect greedy choices.
+* [Player inputs and targets](../../src/go_study/az_model.py) keep the selected action and terminal result outside the two readout prompts. [The prospective score](../language-protocol.md) remains a matched game result. Neither fluency, falling loss, nor closing a game with two passes establishes an improvement in playing strength.

@@ -66,9 +66,12 @@ def example(x,full=False):
     """Quote the exact pre-search text. Keep the final score separate from the search choice."""
     result = {1:"win",0:"draw",-1:"loss"}[x["reward"]]
     prompt = "\n\n```text\n"+x["prompt"]+"\n```" if full else ""
-    cap = " (token limit)" if x["stop"]=="limit" else ""
+    # Quote multiline generated text as data. It must not be interpreted as Markdown or HTML.
+    from html import escape
+
+    reason = escape(x["reason"],quote=False)
     return (f"**Eventual {result} for the mover** · `{x['game']}`, turn {x['ply']}."+prompt+
-            f"\n\nQwen before search · `{x['reason']}`{cap}. Favorite move {x['favorite']}. "
+            f"\n\nQwen before search\n\n<pre>{reason}</pre>\n\nFavorite move {x['favorite']}. "
             f"Win / draw / loss " + " / ".join(f"{p:.2%}" for p in x["wdl"])+
             f". Value {x['value']:+.3f}. Search chose `{x['token']}` ({x['action']}) with "
             f"{x['visits'][x['move']]}/{sum(x['visits'])} visits and {x['policy'][x['move']]:.2%} prior probability.")
@@ -106,7 +109,7 @@ tags:
 
 These are rank-{DESIGN["training"]["rank"]} LoRA tensors for [the pinned decoder](https://huggingface.co/{DESIGN["post"]["id"]}/tree/{CFG["revision"]}). The [custom loader]({GIT}/blob/{revision}/src/go_study/public_player.py) checks the selected export against its digest. After [setup]({GIT}/blob/{revision}/docs/reproduce.md) run `uv run --no-sync go-study play {NAME} --checkpoint final`. The other exports are `start` and `first`.
 
-One constrained English reason precedes two token distributions. Root visits train the policy. Win minus loss predicts the signed game result. Search selects one move. Only the adapters learn, using [AdamW](https://docs.pytorch.org/docs/2.16/generated/torch.optim.AdamW.html). No expert or prose labels are used. Single-seed development evidence cannot establish strength across seeds or the truth of the generated text.
+An English explanation generated until the end of Qwen’s message precedes both token distributions. There is no token limit on the explanation. Root visits train the policy. Win minus loss predicts the signed game result. Search selects one move. Only the adapters learn, using [AdamW](https://docs.pytorch.org/docs/2.16/generated/torch.optim.AdamW.html). No expert or prose labels are used. Single-seed development evidence cannot establish strength across seeds or the truth of the generated text.
 
 [Method]({GIT}/blob/{revision}/reports/language-protocol.md) · [Raw games]({HUB}) · [Results and complete output distributions]({GIT}/blob/{revision}/results/language/{NAME}.json)
 
@@ -170,8 +173,8 @@ def write(row,folder):
                     parts.append(evaluation(row[k]))
                 parts.append(resources({"id":NAME+" "+k,"resources":row[k]["resources"]}))
         rows = row["observed"]["blocks"]
-        lesson += (f"\n\n{sum(r['truncated'] for r in rows):,} of {sum(r['positions'] for r in rows):,} "
-                   "root responses hit the length limit. A completed sentence or a win alone cannot "
+        lesson += (f"\n\n{sum(r['empty'] for r in rows):,} of {sum(r['positions'] for r in rows):,} "
+                   "root responses were empty. Every response includes the natural stop token. A win alone cannot "
                    "show that an explanation was correct. [See the examples](experiment.md#examples).")
         parts.extend(["## Examples","First nonempty position per mover outcome from the last block."])
         parts.extend(example(x,True) for x in row["observed"]["examples"].values())
@@ -182,12 +185,12 @@ def write(row,folder):
 def training_table(row):
     """Summarize every block, with separate data losses and move diversity."""
     lines = [("| Block | Games | Positions | Black / draw / White | Passes | Mean prior on pass | Visited moves "
-             "| Reasons / truncated | Policy loss | Value MSE |"),
+             "| Reasons / mean tokens | Policy loss | Value MSE |"),
              "|---:|---:|---:|---|---:|---:|---:|---|---:|---:|"]
     for x in row["observed"]["blocks"]:
         metrics = [m for m in row["training"]["metrics"] if m["block"]==x["block"]]
         lines.append(f"| {x['block']} | {x['games']} | {x['positions']:,} | {x['black']} / {x['draw']} / "
                      f"{x['white']} | {x['passes']} | {x['pass_probability']:.2%} | {x['distinct']:.2f} | "
-                     f"{x['distinct_reasons']} / {x['truncated']} | {mean(m['policy'] for m in metrics):.4f} | "
+                     f"{x['distinct_reasons']} / {x['mean_length']:.1f} | {mean(m['policy'] for m in metrics):.4f} | "
                      f"{mean(m['value_mse'] for m in metrics):.4f} |")
-    return "\n".join(lines)+"\n\nThe table counts distinct reasons and truncated responses. Visited moves is a mean per root."
+    return "\n".join(lines)+"\n\nToken means exclude the end marker. Reasons count distinct texts. Visited moves is a mean per root."

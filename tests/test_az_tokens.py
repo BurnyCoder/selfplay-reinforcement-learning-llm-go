@@ -7,7 +7,6 @@ from go_study.az_tokens import Codec, point, question, scores
 from go_study.go import State, coordinate
 from go_study.learning import loss_terms
 from go_study.search import Node, choose
-from go_study.verbal import CFG
 
 
 def test_point_axis_and_exact_natural_vocabulary():
@@ -24,11 +23,11 @@ def test_point_axis_and_exact_natural_vocabulary():
     reason = codec.ids(" Connect my stones.")
     prompt = codec.prefix(s)
     assert " Connect my stones." == codec.decode(reason)
-    assert codec.validate(reason) == "period"
-    assert codec.validate(codec.ids(" Go")*CFG["reason_limit"]) == "limit"
-    assert codec.branches(prompt,reason) == [codec.ids(prompt+" Connect my stones."+k)
-                                            for k in ("\nMove:","\nOutcome:")]
-    for invalid in [[],codec.ids(" 6."),codec.ids(" Go."),reason+reason,codec.ids(" unfinished")]:
+    stopped = reason+[codec.tok.eos_token_id]
+    assert codec.validate(stopped) == "eos"
+    assert codec.branches(prompt,stopped) == [codec.ids(prompt+" Connect my stones."+k)
+                                             for k in ("\nMove:","\nOutcome:")]
+    for invalid in [[],reason,stopped+stopped,codec.ids(" unfinished")]:
         with pytest.raises(ValueError):
             codec.validate(invalid)
 

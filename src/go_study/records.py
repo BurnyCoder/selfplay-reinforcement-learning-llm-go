@@ -201,7 +201,7 @@ class Journal:
             self.live["blocks"].append(entry)
         if event == "update":
             self.live["curve"] = (self.live["curve"] + [entry])[-500:]
-        if event not in {"prediction", "train_batch", "move", "analysis"}:
+        if event not in {"prediction", "train_batch", "move", "analysis", "reason_prompts", "explaining"}:
             self.live["events"] = (self.live["events"]+[entry])[-16:]
         if time.monotonic() >= self.refresh or event in {"complete","error","loading","checkpoint"}:
             self.live["resources"] = self.meter.sample()
