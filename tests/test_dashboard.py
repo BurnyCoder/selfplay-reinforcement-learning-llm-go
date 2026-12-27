@@ -134,6 +134,27 @@ def test_local_match_reports_only_the_actual_batch(tmp_path):
         expect(page.locator("#lastBatch")).to_contain_text("43.8%")
 
 
+def test_pilot_value_selector_links_each_example_to_its_own_block(tmp_path):
+    """The first recorded missed win may still end in a real win by that player."""
+    from go_study.records import read_json
+    from go_study.value_check import RESULT
+
+    d = read_json(RESULT)
+    with viewer(tmp_path/"absent.json",public=True) as page:
+        expect(page.locator("#valueReplay")).to_be_visible(timeout=4500)
+        for row in d["blocks"]:
+            page.locator("#valueBlock").select_option(str(row["block"]))
+            expect(page.locator("#valueError")).to_contain_text(f'{row["all"]["network"]:.4f}')
+            ex = row["passes"]["example"]
+            if ex:
+                assert page.locator("#valuePrompt").inner_text().strip()==ex["prompt"].strip()
+                expect(page.locator("#valueChoice")).to_contain_text(ex["actual"])
+                expect(page.locator("#valueChoice")).to_contain_text(ex["id"])
+            else:
+                expect(page.locator("#valuePrompt")).to_be_hidden()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
 def test_published_view_uses_only_recorded_data(tmp_path):
     """The reproducible screenshots must not reflect the private training stream."""
     from go_study.records import read_json

@@ -94,6 +94,27 @@ def test_first_win_is_relative_to_the_eligible_mover():
     assert first_win(game([0,1,49,49],[0.]*4),1) is None
 
 
+def test_report_counts_cannot_change_without_their_denominators():
+    from copy import deepcopy
+
+    from go_study.records import read_json
+    from go_study.value_check import RESULT
+    from go_study.value_report import check, totals
+
+    d = read_json(RESULT)
+    check(d)
+    overall = totals(d)
+    assert sum(overall["first"].values())==overall["games"]
+    for path in (("draws",),("color",),("passes","win","visited"),("passes","first","delayed")):
+        corrupt = deepcopy(d)
+        row = corrupt["blocks"][0]
+        for k in path[:-1]:
+            row = row[k]
+        row[path[-1]] = 10**6
+        with pytest.raises(ValueError):
+            check(corrupt)
+
+
 def test_include_only_contiguous_committed_pilot_blocks(tmp_path):
     """A missing middle block, changed owner or swapped stream is not a partial result."""
     from go_study.records import write_json
