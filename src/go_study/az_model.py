@@ -88,7 +88,7 @@ class LanguagePlayer(Player):
                  parameters=sum(p.numel() for p in self.parameters()), trainable_names=list(self.learnable()),
                  trainable=sum(p.numel() for p in self.learnable().values()),
                  move_tokens=self.codec.moves, outcome_tokens=self.codec.outcomes, backend=str(self.device),
-                 decoder_widths=sorted(self.replay.enabled))
+                 decoder_widths=sorted(self.replay.enabled),decoder=self.replay.mode)
 
     def enable_recovery(self,folder):
         """Use a separate local store per immutable actor. The independent reload test bypasses it."""
@@ -171,7 +171,7 @@ class LanguagePlayer(Player):
                 # Use the library's beam-order operation for both recurrent layers and KV pairs.
                 # https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/cache_utils.py#L2112-L2115
                 if hasattr(self,"replay"):
-                    self.replay.clear()
+                    self.replay.compact()
                 index = torch.tensor(keep,device=self.device)
                 cache.reorder_cache(index)
                 mask = mask.index_select(0,index)

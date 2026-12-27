@@ -124,7 +124,7 @@ def status_text(row,brief=False):
         detail = (f"{phase} with {row['trials']}-simulation search, {row['finished']}/{row['blocks']} "
                   f"blocks saved, {steps} optimizer updates")
         if row.get("minimum") and not brief:
-            detail += f", {row['examples']:,} positions processed, minimum {row['minimum']} per block"
+            detail += f", {row['examples']:,} examples used by AdamW, minimum {row['minimum']} per block"
         elif "examples" in row and not brief:
             detail += f", {row['examples']:,}/{row['target_examples']:,} training positions processed"
         if row["volume"] and not row.get("minimum") and row["finished"]<row["blocks"] and row["positions"]:
