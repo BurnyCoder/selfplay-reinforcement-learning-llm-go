@@ -29,7 +29,7 @@ def test_search_honors_pre_root_history_below_a_pass(size, kind):
             assert child.play(a).stones == (0, root.white)
         revisited = []
 
-        def script(states):
+        def script(states, root=root, child=child, allowed=allowed, revisited=revisited):
             """Make the placement attractive even where repetition should mask it out."""
             logits = np.zeros((len(states), root.pass_move + 1))
             for i, state in enumerate(states):
@@ -54,7 +54,8 @@ def test_history_counter_counts_legal_changes_and_rejects_erased_masks():
 
     from go_study.history_audit import inspect
 
-    s = replay(7, [action(7, c) for c in "pass A2 pass B2 pass C2 pass D1 A1 pass B1 pass".split()])
+    s = replay(7, [action(7, c) for c in ["pass", "A2", "pass", "B2", "pass", "C2",
+                                      "pass", "D1", "A1", "pass", "B1", "pass"]])
     d = {"legal":list(s.placements)}
     assert inspect(s, d) == [action(7, "C1")]
     no_past = replace(s, seen=frozenset({s.stones}))

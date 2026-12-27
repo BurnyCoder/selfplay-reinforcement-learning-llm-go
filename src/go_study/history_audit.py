@@ -37,7 +37,7 @@ def measure(path):
             state = state.play(a)
         if not state.done or state.winner != game["winner"] or state.margin != game["margin"]:
             raise ValueError("Game did not replay to the archived score")
-    return dict(games=games, positions=positions, affected=affected, actions=actions, first=first)
+    return {"games":games, "positions":positions, "affected":affected, "actions":actions, "first":first}
 
 
 def run(name, folder=None):
