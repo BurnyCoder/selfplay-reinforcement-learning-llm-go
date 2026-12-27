@@ -8,7 +8,7 @@ The player has 1,436,755 trainable entries out of 753,829,779 parameters, includ
 
 These readings cover the last training process only. Earlier intervals and work lost to a checkpoint failure are separate. Sampled peaks for dev-pilot-post-A-02 on the local GPU process interval include GPU % 97, VRAM MiB 4186.0, CPU % 79.1, system RAM GiB 21.058, process GiB 2.565, GPU W 61.339. Estimated whole-GPU energy 227.9794 Wh. Electricity cost unknown without a tariff. These readings include other GPU use and exclude CPU energy. No cloud job was billed.
 
-Only paired matches can establish a change in measured playing strength. Paired matches are pending. [Outcome predictions, ending decisions and examples](values.md). First and last minibatch losses were 4.1294 and 1.0182. These batches differ. They cannot isolate the effect of learning.
+Only paired matches can establish a change in measured playing strength. Searched play 0.00% → 0.00% (+0.00 pp). Direct play 0.00% → 0.00% (+0.00 pp). [Outcome predictions, ending decisions and examples](values.md). First and last minibatch losses were 4.1294 and 1.0182. These batches differ. They cannot isolate the effect of learning.
 
 In the last block of dev-pilot-post-A-02, 1,065/1,440 opening decisions with alternatives put all 16 visits on the first move explored. The second traversal repeated that move 1,439/1,440 times with the recorded value term and 1,435/1,440 times with that term set to zero. Removing it prevented 4 repeats and introduced 0. This exploratory replay measures search behavior. It cannot establish a change in playing strength. [Opening analysis and all blocks](search.md).
 
@@ -95,3 +95,145 @@ Root support counts distinct actions visited in a search, averaged across decisi
 | 16 | 48 | 0.899 | 0.555 | 0.343 | 0.400 | 0.581 | 0.155 | 94.7% |
 
 Each cell averages the recorded minibatch means within a block. The [total loss](../../../src/go_study/learning.py) adds policy cross-entropy to the mean squared error (MSE) of the signed outcome estimate. [Entropy](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.entropy.html) measures how spread out the legal move probabilities are, in nats. KL measures divergence from the target to the network. It equals policy cross-entropy minus target entropy before rounding. Top agreement compares the most likely legal moves, taking the [first maximum](https://docs.pytorch.org/docs/2.16/generated/torch.argmax.html) on ties. Agreement is a training measure, distinct from win rate. Both the positions and the targets can change between blocks.
+
+## Matched evaluation
+
+We recorded 192 of 192 scheduled games in 56.99 minutes of match batches. Each color score is a percentage of available match points. A draw earns half a point.
+
+| Mode | Weights | Opponent | Win / draw / loss | Black | White | Combined |
+|---|---|---|---:|---:|---:|---:|
+| Search | start | tactical | 0 / 0 / 8 | 0.00% | 0.00% | 0.00% |
+| Search | start | uct | 0 / 0 / 8 | 0.00% | 0.00% | 0.00% |
+| Search | start | uniform | 1 / 0 / 7 | 0.00% | 25.00% | 12.50% |
+| Search | start | eye | 0 / 0 / 8 | 0.00% | 0.00% | 0.00% |
+| Search | start | kata8 | 0 / 0 / 8 | 0.00% | 0.00% | 0.00% |
+| Search | start | kata64 | 0 / 0 / 8 | 0.00% | 0.00% | 0.00% |
+| Search | final | tactical | 0 / 0 / 8 | 0.00% | 0.00% | 0.00% |
+| Search | final | uct | 0 / 0 / 8 | 0.00% | 0.00% | 0.00% |
+| Search | final | uniform | 0 / 0 / 8 | 0.00% | 0.00% | 0.00% |
+| Search | final | eye | 0 / 0 / 8 | 0.00% | 0.00% | 0.00% |
+| Search | final | kata8 | 0 / 0 / 8 | 0.00% | 0.00% | 0.00% |
+| Search | final | kata64 | 0 / 0 / 8 | 0.00% | 0.00% | 0.00% |
+| Direct | start | tactical | 0 / 0 / 8 | 0.00% | 0.00% | 0.00% |
+| Direct | start | uct | 0 / 0 / 8 | 0.00% | 0.00% | 0.00% |
+| Direct | start | uniform | 0 / 0 / 8 | 0.00% | 0.00% | 0.00% |
+| Direct | start | eye | 0 / 0 / 8 | 0.00% | 0.00% | 0.00% |
+| Direct | start | kata8 | 0 / 0 / 8 | 0.00% | 0.00% | 0.00% |
+| Direct | start | kata64 | 0 / 0 / 8 | 0.00% | 0.00% | 0.00% |
+| Direct | final | tactical | 0 / 0 / 8 | 0.00% | 0.00% | 0.00% |
+| Direct | final | uct | 0 / 0 / 8 | 0.00% | 0.00% | 0.00% |
+| Direct | final | uniform | 1 / 0 / 7 | 0.00% | 25.00% | 12.50% |
+| Direct | final | eye | 0 / 0 / 8 | 0.00% | 0.00% | 0.00% |
+| Direct | final | kata8 | 0 / 0 / 8 | 0.00% | 0.00% | 0.00% |
+| Direct | final | kata64 | 0 / 0 / 8 | 0.00% | 0.00% | 0.00% |
+
+| Mode | Panel | Start | Final | Gain (pp) | >0 | ≥5 | ≥10 | Restricted gain (pp) |
+|---|---|---:|---:|---:|---|---|---|---:|
+| Search | Tactical + UCT | 0.00% | 0.00% | +0.00 | No | No | No | +0.00 |
+| Search | Four bots | 3.12% | 0.00% | -3.12 | No | No | No | -3.12 |
+| Search | Four + KataGo | 2.50% | 0.00% | -2.50 | No | No | No | -2.50 |
+| Direct | Tactical + UCT | 0.00% | 0.00% | +0.00 | No | No | No | +0.00 |
+| Direct | Four bots | 0.00% | 3.12% | +3.12 | Yes | No | No | +3.12 |
+| Direct | Four + KataGo | 0.00% | 2.50% | +2.50 | Yes | No | No | +2.50 |
+
+The primary calculation retains every opening. The restricted estimate excludes 0 opening families also seen during training. 4 openings remain. The five-opponent panel averages the two KataGo settings first. Only the original direct-play primary statistic of registered Base A seeds determines the study verdict. See the [protocol](../../preregistration.md#decision-and-uncertainty).
+
+## The same opening before and after training
+
+![Opponent scores and paired board decisions](../../../docs/assets/match-dev-pilot-post-A-02.png)
+
+Each example is the first decision by Black against the tactical bot. The first opening in the [schedule](../../reviews/12-paired-examples.md) fixes the input. The visit count applies only to search. Prior is the network probability of the played move. Value is the estimated signed result. The actual Black margin includes komi. A result depends on the whole continuation, so this example has no unique best-move label.
+
+```text
+Go 9x9 komi 7 turn B last F8 passes 0
+. . . . . . . . .
+. . . . . O . . .
+. . . . . . X . .
+. . . . . . . . .
+. . X . . . . . .
+. . . . . . O . .
+. . . . . . . . .
+. . . . . . . . .
+. . . . . . . . .
+Move
+```
+
+| Mode | Weights | Played | Prior | Visits | Value | Black margin | Points |
+|---|---|---|---:|---:|---:|---:|---:|
+| Search | start | J1 | 1.743% | 16 | -0.0831 | -88 | 0 |
+| Search | final | H4 | 93.276% | 14 | +0.0190 | -88 | 0 |
+| Direct | start | J1 | 1.743% | — | -0.0831 | -88 | 0 |
+| Direct | final | H4 | 93.276% | — | +0.0190 | -88 | 0 |
+
+## How often did Qwen pass?
+
+Each record below combines both colors and all six opponent settings by game. KataGo appears twice here. These counts describe the games and do not replace the opponent-weighted panels. Pass counts cover early Qwen turns with a legal placement, pooled across settings. Longer continuations can supply more eligible turns.
+
+- Search, start weights · W/D/L 1/0/47 · early passes as Black 0/120 and White 0/120.
+- Search, final weights · W/D/L 0/0/48 · early passes as Black 0/120 and White 39/120.
+- Direct, start weights · W/D/L 0/0/48 · early passes as Black 0/120 and White 0/120.
+- Direct, final weights · W/D/L 1/0/47 · early passes as Black 0/120 and White 67/119.
+
+Each fraction counts passes over Qwen turns with a legal placement. B and W indicate Qwen's color. Early covers the first 10 individual moves by either side after the assigned opening. All includes that window. A dash means no eligible turns. Forced counts passes with no legal placement across both colors. Mean moves counts all turns by both players after the opening, including passes. Longer games can supply more decisions. [Definition and interpretation](../../reviews/15-early-passes.md).
+
+| Opponent | Mode | Weights | Games | Mean moves | Early B | Early W | All B | All W | Forced |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Tactical | Search | start | 8 | 130.00 | 0/20 | 0/20 | 142/251 | 129/246 | 21 |
+| UCT | Search | start | 8 | 69.75 | 0/20 | 0/20 | 27/100 | 44/177 | 0 |
+| Uniform | Search | start | 8 | 113.75 | 0/20 | 0/20 | 87/257 | 51/193 | 4 |
+| Eye | Search | start | 8 | 129.50 | 0/20 | 0/20 | 116/269 | 86/239 | 8 |
+| KataGo 8 | Search | start | 8 | 98.88 | 0/20 | 0/20 | 31/207 | 31/186 | 1 |
+| KataGo 64 | Search | start | 8 | 106.00 | 0/20 | 0/20 | 56/203 | 61/218 | 2 |
+| Tactical | Search | final | 8 | 138.50 | 0/20 | 6/20 | 183/272 | 234/260 | 20 |
+| UCT | Search | final | 8 | 65.50 | 0/20 | 6/20 | 26/81 | 164/179 | 0 |
+| Uniform | Search | final | 8 | 67.88 | 0/20 | 7/20 | 43/98 | 158/172 | 0 |
+| Eye | Search | final | 8 | 135.75 | 0/20 | 8/20 | 138/274 | 229/255 | 12 |
+| KataGo 8 | Search | final | 8 | 73.50 | 0/20 | 6/20 | 74/178 | 97/114 | 0 |
+| KataGo 64 | Search | final | 8 | 71.12 | 0/20 | 6/20 | 81/177 | 89/106 | 0 |
+| Tactical | Direct | start | 8 | 129.50 | 0/20 | 0/20 | 143/250 | 132/245 | 21 |
+| UCT | Direct | start | 8 | 78.50 | 0/20 | 0/20 | 55/186 | 51/126 | 0 |
+| Uniform | Direct | start | 8 | 84.50 | 0/20 | 0/20 | 28/106 | 95/230 | 1 |
+| Eye | Direct | start | 8 | 131.75 | 0/20 | 0/20 | 132/254 | 129/260 | 11 |
+| KataGo 8 | Direct | start | 8 | 96.00 | 0/20 | 0/20 | 32/200 | 39/183 | 0 |
+| KataGo 64 | Direct | start | 8 | 94.12 | 0/20 | 0/20 | 43/187 | 67/188 | 0 |
+| Tactical | Direct | final | 8 | 135.50 | 0/20 | 12/20 | 194/272 | 239/251 | 17 |
+| UCT | Direct | final | 8 | 60.25 | 0/20 | 12/20 | 27/123 | 105/116 | 0 |
+| Uniform | Direct | final | 8 | 52.12 | 0/20 | 9/19 | 62/115 | 82/92 | 0 |
+| Eye | Direct | final | 8 | 137.00 | 0/20 | 10/20 | 164/282 | 241/254 | 10 |
+| KataGo 8 | Direct | final | 8 | 65.75 | 0/20 | 12/20 | 74/166 | 84/95 | 0 |
+| KataGo 64 | Direct | final | 8 | 64.50 | 0/20 | 12/20 | 76/161 | 85/95 | 0 |
+
+## Could a second pass secure an immediate win?
+
+Taking the first winning second pass for Qwen would have changed 6 of 192 pilot matches and added 6 points across the scheduled games. This hypothetical total combines both checkpoints and modes. Official scores use the original moves.
+
+Each game enters one category. None means no winning second pass for the learner. Taken and delayed are both observed wins. Draw and loss describe the actual outcomes after Qwen declined an immediate win. Replacing only the earliest opportunity ends the game without changing any preceding move. The [intervention](../../reviews/10-development-values.md) was specified after seeing self-play decisions and before the matches. [Changed games](../../../results/runs/dev-pilot-post-A-02.json) are under `paired.changes`.
+
+| Mode | Weights | Opponent | None | Taken | Delayed | Draw | Loss | Extra points |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| Search | start | tactical | 8 | 0 | 0 | 0 | 0 | 0 |
+| Search | start | uct | 7 | 0 | 0 | 0 | 1 | 1 |
+| Search | start | uniform | 5 | 1 | 0 | 0 | 2 | 2 |
+| Search | start | eye | 8 | 0 | 0 | 0 | 0 | 0 |
+| Search | start | kata8 | 8 | 0 | 0 | 0 | 0 | 0 |
+| Search | start | kata64 | 8 | 0 | 0 | 0 | 0 | 0 |
+| Search | final | tactical | 8 | 0 | 0 | 0 | 0 | 0 |
+| Search | final | uct | 8 | 0 | 0 | 0 | 0 | 0 |
+| Search | final | uniform | 8 | 0 | 0 | 0 | 0 | 0 |
+| Search | final | eye | 8 | 0 | 0 | 0 | 0 | 0 |
+| Search | final | kata8 | 8 | 0 | 0 | 0 | 0 | 0 |
+| Search | final | kata64 | 8 | 0 | 0 | 0 | 0 | 0 |
+| Direct | start | tactical | 8 | 0 | 0 | 0 | 0 | 0 |
+| Direct | start | uct | 7 | 0 | 0 | 0 | 1 | 1 |
+| Direct | start | uniform | 6 | 0 | 0 | 0 | 2 | 2 |
+| Direct | start | eye | 8 | 0 | 0 | 0 | 0 | 0 |
+| Direct | start | kata8 | 8 | 0 | 0 | 0 | 0 | 0 |
+| Direct | start | kata64 | 8 | 0 | 0 | 0 | 0 | 0 |
+| Direct | final | tactical | 8 | 0 | 0 | 0 | 0 | 0 |
+| Direct | final | uct | 8 | 0 | 0 | 0 | 0 | 0 |
+| Direct | final | uniform | 8 | 0 | 0 | 0 | 0 | 0 |
+| Direct | final | eye | 8 | 0 | 0 | 0 | 0 | 0 |
+| Direct | final | kata8 | 8 | 0 | 0 | 0 | 0 | 0 |
+| Direct | final | kata64 | 8 | 0 | 0 | 0 | 0 | 0 |
+
+Evaluation. Sampled peaks for dev-pilot-post-A-02 on the local GPU process interval include GPU % 48, VRAM MiB 2402.2, CPU % 68.2, system RAM GiB 21.767, process GiB 1.938, GPU W 54.812. Estimated whole-GPU energy 35.6257 Wh. Electricity cost unknown without a tariff. These readings include other GPU use and exclude CPU energy. No cloud job was billed.

@@ -13,11 +13,9 @@
 <!-- begin status -->
 **0/180 study runs evaluated** · 0/60 initial · 0/120 deferred · 0 study models trained · 180 evaluations outstanding · 2 development runs trained.
 
-Latest record **dev-pilot-post-A-02**. It completed 1,728 games and 768 optimizer updates in 334.4 minutes of recorded block time. Verified match scores are pending. This is development evidence only.
+Latest record **dev-pilot-post-A-02**. It completed 1,728 games and 768 optimizer updates in 334.4 minutes of recorded block time. Primary pair with search 0.00% → 0.00% (+0.00 pp). Direct play 0.00% → 0.00% (+0.00 pp). Both players lost every game against the tactical bot and classical search in both modes. These results cannot rank the two checkpoints. This is development evidence only.
 
-**Last operational snapshot** · 2026-12-27 05:45:44 UTC · dev-pilot-post-A-02 · 9×9 PUCT evaluation, final checkpoint vs uct, 56/192 games recorded · in progress. At 38.3 min in this process, GPU 18%, VRAM 2402.2 MiB, CPU 36.7%, system RAM 20.772 GiB.
-
-**Time estimate** · Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions.
+**Time estimate** · Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions. In dev-pilot-post-A-02, searched matches took 53.8 min and direct matches 3.2 min. Scaling from 8 to 16 games per batch for 582,656 outstanding study games gives 1,377 h of matches at fixed time per batch or 2,754 h at fixed time per game. Including training gives 99.2 or 156.6 continuous days, respectively. Neither scenario is a bound.
 <!-- end status -->
 
 [Interactive study](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/) · [Paper](reports/paper.pdf) · [Summary](reports/summary.md) · [Hugging Face collection](https://huggingface.co/collections/BurnyCoder/learning-go-through-self-play-and-mcts-with-qwen-6b302d537f2cb348ec982765) · [Public evidence](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay) · [Glossary](docs/glossary.md)
@@ -27,6 +25,14 @@ Latest record **dev-pilot-post-A-02**. It completed 1,728 games and 768 optimize
 [![Overview of self-play reinforcement learning, evaluation order and current study completion](docs/assets/share.png)](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/)
 
 <!-- begin diagnostics -->
+### Paired matches for [dev-pilot-post-A-02](reports/experiments/dev-pilot-post-A-02/experiment.md#matched-evaluation)
+
+With search, 0.00% → 0.00% (+0.00 pp). Direct play, 0.00% → 0.00% (+0.00 pp). These are percentages of available points against the tactical bot and UCT. The image shows every opponent and the same opening position for the two endpoints. [Inspect the decisions](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#pairedMoves) · [Passes and game lengths](reports/experiments/dev-pilot-post-A-02/experiment.md#how-often-did-qwen-pass) · [Verify the matches](docs/audit.md#paired-matches).
+
+![Before and after scores and the first move on the same board](docs/assets/match-dev-pilot-post-A-02.png)
+
+Taking the first winning second pass for Qwen would have changed 6 of 192 pilot matches and added 6 points across the scheduled games. This hypothetical total combines both checkpoints and modes. Official scores use the original moves.
+
 ### Training diagnostics for [dev-pilot-post-A-02](reports/experiments/dev-pilot-post-A-02/experiment.md)
 
 Replaying 49,152 positions reproduced the policy and value losses for 768 updates. Maximum absolute error across both terms and their sum was 8.42e-07. The effective LoRA update changed 30 of 30 adapted matrices. Go output layers changed in 85,075 of 85,075 entries. These checks alone cannot tell us whether the model plays better. [Verify the updates](docs/audit.md) · [Source data](results/runs/dev-pilot-post-A-02.json).

@@ -118,6 +118,17 @@ def test_show_all_opponents_and_hold_separate_pass_counts(recorded):
                 assert display.count(f"| {mode} | {stage} | {name} |")==1
     assert "hypothetical" in display
     assert "legal placement" in display
+    from go_study.match_report import overview
+
+    brief = overview(notes,ev)
+    assert "Search" in brief and "Direct" in brief and "White" in brief and "Black" in brief
+    for mode in ("puct","direct"):
+        for stage in ("start","final"):
+            rows = [r for r in notes["behavior"] if r["mode"]==mode and r["checkpoint"]==stage]
+            for side in ("black","white"):
+                numerator = sum(r[side]["early_passes"] for r in rows)
+                denominator = sum(r[side]["early"] for r in rows)
+                assert f"{numerator}/{denominator}" in brief
     assert display.count("| Tactical |")==4
     image = figure(row)
     assert image.width==1440 and image.height>900
