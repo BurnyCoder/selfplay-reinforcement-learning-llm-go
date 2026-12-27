@@ -92,6 +92,18 @@ def test_both_budgets_are_audited_and_resume_cannot_reassign_players(tmp_path):
         audit(spec,rows)
 
 
+def test_search_loss_headline_is_derived_and_requires_a_clean_sweep():
+    """A draw must prevent an all-loss claim, even with no wins."""
+    from go_study.duel_report import note
+
+    games = [{"opening_id":o,"mode":mode,"color":c,"points":0}
+             for mode in ("puct","direct") for c in (1,-1) for o in range(3)]
+    phrase = "With search on both sides, trained Qwen lost all 6 games to its starting checkpoint."
+    assert phrase in note({"scores":summarize(games,[])})
+    games[0]["points"] = .5
+    assert phrase not in note({"scores":summarize(games,[])})
+
+
 def test_post_opening_passes_use_actual_turn_and_checkpoint():
     """Treat the opening as fixed. Count every later move, including the two final passes."""
     from go_study.duel_report import pass_counts

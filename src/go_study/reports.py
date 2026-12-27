@@ -256,7 +256,7 @@ def study_text(data):
     if data.get("duel"):
         from .duel_report import note
 
-        text += "\n\n**Post-trained pilot against its own starting weights** · "+note(data["duel"])
+        text = "**Post-trained pilot** · "+note(data["duel"])+"\n\n"+text
     if data.get("projection"):
         text += "\n\n**Time estimate** · "+data["projection"]
     return text

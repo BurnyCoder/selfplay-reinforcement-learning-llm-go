@@ -38,6 +38,10 @@ def note(d):
     lines = []
     for mode in MODES:
         s = d["scores"][mode]
+        if mode=="puct" and s["games"] and s["losses"]==s["games"]:
+            lines.append(f"With search on both sides, trained Qwen lost all {s['games']} games "
+                         "to its starting checkpoint.")
+            continue
         record = " / ".join(str(s[key]) for key in ("wins","draws","losses"))
         label = "With search" if mode=="puct" else "Without search"
         lines.append(f"{label} the trained player scored {s['points']:g}/{s['games']} points "
