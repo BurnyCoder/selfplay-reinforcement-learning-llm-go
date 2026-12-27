@@ -1,4 +1,5 @@
 """Paired, searched matches for the primary player. See reports/language-protocol.md."""
+from collections import Counter
 from dataclasses import asdict
 from itertools import chain
 
@@ -6,6 +7,7 @@ import numpy as np
 
 from .az_diagnostics import root_stats, terminal_edge
 from .az_model import verify_decision
+from .az_passes import add_choice
 from .evaluation import Evaluator, Opponents, audit_match, overlap
 from .go import replay
 from .head_to_head import InitialPlayer
@@ -87,6 +89,8 @@ def played(spec, folder, key, codec):
     filepath = folder/(key+".jsonl.zst")
     expected = ((i,g) for i,group in enumerate(batches(label,spec.job.run_id),1) for g in group)
     compact = []
+    opponent = "uniform" if label=="uniform" else "start"
+    choices = {checkpoint:Counter(),opponent:Counter()}
     for (batch,g),game in zip(expected,read_lines(filepath),strict=True):
         fields = dict(g,batch=batch,mode="alphazero",trials=spec.trials,run_id=spec.job.run_id,checkpoint=checkpoint)
         if any(game[k]!=v for k,v in fields.items()):
@@ -98,13 +102,16 @@ def played(spec, folder, key, codec):
                 verify_decision(codec,s,d,move,spec.trials,evaluation=True)
                 terminal_edge(s,d)
                 root_stats(d,s.turn*int(np.sign(game["margin"])))
+            # The replay verifier already checked the role, legal actions and exact color.
+            actor = checkpoint if d["role"]=="player" else opponent
+            add_choice(choices[actor],s,move,d)
             s = s.play(move)
         compact.append({k:game[k] for k in ("color","opening_id","points","moves","margin")})
     training = chain.from_iterable(read_lines(folder/"blocks"/f"{b:02d}.jsonl.zst")
                                    for b in range(1,spec.blocks+1))
     seen = overlap(training,bank_for(label,spec.job.run_id))
     return {"sha256":digest(filepath),"games":compact,"overlap":seen,"scores":summary(compact,[]),
-            "sensitivity":summary(compact,seen["families"])}
+            "sensitivity":summary(compact,seen["families"]),"choices":{a:dict(v) for a,v in choices.items()}}
 
 
 def difference(reports):

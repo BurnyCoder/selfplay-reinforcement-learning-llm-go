@@ -98,6 +98,19 @@ def display(panels):
                     "out of all such opportunities. Zero opportunities give 0/0. A longer game contributes more turns.")}
 
 
+def details(panels):
+    """Where was an immediate win never explored, or a terminal loss taken on a tie?"""
+    lines = []
+    for key in ("primary","repeat","uniform-start","uniform-final"):
+        if key in panels:
+            for a,c in panels[key]["choices"].items():
+                if a!="uniform":
+                    lines.append(f"{key} / {a} · {c.get('unvisited_win',0)} of {c.get('can_win',0)} "
+                                 f"winning second passes unvisited, {c.get('lost_on_tie',0)} of "
+                                 f"{c.get('ends_loss',0)} chosen losing second passes tied for most visits.")
+    return " ".join(lines)
+
+
 def markdown(panels):
     """Keep these post hoc questions distinct from the original match decision."""
     d = display(panels)

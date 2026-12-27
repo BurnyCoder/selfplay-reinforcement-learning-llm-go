@@ -162,6 +162,39 @@ def first_pages(p,r,assets,*,complete):
         source(p,r)
 
 
+def match_checks(p,r):
+    """Report within-game decisions and paired text interventions after all matches finish."""
+    from .az_passes import details, display
+
+    ev = r["evaluation"]
+    d = display(ev["panels"])
+    p.page("Evaluation checks   /   "+title(r))
+    p.head("When did each player pass?",16)
+    p.table(["Player","Pass/choice","Expected","Behind","Capture","Lost","Won/available","Forced"],
+            d["rows"],[.205,.133,.122,.083,.101,.079,.161,.116],17,7.7)
+    p.p(d["note"],9.3)
+    p.p("The primary comparison uses both colors on each opening. Each export faces the uniform bot "
+        "on a separate shared opening set. Counts on the two players’ turns can differ. The margins "
+        "include komi. Passing while behind only fixes the result after the opponent has just passed.",9.3)
+    p.p(details(ev["panels"]),9.1)
+    p.head("Does changing the explanation affect the readout?",14)
+    p.p("Keep each primary opening, Black to move, its legal moves and the weights fixed. Substitute "
+        "the explanation for the next opening of the same length, wrapping within that length. "
+        "Measure both outputs again before search. Total variation equals half the sum of absolute "
+        "differences in the move probabilities. A value shift is measured on the signed reward scale.",9.3)
+    p.table(["Export","Positions","New text","Top changed","Mean TV","Mean abs. shift"],
+            [(k,s["positions"],s["changed_text"],s["changed_top"],f"{s['mean_tv']:.5f}",
+              f"{s['mean_absolute_value_change']:.5f}") for k,s in ev["reason_effect"].items()],
+            [.15,.14,.15,.18,.16,.22],18,8.4)
+    d = ev["difference"]
+    lo,hi = d["interval"]
+    p.p(f"Change in point rate against uniform, final minus start, {100*d['change']:+.2f} percentage "
+        f"points. The paired opening bootstrap interval is [{100*lo:+.2f}, {100*hi:+.2f}]. "
+        "Pass counts are exploratory. Swapping the text can change the input length, topic and "
+        "board references. Sensitivity alone cannot establish that the text helps play or is accurate.",9.3)
+    source(p,r)
+
+
 def pages(p,r,assets):
     """Each training trajectory has its own page, followed by its comparisons after evaluation."""
     from .az_report import note
@@ -208,3 +241,5 @@ def pages(p,r,assets):
             "openings for one trajectory. They omit uncertainty over training seeds. The uniform opponent "
             "chooses from all legal moves including pass [34][48].",9)
     source(p,r)
+    if r.get("evaluation"):
+        match_checks(p,r)
