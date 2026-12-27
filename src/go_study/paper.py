@@ -399,6 +399,8 @@ def manuscript(data,path,assets):
     from . import az_plots
 
     for key in ("az","numbers"):
+        if first:=data.get(key+"_first"):
+            az_plots.first_pages(p,first,assets,complete=bool(data.get(key)))
         if r:=data.get(key):
             az_plots.pages(p,r,assets)
     p.page("Earlier protocol   /   Learning algorithm")

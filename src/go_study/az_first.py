@@ -116,6 +116,14 @@ def time_note(r):
             f"absolute discrepancy in the CPU loss replay was about {bound:.3g}.")
 
 
+def surface(run,full):
+    """Use only the public measurements on the site. Leave the interval log in the raw evidence."""
+    r = read_json(path(run))
+    validate(r,full)
+    return {**{k:r[k] for k in ("at","training","observed","tree_replay","changes")},
+            "summary":summary(r),"timing":time_note(r),"case":occupied(r) if run==NAME else None}
+
+
 def brief(r,*,complete=False):
     """Keep the original observations accessible after final evaluation replaces the interim curves."""
     from .az_report import example
