@@ -32,7 +32,7 @@ def allowed(name):
             or name.startswith("results/local/") or ".." in path.parts):
         return False
     if name in ("README.md","pyproject.toml","uv.lock","AGENTS.md","docs/assets/draw.webm",
-                "src/go_study/hu_mcts.LICENSE"):
+                "src/go_study/hu_mcts.LICENSE","src/go_study/qwen.LICENSE"):
         return True
     return bool(path.parts and path.suffix in TYPES.get(path.parts[0],set()))
 

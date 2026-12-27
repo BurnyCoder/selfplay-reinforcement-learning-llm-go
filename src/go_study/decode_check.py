@@ -105,7 +105,7 @@ def compare(pair):
             "unequal_cache_tensors":unequal,"max_abs":largest,"exact":not different and not unequal}
 
 
-def benchmark(actor,width,log):
+def benchmark(actor,width,log,*,candidate=Decoder,reference=None):
     """Repeated paired timings with alternating order and a second independent prefill."""
     player,decoder = actor.text,None
     row = {"width":width,"eager":[0.]*3,"replay":[0.]*3,"comparisons":[],"tokens":0,"samples":0}
@@ -114,8 +114,10 @@ def benchmark(actor,width,log):
         log.emit("teacher_forcing",width=width,**sample)
         prefix,steps = inputs(player,sample)
         if decoder is None:
+            baseline = reference(player,deepcopy(prefix),steps[0][0]) if reference else None
+            torch.cuda.synchronize()
             start = time.perf_counter()
-            decoder = Decoder(player,deepcopy(prefix),steps[0][0])
+            decoder = candidate(player,deepcopy(prefix),steps[0][0])
             torch.cuda.synchronize()
             row["capture_seconds"] = time.perf_counter()-start
         row["tokens"] += len(steps)
@@ -124,7 +126,7 @@ def benchmark(actor,width,log):
             order = ("eager","replay") if (offset+i)%2==0 else ("replay","eager")
             pair = {}
             for key in order:
-                pair[key] = measure(player,prefix,steps,decoder if key=="replay" else None)
+                pair[key] = measure(player,prefix,steps,decoder if key=="replay" else baseline)
                 row[key][i] += pair[key][0]
             check = compare(pair)
             log.emit("comparison",width=width,offset=offset,order=order,**check)

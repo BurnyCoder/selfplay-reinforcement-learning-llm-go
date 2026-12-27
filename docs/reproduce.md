@@ -139,3 +139,7 @@ The effective batch has 64 positions, with smaller groups processed before takin
 ## Conditional search comparisons
 
 After all the [original follow-ups](../reports/reviews/17-recovery-matches.md), the [schedule](../reports/runs.md#conditional-gumbel-training) allows extra training only if no player qualified for the held-back repeat. Run `uv run --no-sync go-study pilot search-post` for the post-trained Gumbel comparison. Freeze, audit, rebuild and publish that player exactly as for other development runs before starting `uv run --no-sync go-study challenge post-g --play`. If needed, use `pilot search-base` followed by the same release procedure and `challenge base-g --play`. Run the [CPU checks](audit.md#matched-search-training) and publish the match evidence separately. The [comparison code](../src/go_study/challenges.py) enforces order. The first qualifying candidate uses its own key followed by `-repeat`. The fixed-opponent evaluation command belongs to the ordinary development and study designs.
+
+## Optional decoder performance comparison
+
+After publishing the code and pausing self-play at a recoverable boundary, run `uv run --no-sync python -m go_study.partition_check` to compare the [two graph boundaries](../reports/reviews/38-graph-boundaries.md). The diagnostic uses archived tokens only. Its result is saved under `results/local/partition`. The fixed input length is a speed measurement and has no effect on the unbounded explanation loop.
