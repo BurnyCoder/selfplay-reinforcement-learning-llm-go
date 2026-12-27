@@ -69,6 +69,19 @@ def snapshot(live):
             extra["checkpoint"] = move["checkpoint"]
         if move.get("opponent") in [*DESIGN["evaluation"]["settings"],"start"]:
             extra["opponent"] = move["opponent"]
+        if job.get("output")=="language" and (panel:=live.get("comparison")):
+            # One journal contains several independent panels. Earlier scores stay out of public progress.
+            from .az_match import ORDER
+
+            key = panel["name"]
+            if key not in ORDER:
+                raise ValueError("Unknown language comparison")
+            uniform = key.startswith("uniform-")
+            extra.update(comparison=key,checkpoint="start" if key=="uniform-start" else "final",
+                         opponent="uniform" if uniform else "start")
+            mode = "alphazero"
+            if matches.get("sequence",0)<panel["sequence"]:
+                matches = {"completed":0,"scheduled":panel["games"]}
     if phase=="training" and cfg["volume"]:
         batch = DESIGN["training"]["batch"]
         planned = cfg["volume"]*cfg["blocks"]
@@ -116,6 +129,8 @@ def status_text(row,brief=False):
     size = row["size"]
     if row["phase"]=="evaluation":
         detail = f"{(row['mode'] or 'match').upper()} evaluation"
+        if row.get("comparison"):
+            detail += f" · {row['comparison']}"
         if row.get("checkpoint") and row.get("opponent"):
             detail += f", {row['checkpoint']} checkpoint vs {row['opponent']}"
         if row["scheduled"]:

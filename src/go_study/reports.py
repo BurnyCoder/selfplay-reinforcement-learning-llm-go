@@ -963,7 +963,8 @@ def build():
         data[tag] = az_report.note(data.get(key),run)
         if history and history[-1]["id"].removesuffix("-evaluation")==run and data.get("snapshot"):
             label = "Primary language" if run==az_report.NAME else "Numeric"
-            data[tag] = label+" experiment · "+status_text(history[-1],brief=True)
+            snapshot = label+" experiment · "+status_text(history[-1],brief=True)
+            data[tag] = data[tag]+" "+snapshot if data.get(key) else snapshot
     data["projection"] = projection(data)
     write_json(RESULTS/"study.json",data)
     write_json(DOCS/"data"/"study.json",data)

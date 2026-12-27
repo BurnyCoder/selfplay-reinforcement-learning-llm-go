@@ -739,17 +739,23 @@ function showProgress(row) {
     return;
   }
   if(matches){
-    const sample=row.matches;
-    const label=row.move?.mode==="direct"?"Direct":"Search";
+    // A new comparison starts with zero complete games, before its first move or matches event.
+    const panel=row.comparison;
+    const fresh=event=>!panel||event?.sequence>panel.sequence;
+    const sample=fresh(row.matches)?row.matches:null;
+    const move=fresh(row.move)?row.move:null;
+    const label=move?.mode==="direct"?"Direct":"Search";
     // Each event records the side that moved. Convert the initial player's move to the trained side.
-    const move=row.move;
     const trained=move?.role==="player"?move.turn:-move?.turn;
     const detail=move?.opponent==="start"
       ?label+" · trained "+(trained===1?"Black":"White")+" vs initial "+(trained===1?"White":"Black")
       :move?[label,move.checkpoint,"against "+move.opponent].join(" · "):"Preparing the player";
     const first=move?"First batch of matches · move "+move.ply:"Preparing matches";
-    put("operation",sample?count(sample.completed)+" / "+count(sample.scheduled)+" matches recorded":first);
-    put("phaseDetail",detail);
+    const completed=sample?.completed??0,total=sample?.scheduled??panel?.games;
+    const progress=total?count(completed)+" / "+count(total)+" matches recorded":first;
+    put("operation",panel?panel.name+" · "+progress:progress);
+    put("phaseDetail",panel&&move?detail+" · move "+move.ply:detail);
+    if(panel)track(completed,total);
     if(sample?.games){
       track(sample.completed,sample.scheduled);
       const points=sample.batch_points;
@@ -843,7 +849,7 @@ async function poll(){
       ["System CPU",num(u.cpu_percent,1)+"%"],["System RAM",num(u.ram_gib,1)+" GiB"],
       ["GPU energy",num(u.gpu_wh,2)+" Wh"],["GPU cost",u.gpu_energy_cost!=null?num(u.gpu_energy_cost,3)+" "+u.currency:"No tariff"],
       ["Log disk free",num(u.logs_free_gib,1)+" GiB"],["Data disk free",num(u.data_free_gib,1)+" GiB"]];
-    if(live.matches)stats.splice(2,1);
+    if(live.starting?.phase==="evaluation")stats.splice(2,1);
     for(const [k,v] of stats){
       const item=make("div");item.append(make("small",k),make("strong",v??"—"));readings.append(item);
     }
