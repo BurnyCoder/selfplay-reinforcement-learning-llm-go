@@ -14,6 +14,7 @@ def test_presence_penalty_only_on_generated_tokens_once():
     model = Sampler([[4,3,2],[4]],91)
     x = torch.arange(24.).repeat(2,1)
     first,idx = model.distribution(x)
+    assert idx[0].tolist()==list(range(23,3,-1))
     torch.testing.assert_close(first,x[:,-20:].flip(1).softmax(-1))
     model.observe(torch.tensor([23,5]))
     model.observe(torch.tensor([23,6]))

@@ -544,15 +544,22 @@ function showPair(d){
 
 function populate(){
   if(data.primary_status)put("primaryStatus",data.primary_status);
-  if(data.language_opening){
-    const r=data.language_opening;
+  if(data.language_opening||data.greedy_language){
+    const r=data.language_opening||data.greedy_language;
+    if(data.language_opening)el("firstAnalysis").querySelector("h3").textContent="First completed search · sampled explanation";
     put("openingSummary",r.summary);
     put("openingWords",r.reason);
     put("openingCheck",r.check||"");
-    const moves=r.policy.map((p,i)=>[point(i,9),p,r.visits[i]]);
+    const moves=r.policy.map((p,i)=>[point(i,9),p,r.visits?.[i]??null]);
     put("openingRaw",r.prompt+"\n\n"+JSON.stringify({move:r.action,wdl:r.wdl,value:r.value,
       columns:["move","prior","visits"],moves},null,2));
     el("firstAnalysis").hidden=false;
+    if(data.language_opening&&data.greedy_language){
+      const old=data.greedy_language,prior=make("details");
+      prior.append(make("summary","Earlier greedy answer and why play stopped"),make("p",old.summary),
+        make("pre",old.reason),make("p",old.check));
+      el("firstAnalysis").append(prior);
+    }
   }
   if(data.stopped_language){
     put("cappedNote",data.stopped_language.summary+" First answer at cutoff · “"+data.stopped_language.reason.trim()+"…”");

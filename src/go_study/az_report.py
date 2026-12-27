@@ -77,9 +77,9 @@ def example(x,full=False):
             f"{x['visits'][x['move']]}/{sum(x['visits'])} visits and {x['policy'][x['move']]:.2%} prior probability.")
 
 
-def brief(row):
+def brief(row,status=None):
     """Use the first available example of each outcome, irrespective of how well it reads."""
-    text = "**"+note(row)+"**"
+    text = "**"+(status or note(row))+"**"
     if row:
         text += "\n\n"+"\n\n".join(example(x) for x in row["observed"]["examples"].values())
         text += (f"\n\nFirst nonempty position per mover result in the last self-play block. "
@@ -145,7 +145,7 @@ def evaluation(ev):
     return "\n".join(text)
 
 
-def write(row,folder):
+def write(row,folder,status=None,opening=None):
     """Use the same measurements for the experiment index, detailed record and lessons."""
     from .reports import resources, save
 
@@ -155,10 +155,13 @@ def write(row,folder):
               "in the [first comparison](../head-to-head/experiment.md). We therefore test a player "
               "using only the existing vocabulary. The [separate chat probe](../dev-language-probe-post-A-02/experiment.md) "
               "motivates recording the actual pre-search reason and all outcomes, including truncated answers.")
-    parts = ["# Qwen token probabilities in AlphaZero self-play",links,note(row),
+    parts = ["# Qwen token probabilities in AlphaZero self-play",links,status or note(row),
              ("Use the released post-trained decoder and a fresh adapter. Every self-play decision for both "
              "colors uses search. AdamW updates LoRA. The [design](../../language-protocol.md) fixes the update schedule, signs, "
              "batch floor, opening separation, decision rule and comparison with uniform legal play.")]
+    if opening:
+        from .az_opening import markdown
+        parts.append(markdown(opening))
     if row:
         trace = row["audit"]["replay"]
         parts.extend([(f"[Frozen record]({EVIDENCE}) · [Raw data]({HUB}) · "
@@ -179,7 +182,7 @@ def write(row,folder):
         parts.extend(["## Examples","First nonempty position per mover outcome from the last block."])
         parts.extend(example(x,True) for x in row["observed"]["examples"].values())
     save(folder/"experiment.md","\n\n".join(parts))
-    save(folder/"learnings.md","# What the language experiment tests\n\n"+note(row)+"\n\n"+lesson+"\n\n"+links)
+    save(folder/"learnings.md","# What the language experiment tests\n\n"+(status or note(row))+"\n\n"+lesson+"\n\n"+links)
 
 
 def training_table(row):
