@@ -7,6 +7,8 @@
 
 Latest record **dev-pilot-post-A-02**. It completed 1,728 games and 768 optimizer updates in 334.4 minutes of recorded block time. Match evaluation is pending. This is development evidence only.
 
+**Last operational snapshot** · 2026-12-27 05:21:22 UTC · dev-pilot-post-A-02 · 9×9 PUCT evaluation, 16/192 games recorded · in progress.
+
 Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions.
 
 These readings cover the last training process only. Earlier intervals and work lost to a checkpoint failure are separate. Sampled peaks for dev-pilot-post-A-02 on the local GPU process interval include GPU % 97, VRAM MiB 4186.0, CPU % 79.1, system RAM GiB 21.058, process GiB 2.565, GPU W 61.339. Estimated whole-GPU energy 227.9794 Wh. Electricity cost unknown without a tariff. These readings include other GPU use and exclude CPU energy. No cloud job was billed.
@@ -50,6 +52,10 @@ The [timing game analysis](experiments/dev-timing9-post-A-01/search.md) distingu
 
 After a [checkpoint write failure](reviews/08-recovery.md), the pilot resumed from verified files on a healthy local volume. Only the retained updates enter training. The [pilot outcome analysis](experiments/dev-pilot-post-A-02/values.md) distinguishes estimates over full games from those in the opening. The [prediction replay](reviews/13-batch-timing.md) uses the first released prefix to check whether the same inputs always received the same scores. We kept the original inference procedure. [Software checks](../results/checks/batch-trace-tests.json) and [monitoring instructions](../docs/reproduce.md#local-dashboard) accompany the records. The next check is at the next completed block or within several minutes if the block lasts longer.
 
+### 27 December 2026 · First full training release and search evaluation
+
+The [post-trained pilot](reviews/dev-pilot-post-A-02.md) completed the full self-play schedule. Its [starting, first-block and final weights](https://huggingface.co/BurnyCoder/qwen-go-selfplay-dev-post-a/tree/a05f74d3275155658f25f36a9abde421c5746849/dev-pilot-post-A-02) and [training records](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay/tree/7d8d2adffc635111df073ae2df51c3b9c5864522/runs/dev-pilot-post-A-02) were public before matches began. Replaying those public files reproduced the [loss audit](../docs/audit.md), [restart comparison](reviews/08-recovery.md), [opening visits](experiments/dev-pilot-post-A-02/search.md) and [draw analysis](reviews/14-drawn-games.md). The [evaluation](../src/go_study/evaluation.py) started with search enabled on the starting player. Check the live worker every few minutes during long games. The [pass and duration analysis](reviews/15-early-passes.md) keeps both colors visible. Complete, verified matches precede the [fixed-batch diagnostic](reviews/07-fixed-batch.md) and then the [Base comparison](runs.md#development-before-the-study-lock).
+
 ## Operating history
 
 [Recorded snapshots](../results/progress.json) · [Capture and estimates](../src/go_study/progress.py) · [Local monitor](../docs/reproduce.md#local-dashboard)
@@ -59,6 +65,7 @@ These are dated observations of the worker. They exclude scores, targets and gam
 <!-- begin history -->
 | Observation (UTC) | Elapsed min | GPU % | GPU W | GPU Wh | VRAM MiB | Peak MiB | CPU % | RAM GiB |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2026-12-27 05:21:22 UTC · dev-pilot-post-A-02 · 9×9 PUCT evaluation, 16/192 games recorded · in progress. | 14.0 | 16 | 32.324 | 8.6036 | 2181.1 | 2181.1 | 27.8 | 19.4 |
 | 2026-12-27 04:58:35 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 16/16 blocks saved, 768/768 optimizer updates · finished. | 281.2 | 12 | 33.892 | 228.0723 | 2139.1 | 4186.0 | 36.8 | 19.717 |
 | 2026-12-27 03:45:19 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 12/16 blocks saved, 576/768 optimizer updates, 392 collected for a 3,072-position sample in this block · in progress. | 207.9 | 94 | 59.153 | 168.1402 | 4175.1 | 4186.0 | 31.8 | 19.586 |
 | 2026-12-27 02:31:56 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 8/16 blocks saved, 384/768 optimizer updates · in progress. | 134.5 | 95 | 58.665 | 107.8127 | 4175.1 | 4175.1 | 31.0 | 19.49 |
