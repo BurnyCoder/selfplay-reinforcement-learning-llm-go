@@ -150,3 +150,24 @@ def test_reload_prediction_and_summary_must_match():
             bad["summary"]["pass"] = False
         with pytest.raises(ValueError):
             check(bad)
+
+
+def test_fixed_report_keeps_final_prediction_and_all_examples(tmp_path):
+    """Show the endpoint even if it is worse than every earlier prediction."""
+    from go_study.fit_report import compact, figure, write
+
+    endpoint = prediction()
+    endpoint["values"][0] = 0.6
+    d = {"rows":rows(),"trace":trace(),"final":endpoint,"reload":endpoint,"size":9,
+         "summary":summarize(rows(),trace(),endpoint),"id":"dev-test","source_run":"pilot",
+         "at":"2026-12-27T00:00:00.000Z","resources":{"elapsed_s":42},"revision":"test"}
+    result = compact(d)
+    assert result["metrics"][0]["step"]==0 and result["metrics"][-1]["step"]==STEPS
+    assert len(result["metrics"])==STEPS+1 and not result["summary"]["pass"]
+    assert result["metrics"][-1]["max_value_error"]==pytest.approx(.4)
+    assert len(result["positions"])==4
+    assert figure(result).size==(1440,535)
+    write(result,tmp_path)
+    experiment = (tmp_path/"experiment.md").read_text(encoding="utf-8")
+    assert all(x["prompt"] in experiment for x in d["rows"])
+    assert "did not meet" in experiment and (tmp_path/"learnings.md").exists()
