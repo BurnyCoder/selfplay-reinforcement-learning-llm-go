@@ -516,6 +516,9 @@ function showPair(d){
   mode.onchange=opening.onchange=()=>{
     const i=opening.selectedIndex,s=d.scores[mode.value];
     showFirstMoves(d,i,mode.value);
+    const alt=d.endings?.[mode.value];
+    put("duelEnding",alt?"What if either side took its first winning second pass? Trained points would be "+
+        alt.points+" / "+alt.games+". This replay changes "+alt.changes.length+" game scores. The measured result above stays unchanged.":"");
     put("duelMoves","Opening moves · "+d.openings[i].map(m=>point(m,d.size)).join(" "));
     const tally=(value,word,plural=word+"s")=>value+" "+(value===1?word:plural);
     put("duelSummary","Trained player · "+s.points+" / "+s.games+" points · "+
