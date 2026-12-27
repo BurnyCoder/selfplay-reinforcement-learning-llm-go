@@ -87,6 +87,14 @@ def test_saved_replay_is_available_without_live_training(tmp_path):
 
     evidence = read_json(SUMMARY)
     with viewer(tmp_path/"missing.json",public=True) as page:
+        # A timestamped public observation is separate from the live worker.
+        source = read_json(SUMMARY.parents[2]/"docs/data/study.json")
+        if "projection" in source:
+            page.locator("#workload summary").click()
+            expect(page.locator("#estimate")).to_have_text(source["projection"])
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        if "snapshot" in source:
+            expect(page.locator("#observation")).to_contain_text(source["snapshot"])
         control = page.locator("#retryStep")
         expect(control).to_be_visible()
         expect(page.locator("#retryTotals")).to_contain_text(f"{evidence['changed_moves']:,} of")
