@@ -35,7 +35,7 @@ The [first sampled search](results/checks/language-sampling.json) exhausted GPU 
 **How closely does it follow AlphaZero?** Both colors search every turn using [Michael Hu’s AlphaZero code](https://github.com/michaelnny/alpha_zero/blob/41ec8d65b3db3ef94949e006f25475c0a4624bb0/alpha_zero/core/mcts_v2.py#L56-L298) for tree selection, expansion, backup and visit targets. [What we reused and changed](reports/reviews/31-upstream.md) · [Comparison with the paper](reports/reviews/30-alphazero.md). The player explores with root noise in self-play and samples from visits for the opening 30 turns. In matches it uses no noise and plays a most visited move from the start. We sample positions from completed games and use [AdamW](https://docs.pytorch.org/docs/2.16/generated/torch.optim.AdamW.html) to fit the visit distribution and final result. The optimizer differs from AlphaZero’s momentum SGD. This local version uses 9×9, 16 search traversals and pretrained Qwen with LoRA. [Silver et al.](https://jeromehubert.ovh/Go/Text/AlphaGo/alphazero_preprint-7Dec2018.pdf#page=17) trained a 19×19 network from scratch with 800 simulations per move.
 
 <!-- begin language-az -->
-**Primary language experiment · 2026-12-27 16:06:26 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates, 11/16 games entering move 23 in the current batch · in progress. At the 16:00:59 UTC save for this block, 5/16 games had ended, with 276 moves and 4,416 simulations across all started games. Across 4 recorded training intervals through 2026-12-27 16:06:26 UTC, the meter covered 3.87 hours. Estimated whole-GPU energy was 212.35 Wh and sampled peak VRAM was 8,063 MiB. These readings include other GPU use and exclude CPU power and gaps between processes.**
+**Primary language experiment · 2026-12-27 16:54:20 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates, 7/16 games entering move 37 in the current batch · in progress. At the 16:50:09 UTC save for this block, 9/16 games had ended, with 414 moves and 6,624 simulations across all started games. Across 4 recorded training intervals through 2026-12-27 16:54:20 UTC, the meter covered 4.67 hours. Estimated whole-GPU energy was 259.23 Wh and sampled peak VRAM was 8,063 MiB. These readings include other GPU use and exclude CPU power and gaps between processes.**
 
 Block one used the starting player. It played 16 games and searched 284 turns with 4,544 simulations. For 3,450 distinct root and leaf prompts Qwen generated 1,161,911 tokens, median 188, longest 7,902, excluding end markers. Qwen favored the mover on 280/284 turns. Mean squared error on the final result was 1.619 for the network, 1.024 for the average search return and 1.000 for a constant zero prediction. Then 4 AdamW steps on 256 replay draws (171 distinct turns) changed 30/30 LoRA modules. This verifies an update. Strength needs separate games.
 
@@ -75,6 +75,51 @@ Before the first update, an independent CPU replay reproduced all 237 moves and 
 At 13:26:47 UTC, 214 played positions had a median explanation of 192 tokens excluding the end marker. The longest complete input had 181 prompt tokens, 7,902 generated tokens and a cue of 3 tokens. If selected alongside a shorter answer, the two positions and their two continuations would require 32,344 padded token slots at once. Processing the long position separately requires 16,172 for it. No explanation is shortened. These are input shapes, not measured GPU memory. [Replay and gradient check](reports/reviews/44-long-replay.md).
 
 Before changing the schedule, 63 moves used 1,008 MCTS simulations and 680 new responses with 188,954 tokens excluding end markers. The longest response had 5,012 tokens. Counting each end marker as a draw, the average batch used 16.92% of 16 game slots. Identical requests can share a reply. This measures the workload, independently of GPU utilization. No optimizer step had occurred. [Measurements](results/checks/language-schedule.json) · [Schedule and safeguards](reports/reviews/39-continuous-search.md).
+
+### When search overruled Qwen and when it missed a win
+
+After 4 AdamW updates, both players used the same Qwen weights. Black on move 31 played J5. A pass would have lost by 5 points. White on move 32 played B6. A pass would have won by 7 points. Black on move 35 passed and lost by 1 point. These examples were selected after inspection. Only immediate scores are known at these decisions.
+
+Self-play mixed 25% Dirichlet noise into the probabilities before search. After move 30, the most visited move was played. Evaluation adds no noise.
+
+[Explore all three boards](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#latePasses) · [Raw positions and predictions](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/results/checks/language-late-passes.json) · [Checks and limitations](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/54-late-passes.md)
+
+**Avoided a loss.** Black on move 31 played J5. A pass would have lost by 5 points. The probability of pass went from 97.78% to 73.33% after noise. For J5 it went from 0.014% to 4.69%. Pass received 3 visits and J5 received 11. The proposed third consecutive pass is impossible. A second pass ends the game.
+
+<details><summary>Black · 194 tokens · Qwen’s explanation before search</summary>
+
+<pre> My goal on this last turn is to **break the deadlock at the center** by creating a sudden separation of my own stones from White's long board.&#32;
+
+In the history, I have been attempting to maintain tension and control over the center (like in the .ci / .ai passes where I wanted to push up), but the current board state shows that any single local move will likely be immediately undone by White's counter-challenge with two consecutive passes (.ii). If I continue passing through the center without forcing an actual invasion or making heavy sacrifices that prevent White's immediate response, White will simply follow my pattern repeatedly.
+
+I want to force a **three-in-a-line pass**. By executing Pass III (the second half of the next line), I am attempting to create enough pressure to stop White's defensive sequence and potentially break their cohesion, thereby opening crucial points for Black later or securing a decisive advantage in the surrounding area while denying White an easy retreat option.</pre>
+
+Root move tried on each simulation, in order · pass, E4, G2, J5, J5, J5, J5, J5, J5, J5, pass, J5, J5, J5, J5, pass.
+</details>
+
+**Missed a win.** White on move 32 played B6. A pass would have won by 7 points. The probability of pass went from 4.33% to 3.25% after noise. For B6 it went from 8.710% to 12.15%. Pass received 0 visits and B6 received 12. Passing awards no points. White gets 7 points of komi once, regardless of how often either player passes.
+
+<details><summary>White · 76 tokens · Qwen’s explanation before search</summary>
+
+<pre> You want to play in the center of the board. If you played in a corner or on an edge square, your points would be limited (7 extra points per pass + 1 base point). To maximize your score in this game and ensure a strong position for yourself, you will aim to expand your influence into the open space near the center, thereby securing more total points.</pre>
+
+Root move tried on each simulation, in order · D1, A5, B6, B6, B6, J4, B6, B6, B6, F2, B6, B6, B6, B6, B6, B6.
+</details>
+
+**Lost by passing.** Black on move 35 passed and lost by 1 point. The probability of pass went from 90.12% to 67.59% after noise. For E6 it went from 0.013% to 13.76%. Pass received 3 visits and E6 received 1. The answer describes a placement as a short pass. Passing places no stone. The search recognized the loss on every visit to pass.
+
+Pass received 3 visits, the upper bound here. Of 53 legal placements, 13 were tried once each. Their estimated returns ranged from -0.933 to -0.068, all above the known loss of -1. Pass had the most visits. E6 was the first placement tried.
+
+<details><summary>Black · 160 tokens · Qwen’s explanation before search</summary>
+
+<pre>
+- The history shows a pattern of "pass" moves that have not yet led to two consecutive passes, and the move now follows naturally after those earlier actions. Black's stones are heavily concentrated in two diagonals (ea, ii) plus surrounding pieces on the main diagonal and anti-diagonal, leaving few open spaces near the boundaries of their dominance.
+- My goal is to maintain control of the diagonal while creating immediate threats or forming a chain of attacks against White's strong center stones. I will place a stone at **di b c** (a short pass), increasing pressure there since it sits on one of my long dominion axes but avoids the densest cluster yet. This keeps Black's edge intact while forcing White into limited movement or blocking a potential dual-stone opportunity elsewhere.</pre>
+
+Root move tried on each simulation, in order · pass, E6, D9, H3, B6, D8, F5, pass, E8, G1, A5, D5, J9, pass, A9, C9.
+</details>
+
+![An avoided loss, a missed win and an actual loss by passing](docs/assets/late-passes.png)
 
 ### A correct move can follow a wrong explanation
 
@@ -233,7 +278,7 @@ If none of the first three ordinary follow-ups wins a majority, we will test [Gu
 
 Latest record **dev-control-base-A-03**. It completed 32 games and 48 optimizer updates in 62.1 minutes of recorded block time. Scores against the fixed opponents are pending. This is development evidence only.
 
-**Last operational snapshot** · 2026-12-27 16:06:26 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates, 256 examples used by AdamW, minimum 256 per block, 11/16 games entering move 23 in the current batch · in progress. At 147.4 min in this process, GPU 87%, VRAM 5005.6 MiB, CPU 26.2%, system RAM 20.288 GiB. At the 16:00:59 UTC save for this block, 5/16 games had ended, with 276 moves and 4,416 simulations across all started games. Completed games supplied 34 signed training targets. Each batch must finish before updates, even after reaching the position minimum. At 131.2 min per self-play block over 1 completed block, projected remaining training time was 0.53 h. Game lengths vary. Evaluation and publication take additional time.
+**Last operational snapshot** · 2026-12-27 16:54:20 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates, 256 examples used by AdamW, minimum 256 per block, 7/16 games entering move 37 in the current batch · in progress. At 195.2 min in this process, GPU 85%, VRAM 4648.5 MiB, CPU 35%, system RAM 21.21 GiB. At the 16:50:09 UTC save for this block, 9/16 games had ended, with 414 moves and 6,624 simulations across all started games. Completed games supplied 162 signed training targets. Each batch must finish before updates, even after reaching the position minimum.
 
 **Time estimate** · Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions. In dev-pilot-post-A-02, searched matches took 53.8 min and direct matches 3.2 min. Scaling from 8 to 16 games per batch for 582,656 outstanding study games gives 1,377 h of matches at fixed time per batch or 2,754 h at fixed time per game. Including training gives 99.2 or 156.6 continuous days, respectively. Neither scenario is a bound.
 <!-- end status -->

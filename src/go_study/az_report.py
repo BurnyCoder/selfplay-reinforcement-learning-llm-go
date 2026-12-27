@@ -303,7 +303,7 @@ def evaluation(ev):
     return "\n".join(text)
 
 
-def write(row,folder,status=None,opening=None,early=None,*,run=NAME,first=None):
+def write(row,folder,status=None,opening=None,early=None,*,run=NAME,first=None,late=None):
     """Use the same measurements for the experiment index, detailed record and lessons."""
     from .reports import resources, save
 
@@ -382,6 +382,11 @@ def write(row,folder,status=None,opening=None,early=None,*,run=NAME,first=None):
         from .az_early import markdown as paired_passes
 
         parts.append(paired_passes(early["games"],full=True))
+    if late:
+        from . import az_late
+
+        parts.append(az_late.markdown(late,full=True))
+        lesson += "\n\n"+late["summary"]+" [Decision check](../../reviews/54-late-passes.md)"
     if row:
         from .az_depth import report as searches
         from .az_diagnostics import table

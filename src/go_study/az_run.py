@@ -257,6 +257,10 @@ def freeze(spec,space,*,verify_only=False):
     from .az_first import reconcile
 
     reconcile(data,raw,spec,codec)
+    if run==NAME:
+        from . import az_late
+
+        az_late.reconcile(read_json(az_late.PATH),read_lines(raw/"blocks"/"02.jsonl.zst"))
     if (raw/"evaluation.json").exists():
         data["evaluation"] = read_json(raw/"evaluation.json")
         verify_evaluation(spec,raw,codec,data["evaluation"],check["exports"])

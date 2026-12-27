@@ -185,18 +185,31 @@ footer{padding:36px 0 48px;color:var(--copy);font-size:14px}
 #openingDisplay:not([hidden]),.passCase { display:grid; grid-template-columns:minmax(0,22rem) 1fr; gap:1.75rem;
   padding:1.35rem; background:var(--paper); border:1px solid var(--stroke); border-radius:1rem;
   align-items:center; margin:1.25rem 0 }
-#openingBoard svg,#passBoard svg { display:block; width:100%; height:auto }
+#openingBoard svg,#passBoard svg,#lateBoard svg { display:block; width:100%; height:auto }
 #passGame { max-width:100%; min-width:0 }
 .caseActions { display:flex; flex-wrap:wrap; gap:.5rem; margin:.6rem 0 1.15rem }
 .caseActions button { background:var(--paper); color:var(--ink); padding:.65rem .95rem; border:1px solid var(--ink); border-radius:.6rem }
 .caseActions [aria-pressed=true] { color:var(--paper); background:var(--ink) }
-#passExamples { padding-top:1.5rem }
+#passExamples,#latePasses { padding-top:1.5rem }
+#lateDetails .passCase>div { min-width:0 }
+#lateVerdict { margin:0; font-size:1.23rem }
+#lateNumbers table { width:100%; min-width:0; font-size:.91rem; margin:.8rem 0 }
+#lateNumbers td,#lateNumbers th { padding:.42rem }
+#lateSequence { list-style:none; display:grid; padding:0; gap:.3rem; grid-template-columns:repeat(8,1fr) }
+#lateSequence li { text-align:center; font-weight:650; font-size:.88rem; border-radius:.4rem;
+  padding:.42rem 0; background:#546866; color:white }
+#lateSequence .played { background:#056249 }
+#lateSequence .passed { background:#994331 }
+@media(max-width:540px) {
+  #lateSequence { grid-template-columns:repeat(4,1fr) }
+  #lateNumbers td,#lateNumbers th { padding:.32rem .15rem; font-size:.8rem }
+}
 #passVerdict,#openingDisplay h4 { font-size:1.3rem; margin:.1rem 0 }
 #openingToggle { background:var(--ink); color:var(--paper); padding:.65rem 1rem; border-radius:.6rem }
 #openingSearch { color:var(--copy); font-size:.96rem }
 @media(max-width:780px) {
   #openingDisplay:not([hidden]),.passCase { grid-template-columns:1fr; padding:1rem; gap:.9rem }
-  #openingBoard,#passBoard { width:min(21rem,100%); margin:auto }
+  #openingBoard,#passBoard,#lateBoard { width:min(21rem,100%); margin:auto }
 }
 
 /* Keep both opponents and both search settings together even on a narrow phone. */

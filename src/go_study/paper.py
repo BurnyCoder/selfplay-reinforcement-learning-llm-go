@@ -86,6 +86,7 @@ REFS = [
     ("Bengio et al. Estimating or propagating gradients through stochastic neurons.","https://arxiv.org/pdf/1308.3432v1#page=7"),
     ("Ruoss et al. Grandmaster-level chess without search. Supervised action values.","https://arxiv.org/pdf/2402.04494v2"),
     ("Implementation and checks of the written score experiment.",BASE+"reports/reviews/43-numeric-implementation.md"),
+    ("Second-pass positions. Search replay, exact responses and scoring.",BASE+"reports/reviews/54-late-passes.md"),
 ]
 
 
@@ -348,6 +349,24 @@ def manuscript(data,path,assets):
                 9.2,color=GREEN)
             # Vera omits the nonbreaking hyphen. Only the PDF rendering uses an ordinary hyphen.
             p.p(row["answer"].replace("\u2011","-"),8.7,9,literal=True)
+    if late:=data.get("late_passes"):
+        p.page("Primary experiment   /   Second-pass decisions")
+        p.head("Why a known losing pass can still win the visit count",15)
+        p.p(late["summary"]+" "+late["method"]+" [53]",9.2)
+        p.figure(assets/"late-passes.png",1039/1440)
+        p.head("How the last search selected a losing move",11)
+        p.p(late["cases"][-1]["mechanism"]+" [53]",9.6)
+        p.p("The alternatives each received an estimate from the child position. None was played. "
+            "Those estimates do not establish that any other move would have won [53].",9.6)
+        p.page("Primary experiment   /   Language and action")
+        p.head("What Qwen said before each decision",15)
+        p.p("These are the complete English answers from the preceding boards. The engine used the "
+            "token probabilities that followed each answer to search. It did not parse a move from "
+            "the English text. Each factual check below uses the game rules [53].",10)
+        for row in late["cases"]:
+            p.head(f"{row['actor']} · {row['action']} · {row['status']} · {row['tokens']} tokens",11)
+            p.p(row["answer"],9.8,9,literal=True)
+            p.p(row["issue"]+" [53]",9.6,color=GREEN,gap=13)
     if opening:=data.get("language_opening"):
         p.page("Primary experiment   /   First full search")
         p.head("From an English plan to one move",16)
@@ -870,7 +889,7 @@ def manuscript(data,path,assets):
         "data paths are in the linked protocol, review and release records. All tables and figures are built "
         "from the same checked-in evidence [19][20][22].",9)
     for i,(label,url) in enumerate(REFS,1):
-        if i>1 and (i-1)%26==0:
+        if i>1 and (i-1)%27==0:
             p.page("Appendix   /   Sources")
             p.head("Further sources and experimental records")
         p.y += 14

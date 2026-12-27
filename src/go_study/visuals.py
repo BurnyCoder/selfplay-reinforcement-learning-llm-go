@@ -273,6 +273,10 @@ def figures(data,folder):
         from .az_early import figure as pass_plot
 
         pass_plot(early["games"]).save(folder/"early-passes.png")
+    if late:=data.get("late_passes"):
+        from . import az_late
+
+        az_late.figure(late).save(folder/"late-passes.png")
     flow().save(folder/"architecture.png")
     brief(data,False).save(folder/"share.png")
     brief(data,True).save(folder/"poster.png")
