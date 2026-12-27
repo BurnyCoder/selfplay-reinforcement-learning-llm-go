@@ -52,6 +52,13 @@
       write numeric scores for every move and a numeric value. Search will parse those numbers.
       Each player faces its own initial weights with the same search budget.</p>
     <p id="primaryStatus">Earlier matches below used numerical Go heads.</p>
+    <article id="firstAnalysis" hidden>
+      <h3>The first explanation without a length limit</h3>
+      <p id="openingSummary"></p>
+      <pre class="response" id="openingWords"></pre>
+      <p id="openingCheck"></p>
+      <details><summary>Opening position, prompt and all move probabilities</summary><pre id="openingRaw"></pre></details>
+    </article>
     <p class="small" id="cappedNote" hidden></p>
     <div id="primaryExamples" hidden>
       <p>First nonempty position per outcome in the last self-play block. A game result cannot establish that the reason is true.</p>
@@ -110,6 +117,13 @@
         <p id="stamp" class="small"></p>
       </section>
       <div id="machine" class="metrics"></div>
+      <article id="analysisStream" hidden>
+        <div class="bar"><h3>Qwen during search</h3><label>Position <select id="analysisRow"></select></label></div>
+        <p id="analysisStatus" class="small"></p>
+        <details><summary>Read the position sent to Qwen</summary><pre id="analysisPrompt"></pre></details>
+        <pre class="response" id="analysisWords"></pre>
+        <p class="small">Search explores possible futures. This board can differ from the last move shown above. A response alone never selects the played move.</p>
+      </article>
       <details><summary>Live prompts, outputs and loading log</summary><pre id="events"></pre></details>
     </div>
     <div class="chart">

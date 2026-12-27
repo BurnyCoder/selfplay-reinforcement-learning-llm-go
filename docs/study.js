@@ -544,6 +544,16 @@ function showPair(d){
 
 function populate(){
   if(data.primary_status)put("primaryStatus",data.primary_status);
+  if(data.language_opening){
+    const r=data.language_opening;
+    put("openingSummary",r.summary);
+    put("openingWords",r.reason);
+    put("openingCheck",r.check||"");
+    const moves=r.policy.map((p,i)=>[point(i,9),p,r.visits[i]]);
+    put("openingRaw",r.prompt+"\n\n"+JSON.stringify({move:r.action,wdl:r.wdl,value:r.value,
+      columns:["move","prior","visits"],moves},null,2));
+    el("firstAnalysis").hidden=false;
+  }
   if(data.stopped_language){
     put("cappedNote",data.stopped_language.summary+" First answer at cutoff · “"+data.stopped_language.reason.trim()+"…”");
     el("cappedNote").hidden=false;
@@ -690,6 +700,34 @@ function showProgress(row) {
     " simulations per move"+processed+remaining);
 }
 
+/* Use the batch that issued each request, even when original roots share one cached prompt. */
+function streamAnswers(d){
+  const q=d.reason_prompts,p=d.prediction,e=d.explaining;
+  const panel=el("analysisStream"), select=el("analysisRow");
+  panel.hidden=!q?.prompts?.length;
+  if(panel.hidden)return;
+  const done=p?.sequence>q.sequence && !!p.reasons;
+  const result=done?p:e?.sequence>q.sequence?e:null;
+  const prompts=done?p.prompts:q.prompts;
+  if(select.options.length!==prompts.length){
+    const old=Math.max(0,select.selectedIndex);
+    select.replaceChildren(...prompts.map((_,i)=>new Option((i+1)+" / "+prompts.length,i)));
+    select.selectedIndex=old<prompts.length?old:0;
+  }
+  const show=()=>{
+    const i=select.selectedIndex;
+    const words=el("analysisWords");
+    const followEnd=words.scrollHeight-words.scrollTop-words.clientHeight<30;
+    const status=done?"Prediction complete":result?"Latest text during search":"Awaiting the first tokens";
+    put("analysisStatus",status+" · "+(result?.tokens?.[i]?.length||0).toLocaleString("en")+" tokens received");
+    put("analysisPrompt",prompts[i]);
+    words.textContent=result?.reasons?.[i]??"Waiting for Qwen…";
+    if(followEnd)words.scrollTop=words.scrollHeight;
+  };
+  select.onchange=show;
+  show();
+}
+
 /* Never request live.json on the public web. The terminal and archived log keep the complete event stream. */
 async function poll(){
   try{
@@ -711,6 +749,7 @@ async function poll(){
     // A public snapshot can refer to an older run. The local view has a fresher journal.
     el("observation").hidden=true;
     showProgress(live);
+    streamAnswers(live);
     const u=live.resources || {}, readings=el("machine");
     readings.replaceChildren();
     const stats=[["Elapsed",num(u.elapsed_s/60,1)+" min"],["GPU power",num(u.gpu_w,1)+" W"],
