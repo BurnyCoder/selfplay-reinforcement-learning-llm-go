@@ -2,6 +2,19 @@
 
 **The goal is for Qwen trained by self-play reinforcement learning with Monte Carlo tree search (MCTS) to beat the same Qwen before Go training.** Both sides get the same search budget. They play each opening twice and swap colors. We retest the first trained checkpoint to win a majority of the games on a fresh set of openings. [Run plan](reports/runs.md#one-reason-and-one-move) · [Decision rule](reports/language-protocol.md#question-and-decision).
 
+<!-- begin checkpoint-results -->
+| Training condition | Updates | Vs start, search | Vs start, direct | Start vs bot | Trained vs bot |
+|---|---:|---:|---:|---:|---:|
+| [English, token probabilities](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-language-post-L-plain-02/experiment.md) | 4 so far | Pending | — | Pending | Pending |
+| [English, written scores](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-language-post-N-digits-02/experiment.md) | Pending | Pending | — | Pending | Pending |
+| [Post-trained, Go heads](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/head-to-head/experiment.md) | 768 | 0/0/32 | 1/1/30 | 1/0/7 | 0/0/8 |
+| [Base, first block](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-match-base/experiment.md) | 48 | 11/0/21 | 1/0/31 | — | — |
+
+Each cell shows wins / draws / losses for the named player. “Start” means the same model before Go reinforcement learning. Each checkpoint pair swaps colors with equal search budgets. Direct play disables search on both sides. The bot chooses uniformly among legal moves including pass. Only Qwen searches in the bot columns. Training volumes and openings differ between rows. A dash means no separate score in this row.
+
+**How can Qwen lose to a random bot?** The earlier post-trained player lost all 8 searched games against a uniform random bot. Qwen passed on 201/270 turns with a choice (74.4%). The bot passed on 8/273 (2.9%). On Qwen’s exact positions, one independent uniform choice per turn would give 6.36 expected passes. Qwen was behind on the current area count for 173 passes. On 114 it could have captured a stone. Those counts can overlap. [Why all simulations chose a losing pass](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#randomPlay) · [Replay and limits](reports/experiments/uniform-opponent/experiment.md)
+<!-- end checkpoint-results -->
+
 ## Primary experiment · Qwen as AlphaZero’s network
 
 **Qwen explains how it would approach the board in English, then its own vocabulary supplies both predictions that [AlphaZero](https://arxiv.org/pdf/1712.01815#page=3) needs.** On each new position, the model estimates which moves look promising and how well the player to move will do. Tree search uses both and plays **one move**. This happens for both colors during training, starting with [post-trained Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B).
@@ -22,7 +35,7 @@ The [first sampled search](results/checks/language-sampling.json) exhausted GPU 
 **How closely does it follow AlphaZero?** Both colors search every turn using [Michael Hu’s AlphaZero code](https://github.com/michaelnny/alpha_zero/blob/41ec8d65b3db3ef94949e006f25475c0a4624bb0/alpha_zero/core/mcts_v2.py#L56-L298) for tree selection, expansion, backup and visit targets. [What we reused and changed](reports/reviews/31-upstream.md) · [Comparison with the paper](reports/reviews/30-alphazero.md). The player explores with root noise in self-play and samples from visits for the opening 30 turns. In matches it uses no noise and plays a most visited move from the start. We sample positions from completed games and use [AdamW](https://docs.pytorch.org/docs/2.16/generated/torch.optim.AdamW.html) to fit the visit distribution and final result. The optimizer differs from AlphaZero’s momentum SGD. This local version uses 9×9, 16 search traversals and pretrained Qwen with LoRA. [Silver et al.](https://jeromehubert.ovh/Go/Text/AlphaGo/alphazero_preprint-7Dec2018.pdf#page=17) trained a 19×19 network from scratch with 800 simulations per move.
 
 <!-- begin language-az -->
-**Primary language experiment · 2026-12-27 14:34:35 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates, 16/16 games entering move 2 in the current batch · in progress.**
+**Primary language experiment · 2026-12-27 14:48:55 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates, 13/16 games entering move 5 in the current batch · in progress. At the 14:48:09 UTC save for this block, 3/16 games had ended, with 71 moves and 1,136 simulations across all started games.**
 
 Block one used the starting player. It played 16 games and searched 284 turns with 4,544 simulations. For 3,450 distinct root and leaf prompts Qwen generated 1,161,911 tokens, median 188, longest 7,902, excluding end markers. Qwen favored the mover on 280/284 turns. Mean squared error on the final result was 1.619 for the network, 1.024 for the average search return and 1.000 for a constant zero prediction. Then 4 AdamW steps on 256 replay draws (171 distinct turns) changed 30/30 LoRA modules. This verifies an update. Strength needs separate games.
 
@@ -220,7 +233,7 @@ If none of the first three ordinary follow-ups wins a majority, we will test [Gu
 
 Latest record **dev-control-base-A-03**. It completed 32 games and 48 optimizer updates in 62.1 minutes of recorded block time. Scores against the fixed opponents are pending. This is development evidence only.
 
-**Last operational snapshot** · 2026-12-27 14:34:35 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates, 256 examples used by AdamW, minimum 256 per block, 16/16 games entering move 2 in the current batch · in progress. At 55.5 min in this process, GPU 83%, VRAM 3682.7 MiB, CPU 33%, system RAM 19.846 GiB. At 131.2 min per self-play block over 1 completed block, projected remaining training time was 2.06 h. Game lengths vary. Evaluation and publication take additional time.
+**Last operational snapshot** · 2026-12-27 14:48:55 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates, 256 examples used by AdamW, minimum 256 per block, 13/16 games entering move 5 in the current batch · in progress. At 69.8 min in this process, GPU 77%, VRAM 3748.6 MiB, CPU 28.6%, system RAM 19.908 GiB. At the 14:48:09 UTC save for this block, 3/16 games had ended, with 71 moves and 1,136 simulations across all started games. Completed games supplied 6 signed training targets. Each batch must finish before updates, even after reaching the position minimum. At 131.2 min per self-play block over 1 completed block, projected remaining training time was 1.82 h. Game lengths vary. Evaluation and publication take additional time.
 
 **Time estimate** · Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions. In dev-pilot-post-A-02, searched matches took 53.8 min and direct matches 3.2 min. Scaling from 8 to 16 games per batch for 582,656 outstanding study games gives 1,377 h of matches at fixed time per batch or 2,754 h at fixed time per game. Including training gives 99.2 or 156.6 continuous days, respectively. Neither scenario is a bound.
 <!-- end status -->
@@ -328,6 +341,14 @@ Each column uses one opening in both colors with the same search budget on both 
 ![Game outcomes for the trained player by color and mode](docs/assets/head-to-head.png)
 
 Both players had the same first opening as Black in separate games with search. The starting player chose J1 (1.72% policy probability, 16 visits, mean return +0.003). It played that move on 16/16 openings as Black. The trained player chose H4 (89.57% policy probability, 16 visits, mean return +0.215). It played that move on 15/16 openings as Black. The opponents also swap. A single move cannot explain the outcome. [All decisions](reports/experiments/head-to-head/experiment.md#black-on-the-same-board) · [Reproduce](docs/audit.md#black-on-the-same-board)
+
+### Why did search keep passing?
+
+Black was 5 points behind on turn 41. White had passed. Qwen assigned pass 98.58% before search. All 16 simulations tried pass. Every one correctly returned a loss. The old selection rule gave that loss and every untried move the same normalized value of zero. The prior then decided the choice. Black passed and lost with 42 legal placements available. Keeping all else fixed and using −1 for that loss makes the second simulation try H2. The eventual result is unknown.
+
+The older PUCT rule gave pass a score of +0.87142 on traversal two. Using the raw signed value changes its score to -0.12858. H2, the next highest prior (0.103%), scores +0.00183. The current AlphaZero search also tries H2 second on these frozen inputs. Neither calculation used the new language model or continued play. [Replay the alternatives](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#randomPlay) · [Calculation](reports/reviews/50-uniform.md)
+
+![The immediate loss and both available captures](docs/assets/random-pass.png)
 
 ### Paired matches for [dev-pilot-post-A-02](reports/experiments/dev-pilot-post-A-02/experiment.md#matched-evaluation)
 

@@ -253,6 +253,10 @@ def figures(data,folder):
     from .verbal import diagram
 
     diagram().save(folder/"language-az.png")
+    if item:=data.get("uniform_audit"):
+        from .uniform_report import figure as uniform_figure
+
+        uniform_figure(item).save(folder/"random-pass.png")
     for key in ("az","numbers"):
         if first:=data.get(key+"_first"):
             if not data.get(key):
