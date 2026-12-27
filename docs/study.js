@@ -390,6 +390,48 @@ function matchReplay(records){
   el("pairedMoves").hidden=false;
 }
 
+// Extreme examples from the matched games. One hypothetical legal move is never scored as a game.
+function captureReplay(games){
+  const box=el("captureReplay"),picker=el("captureCase"), view=el("captureView");
+  const list=[];
+  picker.replaceChildren();
+  for(const g of games.filter(Boolean).reverse()){
+    for(const outcome of ["win","loss"]){
+      const r=g.captures?.examples?.[outcome];
+      if(!r)continue;
+      picker.add(new Option((g.label||"Post, original test")+" · "+outcome,String(list.length)));
+      list.push([g,r]);
+    }
+  }
+  box.hidden=!list.length;
+  if(box.hidden){
+    for(const id of ["captureBefore","captureAfter","captureAction","captureRoot","captureHeading","captureResult","capturePrompt"])el(id).replaceChildren();
+    view.onchange=picker.onchange=null;
+    return;
+  }
+  view.onchange=()=>{
+    const [g,r]=list[picker.selectedIndex];
+    const hypothetical=view.value==="alternative" && r.outcome==="loss";
+    const a=hypothetical?r.capture:r.played;
+    const next=hypothetical?r.alternative:r.actual;
+    draw({board:r.board,move:a.action,visits:r.counts},"captureBefore",true);
+    draw({board:next},"captureAfter",false);
+    put("captureHeading",hypothetical?"If Qwen played "+a.name:"After the actual move");
+    put("captureRoot","Opening "+r.opening+" · "+r.color+" to play · Move "+r.ply+". Network value "+sign(r.value,3)+".");
+    const result=a.q===null?"no return estimate":"mean return "+sign(a.q,3);
+    put("captureAction",a.name+" · "+(100*a.p).toFixed(2)+"% prior · "+a.visits+" visits · "+result+". "+a.stones+" opposing "+(a.stones===1?"stone":"stones")+" removed.");
+    put("captureResult","In the game Qwen played "+r.played.name+" and "+(r.outcome==="win"?"won":"lost")+" by "+Math.abs(r.margin)+" after "+r.length+" moves.");
+    put("capturePrompt",r.prompt);
+    el("captureEvidence").href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/"+(g.key?g.id:"head-to-head")+"/experiment.md#capture-decisions";
+  };
+  picker.onchange=()=>{
+    view.value="actual";
+    view.disabled=list[picker.selectedIndex][1].outcome==="win";
+    view.onchange();
+  };
+  picker.onchange();
+}
+
 /* Final board pairs share one opening. Scores always refer to the trained player. */
 function showDuel(original,more=[]){
   if(!original)return;
@@ -488,6 +530,7 @@ function populate(){
   if(!data.runs.length) el("run").add(new Option("Awaiting Qwen",""));
   index=Math.max(0,Math.floor(data.example.states.length/2)-1);
   controls();render();plot();table();searchReplay();moveTrace();valueReplay();restartReplay();fixedBatch();matchReplay(data.runs);showDuel(data.duel,data.challenges);
+  captureReplay([data.duel,...(data.challenges||[])]);
 }
 
 /* Display stop and freshness separately from the last recorded move. A timestamp can
