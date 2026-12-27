@@ -95,7 +95,7 @@ def audit_blocks(spec,space,summary):
     return recomputed
 
 
-def audit_evaluation(spec,space):
+def audit_evaluation(spec,space,notes=None):
     """One streaming pass over raw match data. Reconstruct the panels against their planned identities."""
     saved = read_json(space.raw/"evaluation.json")
     path = space.raw/"matches.jsonl.zst"
@@ -121,6 +121,10 @@ def audit_evaluation(spec,space):
             if ((game["mode"],game["checkpoint"],game["run_id"])!=(mode,name,spec.job.run_id)
                     or game["trials"]!=(spec.trials if mode=="puct" else 0)):
                 raise ValueError("Wrong match order or simulation count")
+            if notes is not None:
+                from .paired_play import note_game
+
+                note_game(notes,game)
             rows.append({k:v for k,v in game.items() if k!="decisions"})
         scores.setdefault(mode,{})[name] = aggregate(rows,plan)
         excluded.setdefault(mode,{})[name] = aggregate(rows,plan,audit["families"])
@@ -188,5 +192,9 @@ def freeze(run):
         if (space.raw/f"{key}.json").exists():
             record[key] = read_json(space.raw/f"{key}.json")
     if (space.raw/"evaluation.json").exists():
-        record["evaluation"] = audit_evaluation(spec,space)
+        from .paired_play import check
+
+        record["paired"] = {}
+        record["evaluation"] = audit_evaluation(spec,space,record["paired"])
+        check(record["paired"],record["config"],record["evaluation"],verified["exports"])
     write_json(RESULTS/"runs"/f"{run}.json",record)

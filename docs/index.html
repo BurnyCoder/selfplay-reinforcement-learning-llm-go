@@ -114,7 +114,7 @@
       <div aria-live="polite">
         <p id="valueError"></p>
         <p id="passTotals"></p>
-        <div id="passCase">
+        <div id="passCase" class="matchedCase">
           <div id="passBoard"></div>
           <div><p id="valueChoice"></p><pre id="valuePrompt"></pre></div>
         </div>
@@ -161,6 +161,23 @@
     <h2>What changes after training?</h2>
     <p>We evaluate with search first, then turn it off on the same openings. A positive change means more match points against the tactical bot and classical tree search. The primary test uses <strong>Base A in direct play</strong>. It asks how often a seed gains at least five percentage points.</p>
     <div class="verdict" id="decision"></div>
+    <div id="pairedMoves" class="chart" hidden>
+      <div class="kicker">Recorded matches · Same opening</div>
+      <h3>Which move changed?</h3>
+      <div class="bar">
+        <label>Run <select id="matchRun"></select></label>
+        <label>Stage <select id="matchStage"></select></label>
+      </div>
+      <div class="matchedCase" aria-live="polite">
+        <div id="matchBoard"></div>
+        <div><p id="matchOutput"></p><pre id="matchPrompt"></pre></div>
+      </div>
+      <p class="small">Black acts first on the opening shown here. The green marker shows the played point.
+        Pass has no marker. One game’s result depends on the entire continuation. The same move may appear in several settings.</p>
+      <a id="matchLink"><img class="diagram" id="matchChart" loading="lazy"
+        alt="Before and after scores for both colors together and four decisions on a common board"></a>
+      <p class="small"><a id="matchDetails">Scores by color, game counts, gains and overlap checks ↗</a></p>
+    </div>
     <div id="dev"></div>
     <p><a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/comparisons.md">Threshold counts, missing pairs and uncertainty intervals ↗</a></p>
     <div class="bar"><h3>Study comparisons</h3>

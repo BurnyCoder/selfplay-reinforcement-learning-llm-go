@@ -155,6 +155,29 @@ def test_pilot_value_selector_links_each_example_to_its_own_block(tmp_path):
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
+def test_paired_move_and_score_labels_change_together(tmp_path):
+    """Inject fixture data into a local page only. No synthetic measurements enter a release."""
+    sample = {"board":["......."]*7,"prompt":"test input","moves":[
+        {"move":1,"action":"B1","mode":"puct","checkpoint":"start","probability":.65,
+         "visits":12,"value":.55,"actual_points":.5,"margin":0},
+        {"move":49,"action":"pass","mode":"direct","checkpoint":"final","probability":.8,
+         "visits":None,"value":-.4,"actual_points":0,"margin":-9}]}
+    with viewer(tmp_path/"absent.json",public=True) as page:
+        page.wait_for_function("() => typeof data !== 'undefined' && data?.counts")
+        page.evaluate("""paired=>{
+          const run={id:"test-player",kind:"development",paired,
+            evaluation:{scores:{puct:{start:{n:2}},direct:{final:{n:2}}}}};
+          matchReplay([run]);
+        }""",sample)
+        expect(page.locator("#matchOutput")).to_contain_text("B1")
+        expect(page.locator("#matchOutput")).to_contain_text("12 visits")
+        page.locator("#matchStage").select_option(index=1)
+        expect(page.locator("#matchOutput")).to_contain_text("pass")
+        expect(page.locator("#matchOutput")).not_to_contain_text("visits")
+        expect(page.locator("#matchPrompt")).to_have_text("test input")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
 def test_published_view_uses_only_recorded_data(tmp_path):
     """The reproducible screenshots must not reflect the private training stream."""
     from go_study.records import read_json

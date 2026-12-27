@@ -108,7 +108,7 @@ For the study maintainer, start with `go-study publish preflight` on the merged 
 
 ## Verify reinforcement learning
 
-[Recompute both losses](audit.md) from the selected positions and public training predictions using `go-study verify-updates RUN_ID --folder PATH`. The per-run report also compares initialized and learned parameters, including effective LoRA updates.
+[Recompute both losses](audit.md) from the selected positions and public training predictions using `go-study verify-updates RUN_ID --folder PATH`. The per-run report also compares initialized and learned parameters, including effective LoRA updates. After an evaluation release, [reconstruct the matched decisions](audit.md#paired-matches) on the same board with `go-study verify-matches RUN_ID --folder PATH`.
 
 ## Recovery and failure
 
