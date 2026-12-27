@@ -27,6 +27,8 @@ Test whether Qwen plays Go better without search after learning from its own gam
 
 ## Base and post-trained Qwen
 
+**Recovery update · 27 December.** The post-trained pilot resumed at the last verified training state following a failed write. [Both attempts](reviews/08-recovery.md) remain distinguishable in the audit. Only the retained trajectory supplies weights for further self-play. The registered schedule, seeds, volumes, search order and success thresholds are unchanged.
+
 Use the matched small models from [Qwen’s public catalog](https://huggingface.co/Qwen/models?sort=created). Both players read the same text board. Verify that every board and move produces identical input tokens, with no chat template or extra reasoning text.
 
 | Starting checkpoint | What Qwen has already learned | Comparison |

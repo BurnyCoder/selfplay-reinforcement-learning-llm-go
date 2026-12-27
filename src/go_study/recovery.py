@@ -196,9 +196,9 @@ def report(data, history):
     base = "https://github.com/"+DESIGN["github"]
     first, last = data["steps"][0], data["steps"][-1]
     lines = ["## Comparison of both attempts", note(data),
-             "[Paired data](../../results/checks/pilot-recovery.json) · "
+             ("[Paired data](../../results/checks/pilot-recovery.json) · "
              "[Independent journal replay](../../results/checks/pilot-recovery-archive.json) · "
-             f"[Source comparison]({base}/compare/{data['initial_revision']}...{data['resume_revision']})",
+             f"[Source comparison]({base}/compare/{data['initial_revision']}...{data['resume_revision']})"),
              "![Differences in raw scores and legal choices by update](../../docs/assets/recovery.png)"]
     rows = ["| Absolute difference | First batch | Largest across batches | Last batch |",
             "|---|---:|---:|---:|"]
@@ -206,23 +206,23 @@ def report(data, history):
                        ("Outcome MSE","value_mse"),("Summed loss","loss"),("Gradient norm","grad_norm")]:
         rows.append(f"| {label} | {first[key]:.6g} | {data['peak'][key]:.6g} | {last[key]:.6g} |")
     lines.extend(["\n".join(rows),
-                  f"Both attempts started from the save after update {data['resume_step']}. "
+                  (f"Both attempts started from the save after update {data['resume_step']}. "
                   f"All predictions were identical on {data['identical_outputs']} of the {data['updates']} batches. "
                   "The prediction rows show the largest absolute gap within each batch. The remaining rows "
                   "compare batch summaries before taking an optimizer step. We reconstructed "
                   f"{retained['steps']} retained updates on {retained['examples']:,} positions with a "
-                  f"maximum absolute loss discrepancy of {max(retained['maximum_error'].values()):.3g}."])
+                  f"maximum absolute loss discrepancy of {max(retained['maximum_error'].values()):.3g}.")])
     timeline = ["| Event | UTC |","|---|---|"]
     for key in ("started","saved","failed","restarted","restored","committed"):
         timeline.append(f"| {key.title()} | {data[key]} |")
     overhead = data["discarded_seconds"]+data["gap_seconds"]+data["reload_seconds"]
     lines.extend(["## What the restart cost", "\n".join(timeline),
-                  f"From successful save to failed attempt took {data['discarded_seconds']:.3f} s. "
+                  (f"From successful save to failed attempt took {data['discarded_seconds']:.3f} s. "
                   f"The gap before starting again was {data['gap_seconds']:.3f} s and restoring took "
                   f"{data['reload_seconds']:.3f} s. These intervals add {overhead:.3f} s outside the retained "
                   f"trajectory. The next {data['repeat_seconds']:.3f} s, through the new block event, "
                   "cover the repeated optimization and save. Count this interval once. "
-                  "The event boundaries can differ slightly from synchronized block timings."])
+                  "The event boundaries can differ slightly from synchronized block timings.")])
     earlier = [r for r in history if r["id"]==data["run_id"] and data["started"]<=r["at"]<data["failed"]]
     if earlier and "gpu_wh" in earlier[-1]["resources"]:
         observation = earlier[-1]
