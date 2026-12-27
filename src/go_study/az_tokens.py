@@ -56,8 +56,8 @@ def question(state):
     mover,other = ("Black","White") if state.turn==1 else ("White","Black")
     facts = [f"You are playing the board game Go (Weiqi) as {mover} on a 9x9 board.",
              f"Score one point per stone and per empty point surrounded by your color. White receives {KOMI[9]:g} extra points.",
-             "Two consecutive passes end the game. A point is written as column a to i from left to right, "
-             "then row a to i from top to bottom."]
+             ("Two consecutive passes end the game. A point is written as column a to i from left to right, "
+              "then row a to i from top to bottom.")]
     # SGF points are the same single-token labels used for the policy readout (FF[4]).
     if state.recent:
         facts.append("History to undo, newest first (X restores Black, O White, . empty): "
