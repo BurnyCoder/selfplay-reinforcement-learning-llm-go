@@ -41,6 +41,12 @@ Search predicted self-play outcomes with lower mean squared error than the netwo
 
 ![Mean squared outcome errors on self-play moves and openings](docs/assets/values.png)
 
+### Why did these games tie?
+
+Across all reported blocks, 101 of 180 drawn games ended without a stone removed or a point of empty territory awarded. The separate prediction for blocks 8–16 is **pending** (0 qualifying draws among 0 observed in that window). [Score breakdown](reports/reviews/14-drawn-games.md) · [Examples](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#drawReplay)
+
+![First examples of two ways the final score tied](docs/assets/draws.png)
+
 ### Did the same board receive the same scores?
 
 In the first 4 pilot blocks, 16,746 of 50,956 repeat predictions differed from the first reading of the same prompt under fixed weights. In 119 cases the two readings shared no highest-scoring legal move. Comparing each prompt with its first reading at the same batch size gave 0 differences in 31,458 repeats. These are network scores inside search. The actual player samples from visit counts. [Timing and numerical checks](reports/reviews/13-batch-timing.md).

@@ -30,5 +30,28 @@ Reconstruct the components from the moves and terminal board. Check that the sig
 ![First drawn game of each kind with separate scores for Black and White](../../docs/assets/draws.png)
 
 <!-- begin totals -->
-Awaiting verification of the game records.
+## Recorded results
+
+Across all reported blocks, 101 of 180 drawn games ended without a stone removed or a point of empty territory awarded. The separate prediction for blocks 8–16 is **pending** (0 qualifying draws among 0 observed in that window).
+
+| Block | Games | Moves | Passes B / W | Draws | No removals | No awarded empties | Both | Mean unclaimed per draw | Zero targets / selected |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 32 | 4,258 | 149 / 154 | 1 | 0 | 0 | 0 | 4.00 | 58 / 3,072 |
+| 2 | 48 | 4,386 | 224 / 318 | 19 | 0 | 0 | 0 | 9.79 | 1,180 / 3,072 |
+| 3 | 48 | 3,467 | 148 / 326 | 16 | 4 | 2 | 1 | 18.50 | 1,040 / 3,072 |
+| 4 | 64 | 3,140 | 152 / 481 | 28 | 23 | 8 | 8 | 39.36 | 1,387 / 3,072 |
+| 5 | 96 | 3,179 | 141 / 647 | 48 | 48 | 33 | 33 | 52.62 | 1,699 / 3,072 |
+| 6 | 112 | 3,235 | 113 / 713 | 68 | 68 | 59 | 59 | 58.59 | 1,946 / 3,072 |
+
+Passes include the final two and cover all games. The next four counts and mean concern draws. Each selected move from a draw has value target zero. The last column counts positions, so games with more moves can contribute more labels.
+
+[Counts and example histories](../../results/checks/pilot-draws.json) · [Replay code](../../src/go_study/draw_scores.py)
+
+### Example game with at least one removal or awarded point
+
+`dev-pilot-post-A-02/b01/g0000031`. Black plays first. The moves alternate, including passes. F9 D4 H9 J8 B7 J9 G6 F5 G2 H5 J4 F8 E3 E7 D7 E4 H3 F7 B3 F2 G8 B5 D8 B1 A8 E2 E5 F4 A3 C3 D9 F6 G7 C5 C8 H8 A6 B8 D6 pass G3 D2 J3 H1 C1 A5 B9 H4 J2 B2 A7 C4 G1 G5 E6 A1 F3 G4 A4 G9 F1 J6 H9 E9 H7 D3 D5 J1 G9 C6 E8 C2 J5 J7 E9 B6 H2 B4 pass J1 D1 H6 pass pass
+
+### Example game with both conditions
+
+`dev-pilot-post-A-02/b03/g0000028`. Black plays first. The moves alternate, including passes. A5 F4 A6 C4 J1 H1 B1 F1 J4 C9 H4 C2 B2 F7 B3 B9 H9 B5 A2 H6 D4 F2 H5 D1 F8 B7 G4 D6 G5 A3 G1 F5 G3 C6 A7 D9 E2 J5 E7 G8 H3 pass D2 D8 G9 A8 A1 G7 F3 E9 B4 pass J3 pass D7 A9 E4 pass C1 pass G6 pass G2 pass pass
 <!-- end totals -->
