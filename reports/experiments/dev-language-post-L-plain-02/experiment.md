@@ -2,7 +2,7 @@
 
 [Protocol](../../language-protocol.md) · [Implementation check](../../reviews/30-alphazero.md) · [Settings](../../../protocol/language.toml)
 
-Primary language experiment · 2026-12-27 16:54:20 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates, 7/16 games entering move 37 in the current batch · in progress. At the 16:50:09 UTC save for this block, 9/16 games had ended, with 414 moves and 6,624 simulations across all started games. Across 4 recorded training intervals through 2026-12-27 16:54:20 UTC, the meter covered 4.67 hours. Estimated whole-GPU energy was 259.23 Wh and sampled peak VRAM was 8,063 MiB. These readings include other GPU use and exclude CPU power and gaps between processes.
+Primary language experiment · 2026-12-27 17:19:30 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates, 6/16 games entering move 48 in the current batch · in progress. At the 17:19:24 UTC save for this block, 10/16 games had ended, with 492 moves and 7,872 simulations across all started games. Across 4 recorded training intervals through 2026-12-27 17:19:30 UTC, the meter covered 5.09 hours. Estimated whole-GPU energy was 283.74 Wh and sampled peak VRAM was 8,063 MiB. These readings include other GPU use and exclude CPU power and gaps between processes.
 
 Use the released post-trained decoder and a fresh adapter. Every self-play decision for both colors uses search. AdamW updates LoRA. The [design](../../language-protocol.md) fixes the update schedule, signs, batch floor, opening separation, decision rule and comparison with uniform legal play.
 
