@@ -162,14 +162,7 @@ def run(folder=None):
     else:
         if RESULT.exists():
             prior = read_json(RESULT)["blocks"]
-            # Preserve the exact published prefix, including all earlier pass counts.
-            def retained(earlier,later):
-                if isinstance(earlier,dict):
-                    return all(k in later and retained(v,later[k]) for k,v in earlier.items())
-                return earlier==later
-
-            if len(result["blocks"])<len(prior) or any(
-                    not retained(row,result["blocks"][i]) for i,row in enumerate(prior)):
+            if result["blocks"][:len(prior)]!=prior:
                 raise ValueError("Earlier value comparison changed")
         write_json(RESULT,result)
     return result

@@ -103,6 +103,27 @@
         These counts tell us about exploration. Strength requires matches.
         <a id="searchDetails">All positions and paired counts ↗</a></p>
     </div>
+    <div id="valueReplay" class="chart" hidden>
+      <div class="kicker">Development · Signed outcomes</div>
+      <h3>Did the player see the win?</h3>
+      <p>After a pass, another pass ends the game. The score is then known exactly.
+        Search still has to try that move to discover its reward.</p>
+      <a href="assets/values.png"><img class="diagram" id="valueGraph" loading="lazy"
+          alt="Error in estimated self-play outcomes with and without search, by pilot block"></a>
+      <div class="bar"><label>Block <select id="valueBlock"></select></label></div>
+      <div aria-live="polite">
+        <p id="valueError"></p>
+        <p id="passTotals"></p>
+        <div id="passCase">
+          <div id="passBoard"></div>
+          <div><p id="valueChoice"></p><pre id="valuePrompt"></pre></div>
+        </div>
+      </div>
+      <p class="small">The green marker shows the move played at the first missed winning pass in this block.
+        X is Black, O is White. This rule replay uses the recorded history and leaves training unchanged.
+        The same player can still win later.
+        <a id="valueDetails">All outcomes and denominators ↗</a></p>
+    </div>
     <div id="restart" class="chart" hidden>
       <div class="kicker">Development · Repeated training</div>
       <h3>Did the player make the same choices after a restart?</h3>

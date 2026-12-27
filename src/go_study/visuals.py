@@ -253,6 +253,10 @@ def figures(data,folder):
     brief(data,False).save(folder/"share.png")
     brief(data,True).save(folder/"poster.png")
     replay_figure(data,folder)
+    if data.get("values"):
+        from .value_report import figure as value_plot
+
+        value_plot(data["values"]).save(folder/"values.png")
     if data.get("recovery"):
         from .recovery import plot
 
