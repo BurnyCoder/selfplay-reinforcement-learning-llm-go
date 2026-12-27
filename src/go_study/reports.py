@@ -435,6 +435,11 @@ def render_reports(data,history=()):
                              f"[Lessons]({runtime['id']}/learnings.md)")
         entry += (f"\n\n**Generating to the end of each reply.** {runtime['summary']} "
                   f"[Measurements](reports/experiments/{runtime['id']}/experiment.md).")
+    if previous:=data.get("flow_prior"):
+        flow_check.write(previous,report/previous["id"])
+        extra_records.append(f"[First scheduling check]({previous['id']}/experiment.md) · "
+                             f"[Lessons]({previous['id']}/learnings.md)")
+        entry += f"\n\n{previous['summary']} [First test](reports/experiments/{previous['id']}/experiment.md)."
     if flow:=data.get("flow"):
         flow_check.write(flow,report/flow["id"])
         extra_records.append(f"[Scheduling experiment]({flow['id']}/experiment.md) · "
@@ -895,6 +900,8 @@ def build():
         data["first_pause"] = az_report.pause_note(read_json(az_report.PAUSE))
     if az_report.SCHEDULE.exists():
         data["scheduling"] = az_report.schedule_note(read_json(az_report.SCHEDULE))
+    if flow_check.RETEST.exists():
+        data["flow_prior"] = flow_check.describe(read_json(flow_check.INITIAL))
     if flow_check.FILE.exists():
         data["flow"] = flow_check.describe(read_json(flow_check.FILE))
         data["as_of"] = max(data["as_of"],data["flow"]["completed"])

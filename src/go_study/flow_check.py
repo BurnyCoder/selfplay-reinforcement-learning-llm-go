@@ -18,7 +18,9 @@ from .decode_partition import Partition
 from .records import Journal, now, write_json
 from .registry import LOCAL, LOGS, RESULTS, digest
 
-FILE = RESULTS/"checks"/"language-decode-flow.json"
+INITIAL = RESULTS/"checks"/"language-decode-flow.json"
+RETEST = RESULTS/"checks"/"language-decode-flow-retest.json"
+FILE = RETEST if RETEST.is_file() else INITIAL
 WIDTHS = ALL_WIDTHS[::-1]+ALL_WIDTHS
 OFFSETS = (0,7,0)
 
@@ -46,9 +48,15 @@ def describe(raw):
     rows = raw["rows"]
     matched = sum(x["exact"] for x in rows)
     status = "accepted" if raw["decision"]["enable"] else "rejected"
-    return {"id":"flow-check","summary":(
-        f"Reusing exact-size graphs was {status}. {matched}/{len(rows)} changing batches matched in all "
-        f"checked hidden and cache values. The ratio of rebuilding to reuse time was {raw['decision']['ratio']:.2f}× "
+    retry = "retest_of" in raw
+    if retry and raw["retest_of"]!=digest(INITIAL):
+        raise ValueError("Wrong link to prior measured implementation")
+    features = sum(t["different_features"] for t in rows)
+    tensors = sum(t["unequal_cache_tensors"] for t in rows)
+    return {"id":"flow-check-retest" if retry else "flow-check","summary":(
+        f"Reusing exact-size graphs was {status}. {matched}/{len(rows)} changing batches matched throughout. "
+        f"{features:,} hidden features and {tensors:,} cached tensors differed across checks. "
+        f"The ratio of rebuilding to reuse time was {raw['decision']['ratio']:.2f}× "
         "in the median pass with one step per width. The test stresses capture cost and does not measure game speed."),
         "times":[[sum(x[k] for x in rows[i:i+len(WIDTHS)]) for k in ("prior","bank")]
                  for i in range(0,len(rows),len(WIDTHS))],
@@ -154,6 +162,8 @@ def main():
     with Journal("flow-check",root=LOGS/"engineering") as log:
         r = {"revision":source["github"],"input":digest(az_greedy.FILE),"started":now(),
              "torch":str(torch.__version__),"gpu":torch.cuda.get_device_name(),"rows":[]}
+        if INITIAL.exists():
+            r["retest_of"] = digest(INITIAL)
         try:
             player = LanguagePlayer(specification(),log)
             with torch.inference_mode():
@@ -179,8 +189,9 @@ def write(x,folder):
     from .registry import DESIGN
     from .reports import resources, save
 
+    source = INITIAL if x["id"]=="flow-check" else RETEST
     links = ("[Design and review](../../reviews/39-continuous-search.md) · "
-             f"[Complete comparison](../../../results/checks/{FILE.name}) · "
+             f"[Complete comparison](../../../results/checks/{source.name}) · "
              f"[Source](https://github.com/{DESIGN['github']}/blob/{x['revision']}/src/go_study/flow_check.py)")
     table = "\n".join(["| Pass | Previous seconds | Reuse seconds |","|---:|---:|---:|",
                        *(f"| {i} | {a:.4f} | {b:.4f} |" for i,(a,b) in enumerate(x["times"],1))])

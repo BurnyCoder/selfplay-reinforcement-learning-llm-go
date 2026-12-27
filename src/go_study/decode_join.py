@@ -26,7 +26,10 @@ def combine(cache,mask,extra,additional):
 
     def stack(a,b):
         # Dynamic keys and values store sequence at axis -2, ahead of the head dimension.
-        return torch.cat([pad(x,(0,0,length-x.shape[-2],0)) for x in (a,b)],0)
+        both = torch.cat([pad(x,(0,0,length-x.shape[-2],0)) for x in (a,b)],0)
+        # A prefill may leave nonzero projections at masked positions. The independent row
+        # reconstruction starts with zero storage. Match it even on these unused elements.
+        return both.masked_fill_(~expected[:,None,:,None],0)
 
     if not length:
         raise ValueError("An active sequence must have content")
