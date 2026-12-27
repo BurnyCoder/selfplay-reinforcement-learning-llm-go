@@ -32,6 +32,9 @@ Latest record **dev-pilot-post-A-02**. It completed 1,728 games and 768 optimize
 
 [![Overview of self-play reinforcement learning, evaluation order and current study completion](docs/assets/share.png)](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/)
 
+<!-- begin decisions -->
+<!-- end decisions -->
+
 <!-- begin diagnostics -->
 ### Trained Qwen against its own starting weights
 

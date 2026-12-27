@@ -234,6 +234,31 @@ function searchReplay(){
 }
 
 /* Development-only replay. Counts never enter the match tables or the active worker's progress bar. */
+function moveTrace(){
+  if(!data.decisions)return;
+  const picker=el("tracePick"), body=el("traceRows");
+  const show=()=>{
+    const r=data.decisions.rows[Number(picker.value)];
+    const signed=x=>(x>=0?"+":"")+x.toFixed(3);
+    put("traceCaption",r.id+" · Move "+r.ply+" · Qwen value "+signed(r.value));
+    draw(r,"traceBoard",false);
+    put("traceWhy",r.why);
+    put("tracePrompt",r.prompt);
+    put("tracePlay","Recorded continuation · "+r.continuation.join(" "));
+    body.replaceChildren();
+    for(const c of r.table){
+      const tr=make("tr");
+      if(c.name===r.played)tr.className="played";
+      for(const value of [c.name,(100*c.prior).toFixed(2)+"%",(100*c.mixed).toFixed(2)+"%",
+                          c.visits,c.q===null?"—":signed(c.q)])tr.append(make("td",value));
+      body.append(tr);
+    }
+  };
+  picker.onchange=show;
+  show();
+  el("moveTrace").hidden=false;
+}
+
 function valueReplay(){
   const d=data.values;
   if(!d)return;
@@ -434,7 +459,7 @@ function populate(){
   }
   if(!data.runs.length) el("run").add(new Option("Awaiting Qwen",""));
   index=Math.max(0,Math.floor(data.example.states.length/2)-1);
-  controls();render();plot();table();searchReplay();valueReplay();restartReplay();fixedBatch();matchReplay(data.runs);showDuel(data.duel,data.challenges);
+  controls();render();plot();table();searchReplay();moveTrace();valueReplay();restartReplay();fixedBatch();matchReplay(data.runs);showDuel(data.duel,data.challenges);
 }
 
 /* Display stop and freshness separately from the last recorded move. A timestamp can

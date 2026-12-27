@@ -394,6 +394,20 @@ def render_reports(data,history=()):
     # Only the development runs have the additional prediction trace for this intervention.
     diagnostics = [r["search_diagnostics"] for r in data["runs"] if r.get("search_diagnostics",{}).get("early")]
     insights = []
+    if d:=data.get("decisions"):
+        from .decision_report import INTRO, TITLE, short, write
+
+        rid = d["run_id"]
+        write(d,report/rid)
+        body = (f"### {TITLE}\n\n{INTRO}\n\n"
+                "![One immediate win by passing and one missed win, with the two boards and search statistics]"
+                "(docs/assets/decisions.png)\n\n"+short(d)+
+                f"\n\n[Exact board inputs and moves](reports/experiments/{rid}/decisions.md) · "
+                f"[Explore both decisions]({SITE}#moveTrace) · [Verify the raw games](docs/audit.md#decisions)")
+        update(ROOT/"README.md","decisions",body)
+        insights.append(f"[How Qwen chose a move](experiments/{rid}/decisions.md) · "
+                        "A winning pass and a missed win with the same trained weights.")
+        extra_records.append(f"[Two self-play decisions and their exact alternatives]({rid}/decisions.md).")
     if matches and pilot:
         insights.append(pass_note(pilot)+" [Analysis protocol](reviews/10-development-values.md).")
     for d in diagnostics:
@@ -562,7 +576,16 @@ def build():
     records = sorted((read_json(x) for x in (RESULTS/"runs").glob("*.json")),
                      key=lambda r:r.get("evaluation",r["training"])["completed_at"])
     data = collect(records)
+    from . import decision_examples
     from .training_passes import FILE, check
+
+    if decision_examples.FILE.exists():
+        from .decision_report import explain
+
+        raw = read_json(decision_examples.FILE)
+        rows = decision_examples.check(raw)
+        data["decisions"] = {"run_id":raw["run_id"],"trials":raw["trials"],"eligible":raw["eligible"],
+                             "rows":[dict(r,why=explain(r,raw["trials"])) for r in rows]}
 
     if FILE.exists():
         data["training_passes"] = read_json(FILE)
