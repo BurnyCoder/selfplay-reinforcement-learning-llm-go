@@ -23,6 +23,8 @@ Test whether Qwen plays Go better without search after learning from its own gam
 | Dedicated Go policy head | A · Primary test | C | E |
 | Qwen’s language output | B | D | F |
 
+**Implementation update · 27 December.** The [development schedule](runs.md#development-before-the-study-lock) specifies the independent post-trained A pilot, the one-block volume check for Base A, then checks of frozen weights, tied token moves and full updates. They use development seeds and separate initializations. The [prospective lock](../docs/reproduce.md#study-lock) records the settings before study play. The [opening replay](reviews/05-search-diagnostics.md) is exploratory and cannot change the denominator, order, success thresholds or opponent panels. [Execution review](reviews/06-study-lock.md).
+
 ## Base and post-trained Qwen
 
 Use the matched small models from [Qwen’s public catalog](https://huggingface.co/Qwen/models?sort=created). Both players read the same text board. Verify that every board and move produces identical input tokens, with no chat template or extra reasoning text.

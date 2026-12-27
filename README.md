@@ -54,7 +54,7 @@ The ring marks the move that was played. A capture removes stones from the next 
 
 [Phone view with the exact input](docs/assets/phone-player.png) · [Local live monitor](docs/reproduce.md#local-dashboard) · [Sources](reports/literature-review.md)
 
-The public viewer replays released games. For the current worker, run `uv run --no-sync go-study serve` and open [the local dashboard](http://127.0.0.1:8875/). It shows the board, prompts and outputs, optimizer progress, saved checkpoints, losses, reward and hardware samples. During evaluation the latest batch score names its opponent and checkpoint. The full paired comparison appears after independent verification.
+The public viewer replays released games. For the current worker, run `uv run --no-sync go-study serve` and open [the local dashboard](http://127.0.0.1:8875/). It shows the board, prompts and outputs, optimizer progress, saved checkpoints, losses, reward and hardware samples. The time estimate uses completed self-play blocks and distinguishes collected positions from examples used for training. During evaluation the latest batch score names its opponent and checkpoint. The full paired comparison appears after independent verification.
 
 The original scripted check is preserved for comparison.
 
@@ -83,6 +83,12 @@ flowchart LR
 At a position with 81 intersections, a player can place a stone or pass. For instance, if standard search visits D5 eight times in 16 attempts, the move gets half the training probability. If Black eventually wins, each Black position gets a value target of +1 and each White position gets −1. This is an illustration of [AlphaZero's training objective](https://arxiv.org/pdf/1712.01815#page=3).
 
 The main player learns small changes to its text model through [low-rank adaptation](https://arxiv.org/pdf/2106.09685v2#page=4), plus separate move and value outputs. A second design scores existing vocabulary tokens assigned to moves. Only legal actions enter either distribution. The rules engine means that success would establish playing ability with a referee. It cannot establish independent rule knowledge.
+
+## Development before the registered study
+
+The [development matrix](reports/runs.md#development-before-the-study-lock) separates the full post-trained pilot from a one-block Base check and shorter checks of frozen weights, the token interface and full fine-tuning. These runs test the training and evaluation code. Their budgets differ, so their scores cannot rank the methods. Each starts from its own original checkpoint and uses search during self-play.
+
+Before the first study seed, the [study lock](docs/reproduce.md#study-lock) will freeze the measured budget, opening histories, move codes, model and engine revisions, and optimizer settings. Use `uv run --no-sync go-study lock --check` to inspect progress without making a model call. [Original file verification](results/checks/qwen-cache.json) · [Scope and limitations](reports/reviews/06-study-lock.md).
 
 ## Planned comparisons
 
