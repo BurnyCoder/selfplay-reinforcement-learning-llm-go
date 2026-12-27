@@ -20,7 +20,7 @@
 **How closely does it follow AlphaZero?** Both colors search every turn using [Michael Hu’s AlphaZero code](https://github.com/michaelnny/alpha_zero/blob/41ec8d65b3db3ef94949e006f25475c0a4624bb0/alpha_zero/core/mcts_v2.py#L56-L298) for tree selection, expansion, backup and visit targets. [What we reused and changed](reports/reviews/31-upstream.md) · [Comparison with the paper](reports/reviews/30-alphazero.md). The player explores with root noise in self-play and samples from visits for the opening 30 turns. In matches it uses no noise and plays a most visited move from the start. We sample positions from completed games and use [AdamW](https://docs.pytorch.org/docs/2.16/generated/torch.optim.AdamW.html) to fit the visit distribution and final result. The optimizer differs from AlphaZero’s momentum SGD. This local version uses 9×9, 16 search traversals and pretrained Qwen with LoRA. [Silver et al.](https://jeromehubert.ovh/Go/Text/AlphaGo/alphazero_preprint-7Dec2018.pdf#page=17) trained a 19×19 network from scratch with 800 simulations per move.
 
 <!-- begin language-az -->
-**Primary language experiment · 2026-12-27 10:56:51 UTC · dev-language-post-L-sample-02 · 9×9 training with 16-simulation search, 0/2 blocks saved, 0 optimizer updates · in progress.**
+**Primary language experiment · 2026-12-27 11:12:08 UTC · dev-language-post-L-sample-02 · 9×9 training with 16-simulation search, 0/2 blocks saved, 0 optimizer updates · stopped with error.**
 
 ### The first uncapped explanation
 
@@ -40,6 +40,8 @@ The final move and outcome estimate are not provided in the prompt.</pre>
 **Board check.** Qwen correctly calls the board empty, then invents a previous pass. The prompt says “Last move: none.”
 
 **Why remove the cutoff?** The stopped 12-token run reached the cutoff on 44/44 root explanations. 5/16 self-play games finished before the pause, with 0 optimizer updates. On the first empty board, Qwen gave pass 76.7% and A1 2.3%. Search visited them 4 and 2 times in 16 traversals. Self-play sampled A1. These games are excluded from later training. The first response ended mid-sentence at ` With White having a strong advantage and two passes ending play in`. [All saved positions](results/checks/language-cap.json).
+
+**Decoding time.** Piecewise decoder replay on NVIDIA GeForce RTX 5070 Laptop GPU. 4,276,224 hidden feature comparisons including repeats. All matched, including cache states. The ratio of summed median step times was 3.89× with a concurrent self-play job. This excludes prompt prefill, capture, sampling, logging, training and search. It cannot predict end-to-end speed. [Measurements](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/decode-check/experiment.md).
 <!-- end language-az -->
 
 [Primary protocol and exact loss](reports/language-protocol.md) · [Settings](protocol/language.toml) · [Design review](reports/reviews/29-language-design.md) · [Interactive comparison](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#methods)
@@ -89,7 +91,7 @@ If none of the first three ordinary follow-ups wins a majority, we will test [Gu
 
 Latest record **dev-control-base-A-03**. It completed 32 games and 48 optimizer updates in 62.1 minutes of recorded block time. Scores against the fixed opponents are pending. This is development evidence only.
 
-**Last operational snapshot** · 2026-12-27 10:56:51 UTC · dev-language-post-L-sample-02 · 9×9 training with 16-simulation search, 0/2 blocks saved, 0 optimizer updates, 0 positions processed, minimum 256 per block · in progress. At 4.8 min in this process, GPU 16%, VRAM 3051.1 MiB, CPU 29.9%, system RAM 21.81 GiB.
+**Last operational snapshot** · 2026-12-27 11:12:08 UTC · dev-language-post-L-sample-02 · 9×9 training with 16-simulation search, 0/2 blocks saved, 0 optimizer updates, 0 positions processed, minimum 256 per block · stopped with error. At 20.1 min in this process, GPU 30%, VRAM 8101.1 MiB, CPU 35.4%, system RAM 30.319 GiB.
 
 **Time estimate** · Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions. In dev-pilot-post-A-02, searched matches took 53.8 min and direct matches 3.2 min. Scaling from 8 to 16 games per batch for 582,656 outstanding study games gives 1,377 h of matches at fixed time per batch or 2,754 h at fixed time per game. Including training gives 99.2 or 156.6 continuous days, respectively. Neither scenario is a bound.
 <!-- end status -->
