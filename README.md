@@ -13,7 +13,7 @@
 
 Latest record **dev-timing9-post-A-01**. It completed 48 games and 82 optimizer updates in 43.7 minutes of recorded block time. The timing rule selects 9×9 and 3,072 positions per block. This measures throughput only.
 
-**Last operational snapshot** · 2026-12-27 00:30:25 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 2/16 blocks saved, 96/768 optimizer updates, 6,144/49,152 training positions processed, 1,061 collected for a 3,072-position sample in this block · in progress. At 33.0 min per self-play block over 1 completed block, projected remaining training time was 7.61 h. Game lengths vary. Evaluation and publication take additional time.
+**Last operational snapshot** · 2026-12-27 00:42:29 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 2/16 blocks saved, 96/768 optimizer updates, 6,144/49,152 training positions processed, 2,284 collected for a 3,072-position sample in this block · in progress. At 33.0 min per self-play block over 1 completed block, projected remaining training time was 7.41 h. Game lengths vary. Evaluation and publication take additional time.
 <!-- end status -->
 
 [Interactive study](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/) · [Paper](reports/paper.pdf) · [Summary](reports/summary.md) · [Hugging Face collection](https://huggingface.co/collections/BurnyCoder/learning-go-through-self-play-and-mcts-with-qwen-6b302d537f2cb348ec982765) · [Public evidence](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay) · [Glossary](docs/glossary.md)
@@ -91,6 +91,8 @@ At a position with 81 intersections, a player can place a stone or pass. For ins
 The main player learns small changes to its text model through [low-rank adaptation](https://arxiv.org/pdf/2106.09685v2#page=4), plus separate move and value outputs. A second design scores existing vocabulary tokens assigned to moves. Only legal actions enter either distribution. The rules engine means that success would establish playing ability with a referee. It cannot establish independent rule knowledge.
 
 ## Development before the registered study
+
+After the post-trained pilot has played its evaluation games, we test whether its **initial** weights can learn four selected positions by repeating them. This [fixed-batch check](reports/reviews/07-fixed-batch.md) has its own optimizer, logs and outputs. A successful fit would show that this training code can memorize the examples. Only separate games can tell us whether the player improved at Go. [Check the inputs and losses](docs/audit.md#fixed-batch-diagnostic).
 
 The [development matrix](reports/runs.md#development-before-the-study-lock) separates the full post-trained pilot from a one-block Base check and shorter checks of frozen weights, the token interface and full fine-tuning. These runs test the training and evaluation code. Their budgets differ, so their scores cannot rank the methods. Each starts from its own original checkpoint and uses search during self-play.
 

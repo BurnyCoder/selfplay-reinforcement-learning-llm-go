@@ -289,6 +289,8 @@ Run 180 training jobs across 20 configurations. Use the same design for Qwen3.5-
 
 ## 5. Calibrate on separate pilot seeds
 
+**Implementation note · 27 December.** The [fixed-batch protocol](reviews/07-fixed-batch.md) states the specific examples, stopping rule and acceptance criteria before attempting the check. It follows publication of the pilot evaluation. Its [separate worker](../src/go_study/fit_run.py) never transfers fitted weights or training data to a new run. The [verification command](../docs/audit.md#fixed-batch-diagnostic) can reconstruct the decision from the archived predictions and games.
+
 **First pilot.** Start with post-trained A alone. Run a short warmup on 9×9, then time three groups of 16 finished games with updates and full logging. [Synchronize the GPU](https://docs.pytorch.org/docs/2.16/generated/torch.cuda.synchronize.html) at timing boundaries. Hide scores during board selection. Record raw games, generated positions, selected positions, optimizer examples and seconds separately.
 
 | Decision | Proposed rule | Evidence before proceeding |

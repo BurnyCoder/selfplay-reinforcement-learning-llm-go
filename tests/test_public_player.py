@@ -51,3 +51,31 @@ def test_public_probe_checks_every_visit_even_when_top_move_matches():
         compare_probe(saved,{**saved,"visits":[[4,12]]})
     with pytest.raises(ValueError):
         compare_probe(saved,{**saved,"values":[.3]})
+
+
+def test_isolated_fit_weights_cannot_change_a_pilot_or_study_export(tmp_path,monkeypatch):
+    """Only explicit diagnostic requests against the designated pilot may load these weights."""
+    from go_study import fit_check
+    from go_study.records import write_json
+
+    job = asdict(development("post","A",1,"pilot"))
+    record = {"config":{"job":job},"reload":{"exports":{"start":"initial","final":"trained"}}}
+    fixed = tmp_path/"fixed.safetensors"
+    fixed.write_bytes(b"diagnostic")
+    file = tmp_path/"diagnostic.json"
+    monkeypatch.setattr(fit_check,"RESULT",file)
+    calls = []
+
+    def fetch(**kw):
+        calls.append(kw["filename"])
+        return fixed
+
+    with pytest.raises(ValueError):
+        checkpoint(record,"fixed",fetch)
+    write_json(file,{"source_run":job["run_id"],"fixed_sha256":digest(fixed),"start_sha256":"initial"})
+    assert checkpoint(record,"fixed",fetch)==fixed
+    for other in (asdict(jobs()[0]),asdict(development("post","A",0,"timing9"))):
+        with pytest.raises(ValueError):
+            checkpoint({**record,"config":{"job":other}},"fixed",fetch)
+    assert calls==[job["run_id"]+"/fixed.safetensors"]
+    assert "fixed" not in record["reload"]["exports"]

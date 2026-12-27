@@ -9,7 +9,7 @@
 
 Latest record **dev-timing9-post-A-01**. It completed 48 games and 82 optimizer updates in 43.7 minutes of recorded block time. The timing rule selects 9×9 and 3,072 positions per block. This measures throughput only.
 
-**Last operational snapshot** · 2026-12-27 00:30:25 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 2/16 blocks saved, 96/768 optimizer updates, 6,144/49,152 training positions processed, 1,061 collected for a 3,072-position sample in this block · in progress. At 33.0 min per self-play block over 1 completed block, projected remaining training time was 7.61 h. Game lengths vary. Evaluation and publication take additional time.
+**Last operational snapshot** · 2026-12-27 00:42:29 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 2/16 blocks saved, 96/768 optimizer updates, 6,144/49,152 training positions processed, 2,284 collected for a 3,072-position sample in this block · in progress. At 33.0 min per self-play block over 1 completed block, projected remaining training time was 7.41 h. Game lengths vary. Evaluation and publication take additional time.
 
 | Run | Type | Board | Games | Updates | Minutes | Search | Direct |
 |---|---|---:|---:|---:|---:|---|---|
@@ -55,6 +55,8 @@ CUDA graph replay disabled. The comparison stopped with `ValueError`. There is n
 <!-- end status -->
 
 ## Work in order
+
+The [fixed-batch optimization check](reviews/07-fixed-batch.md) follows the first pilot's evaluation and publication. It reuses that player's original initialization and a balanced sample of its initial self-play labels. It does not collect another game, enter the registered panel, or initialize any comparison. The [full procedure](../docs/audit.md#fixed-batch-diagnostic) separates this check from the Base and control players.
 
 **Train with search first.** Start on 9×9 with post-trained Qwen3.5-0.8B in A. Both colors use [AlphaZero-style MCTS](standardized-methods-review.md#what-the-two-searches-teach-qwen) with 16 simulations per move. The reinforcement learning update fits the visit distribution and a win, draw or loss reward of +1, 0 or −1 for the side to play. The updated LoRA adapters and policy and value heads generate the next self-play block. Apply the 7×7 fallback only by the registered timing rule. Evaluate with search first, then without it. Repeat from the original Base checkpoint on the same board. See [the dated order](amendments.md).
 

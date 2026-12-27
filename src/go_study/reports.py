@@ -307,6 +307,7 @@ def render_reports(data,history=()):
     run = run_table(data)
     comparison = arm_table(data)
     report = REPORTS/"experiments"
+    fixed_index = ""
     update(ROOT/"README.md","status",main)
     update(ROOT/"README.md","scores",comparison)
     diagram = ""
@@ -342,6 +343,18 @@ def render_reports(data,history=()):
                     " [Recovery timeline and limitations](reports/reviews/08-recovery.md) · "
                     "[Reproduce the check](docs/audit.md#verify-the-development-restart)\n\n"
                     "![Differences in move scores and legal choices after resuming](docs/assets/recovery.png)")
+    if data.get("fit"):
+        from .fit_report import note as fit_note
+        from .fit_report import write as fit_write
+
+        fit_write(data["fit"],report/"fixed-batch")
+        message = fit_note(data["fit"])
+        fixed_index = message+" [Positions and learning notes](fixed-batch/experiment.md)."
+        insights.append(message+" [Fixed-batch diagnostic](experiments/fixed-batch/experiment.md).")
+        diagram += ("\n\n### Can Qwen memorize a small sample?\n\n"+message+
+                    " [Inputs and outputs](reports/experiments/fixed-batch/experiment.md) · "
+                    "[Check the result](docs/audit.md#fixed-batch-diagnostic)\n\n"
+                    "![Maximum policy and value errors from initialization to the final update](docs/assets/fit.png)")
     update(ROOT/"README.md","diagnostics",diagram)
     active = history[-1]["id"] if (history and data.get("snapshot") and history[-1]["state"]=="in progress") else None
     sections = (main,run,forecast(data),*insights,timing_table(data["runs"]),pilot_table(data,active),
@@ -377,7 +390,7 @@ Mean changes are percentage points on the fixed tactical and classical MCTS pane
 
 A game is a full alternating trajectory through two passes. An update fits one effective batch of positions. Points measure wins plus half the draws. A percentage point (pp) is the difference of two scores measured in percent. Search shows how the model plays with a lookahead budget. Direct play tests the learned policy alone. There is no unique ground-truth move. See the [glossary](../../docs/glossary.md), [training schedule](../runs.md), [thresholds](../preregistration.md) and [lessons](learnings.md).
 
-{run_table(data,True)}
+{run_table(data,True)}{(chr(10)*2+fixed_index) if fixed_index else ""}
 
 ## Model families and completion
 
@@ -423,6 +436,16 @@ def build():
     # The manuscript date is the latest dated evidence, including reviewed operational snapshots.
     # Preserve the completion timestamp as a separate field for all claims about finished runs.
     data["as_of"] = max(data["at"],history[-1]["at"]) if history else data["at"]
+    fixed = RESULTS/"checks"/"fixed-batch.json"
+    if fixed.exists():
+        from .fit_report import compact
+
+        observed = read_json(fixed)
+        if not any(r["config"]["job"]["run_id"]==observed["source_run"] and r.get("evaluation")
+                   and r["reload"]["exports"]["start"]==observed["start_sha256"] for r in records):
+            raise ValueError("Missing pilot evidence for the diagnostic")
+        data["fit"] = compact(observed)
+        data["as_of"] = max(data["as_of"],observed["at"])
     write_json(RESULTS/"study.json",data)
     write_json(DOCS/"data"/"study.json",data)
     from .paper import manuscript
