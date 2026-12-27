@@ -81,7 +81,7 @@ def recurrent_view(fixed,actual,n):
     return view
 
 
-def capture(fn,stream):
+def capture(fn,stream,pool=None):
     """Capture a fixed interval. The next interval reads its saved outputs at stable addresses."""
     active = torch.cuda.current_stream()
     stream.wait_stream(active)
@@ -90,7 +90,7 @@ def capture(fn,stream):
             fn()
     active.wait_stream(stream)
     graph = torch.cuda.CUDAGraph()
-    with torch.cuda.graph(graph,stream=stream):
+    with torch.cuda.graph(graph,stream=stream,pool=pool):
         outputs = fn()
     graph.replay()
     return graph,outputs
@@ -103,13 +103,14 @@ class Partition:
     independent recurrent state. It cannot append to the actual history or emit a token.
     """
 
-    def __init__(self,model,cache,first_token,capacity=16):
+    def __init__(self,model,cache,first_token,capacity=16,*,bank=None):
         if model.training or torch.is_grad_enabled() or model.config._attn_implementation!="sdpa":
             raise ValueError("Expected a frozen Qwen SDPA model")
         self.model = model
         self.capacity = capacity
-        self.stream = torch.cuda.Stream()
-        self.scratch = shared_cache(cache,capacity)
+        self.stream = bank.stream if bank else torch.cuda.Stream()
+        pool = bank.pool if bank else None
+        self.scratch = bank.scratch(capacity) if bank else shared_cache(cache,capacity)
         # Input rows and rotary angles are replaced with real activations at each step.
         self.input = model.embed_tokens(first_token.new_zeros((capacity,1)))
         self.rotation = model.rotary_emb(self.input,first_token.new_zeros((3,capacity,1)))
@@ -122,12 +123,12 @@ class Partition:
                 h = linear_step(layers,h,self.scratch)
                 return h,before(layer,h,self.rotation)
 
-            graph,(h,(q,k,v,gate)) = capture(interval,self.stream)
+            graph,(h,(q,k,v,gate)) = capture(interval,self.stream,pool)
             y = torch.zeros_like(gate)
             self.parts.append((graph,layer,q,k,v,y))
             previous = (layer,h,gate,y)
             self.saved.append(previous)
-        self.tail,self.output = capture(lambda:model.norm(after(*previous)),self.stream)
+        self.tail,self.output = capture(lambda:model.norm(after(*previous)),self.stream,pool)
         # Warmup and the initial replay touched scratch state. Install the exact real prefix now.
         self.reset(cache)
 
