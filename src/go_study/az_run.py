@@ -247,6 +247,9 @@ def freeze(spec,space,*,verify_only=False):
         if any(digest(space.weights(k))!=v for k,v in check["exports"].items()):
             raise ValueError("Export changed after reload")
         data["audit"] = audit.audit(space,data)
+    from .az_first import reconcile
+
+    reconcile(data,raw,spec,codec)
     if (raw/"evaluation.json").exists():
         data["evaluation"] = read_json(raw/"evaluation.json")
         verify_evaluation(spec,raw,codec,data["evaluation"],check["exports"])
