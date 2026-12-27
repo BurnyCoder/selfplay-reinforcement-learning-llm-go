@@ -18,6 +18,12 @@ For the separate [decoder timing and equivalence check](../reports/reviews/35-de
 
 [Implementation comparison with AlphaZero](../reports/reviews/30-alphazero.md) · [Independent replay](audit.md) · [Settings](../protocol/language.toml)
 
+## Written move scores and value
+
+Follow the [separate protocol](../reports/numeric-protocol.md) after the primary evaluation is published. Add `--digits` to each `az` command above. The corresponding commands are `uv run --no-sync go-study az train --digits`, `az resume --digits`, `az freeze --digits`, `az verify --digits` and `az evaluate --digits`, with the same `uv run --no-sync go-study` prefix. Use `dev-language-post-N-digits-02` for the pause, publication and play commands. Publish the training results before starting evaluation. The [review](../reports/reviews/43-numeric-implementation.md) describes the checks performed on both the generated tokens and the search.
+
+For a signed-out CPU audit of either player after release, download its folder from [the public dataset](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay/tree/main/runs). Point `az verify --folder` at the directory containing `config.json` and `blocks`, adding `--digits` for the written scores. Use the same repository revision as the release, with the pinned tokenizer available. This recomputes the games, policy and loss checks. The adapter differences recorded in the release require the adapter exports for independent reproduction.
+
 ## Local setup
 
 To regenerate the illustrations and run the video tests, put [FFmpeg and ffprobe](https://ffmpeg.org/download.html) on PATH. Check `ffmpeg -h encoder=libvpx-vp9` and `ffprobe -version`. Only the report and its tests use these tools. The [renderer](../src/go_study/draw_video.py) passes original RGB frames to the [VP9 encoder](https://ffmpeg.org/ffmpeg-codecs.html#libvpx). It replays the first draw with no stones removed or empty points awarded from the [checked-in moves](../results/checks/pilot-draws.json). The [text equivalent](../reports/reviews/14-drawn-games.md#example-game-with-both-conditions) gives the moves, passes and score. Playback timing is illustrative. FFmpeg builds can give different compressed bytes.
@@ -134,7 +140,7 @@ Time-stamped `logs/RUN_ID/*.jsonl.zst` segments contain full inputs and outputs.
 
 Use `uv run --no-sync go-study pause RUN_ID` in another terminal for an orderly stop. It takes the original run ID for either phase. [The request](../src/go_study/records.py) is scoped to the current process start time. The [training snapshot](../src/go_study/training.py) retains the current player, optimizer, random streams and partial games. The [evaluation cursor](../src/go_study/evaluation.py) retains unscored positions and elapsed match time. Resume explicitly with `resume RUN_ID` for training or `evaluate RUN_ID` for matches. The worker does not schedule another start.
 
-The effective batch has 64 positions, with smaller groups processed before taking an optimizer step. LoRA changes low-rank matrices inside the language model. Each block consumes fresh games once, then plays again with the updated model. [Training code](../src/go_study/training.py) · [Optimizer](../src/go_study/model.py) · [Loss](../src/go_study/learning.py) · [Search](../src/go_study/search.py) · [Statistical analysis](../src/go_study/analysis.py).
+The effective batch has 64 positions, with smaller groups processed before taking an optimizer step. LoRA changes low-rank matrices inside the language model. The earlier numerical experiments select examples from each fresh block. The [language players](../src/go_study/az_replay.py) sample with replacement over the games available so far. The updated model then plays the next block. [Training code](../src/go_study/training.py) · [Optimizer](../src/go_study/model.py) · [Loss](../src/go_study/learning.py) · [Search](../src/go_study/search.py) · [Statistical analysis](../src/go_study/analysis.py).
 
 ## Conditional search comparisons
 

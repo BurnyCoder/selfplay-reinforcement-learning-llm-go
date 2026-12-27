@@ -9,9 +9,9 @@ import torch
 from . import audit
 from .az_diagnostics import ROOT_MEANS, root_stats, terminal_edge
 from .az_match import ORDER, difference, matches, played, qualify
-from .az_model import LanguagePlayer, request, specification, verify_decision
-from .az_report import RESULT, names
-from .az_tokens import Codec
+from .az_model import LanguagePlayer, codec_for, request, specification, verify_decision
+from .az_numbers import DigitCodec, digit_summary, ratings
+from .az_report import match_start, names, result_path
 from .go import State, coordinate, verify_replay
 from .phases import require_release, train
 from .records import Journal, now, read_json, read_lines, write_json
@@ -19,7 +19,7 @@ from .registry import digest, stable_seed
 from .rollout import game_id, record
 from .search import choose, softmax
 from .training import BATCH, Workspace
-from .verbal import CFG, NAME
+from .verbal import CFG, DIGIT_RUN, NAME, settings
 
 
 def example(state,d,move,winner):
@@ -28,7 +28,8 @@ def example(state,d,move,winner):
     return {"board":list(state.rows),"turn":state.turn,"prompt":text.get("prompt"),"reason":text["reason"],
             "tokens":text.get("tokens"),"stop":text["stop"],"token":text["move"],"action":coordinate(9,move),
             "move":move,"favorite":coordinate(9,int(np.argmax(d["policy"]))),"reward":state.turn*winner,
-            **{k:d[k] for k in ("visits","policy","value")},"wdl":text["wdl"]}
+            **{k:d[k] for k in ("visits","policy","value")},
+            **{k:text[k] for k in ("wdl","digits","digit_tokens") if k in text}}
 
 
 def language_probe(player,spec,states):
@@ -41,7 +42,8 @@ def language_probe(player,spec,states):
         verify_decision(player.codec,s,record(c,s),c.move,spec.trials,evaluation=True)
     return {"prompts":[c.text["prompt"] for c in choices],"reasons":[c.text["reason"] for c in choices],
             "tokens":[c.text["tokens"] for c in choices],"logits":[c.text["logits"] for c in choices],
-            "wdl":[c.text["wdl"] for c in choices],"values":[c.value for c in choices],
+            **{k:[c.text[k] for c in choices] for k in ("wdl","digits","digit_tokens") if k in choices[0].text},
+            "values":[c.value for c in choices],
             "policy":[c.probabilities.tolist() for c in choices],
             "search_moves":[c.move for c in choices],"visits":[c.visits.tolist() for c in choices]}
 
@@ -62,6 +64,8 @@ def inspect_training(spec, raw, codec, stats):
                 verify_decision(codec,s,d,m,spec.trials,evaluation=ply>=CFG["sampling_moves"])
                 terminal_edge(s,d)
                 counts.update(root_stats(d,s.turn*g["winner"]))
+                if isinstance(codec,DigitCodec):
+                    counts.update(ratings(d))
                 p = np.asarray(d["policy"])
                 length = len(d["text"]["tokens"])-1
                 counts["longest"] = max(length,counts["longest"])
@@ -87,6 +91,7 @@ def inspect_training(spec, raw, codec, stats):
                      "distinct_reasons":len(phrases),"most_common":phrases.most_common(1)[0][0],
                      "most_common_count":max(phrases.values()),"mean_length":counts["reason_tokens"]/n,
                      "longest":counts["longest"],"empty":counts["empty"],
+                     **({"ratings":digit_summary(counts,n)} if isinstance(codec,DigitCodec) else {}),
                      **{k:counts[k] for k in ("black","white","draw","passes","visits","evaluations")},
                      **{k:float(counts[k]/n) for k in ("distinct","pass_probability","entropy",*ROOT_MEANS)}})
     return {"blocks":rows,"examples":examples}
@@ -125,6 +130,24 @@ def interventions(raw,checkpoint):
                "legal":g["decisions"][0]["legal"]}
 
 
+def check_readout(codec,r):
+    """Check that the parsed output used for a swap is also its recorded forward prediction."""
+    if isinstance(codec,DigitCodec):
+        if "wdl" in r:
+            raise ValueError("A digit response cannot include an outcome distribution")
+        keys = ("digits","digit_tokens","digit_logits")
+        fields = zip(*(r[k] for k in keys),strict=True)
+        for group,logits,v in zip(fields,r["logits"],r["values"],strict=True):
+            scores,value = codec.parse(dict(zip(keys,group,strict=True)))
+            if scores!=logits or value!=v:
+                raise ValueError("Wrong scores in digit comparison")
+    else:
+        for wdl,v in zip(r["wdl"],r["values"],strict=True):
+            if (len(wdl)!=3 or min(wdl)<0 or not np.isclose(sum(wdl),1,atol=2e-6)
+                    or not np.isclose(wdl[0]-wdl[2],v,atol=1e-7)):
+                raise ValueError("Wrong value in outcome comparison")
+
+
 @torch.inference_mode()
 def replace_reasons(player,raw,checkpoint,log):
     """A matched width within each pair prevents padding changes from driving same-text controls."""
@@ -132,7 +155,8 @@ def replace_reasons(player,raw,checkpoint,log):
     for item in interventions(raw,checkpoint):
         prompts = [{"prompt":item["prompt"],"tokens":r} for r in item["tokens"]]
         logits,v = player(*player.inputs(prompts))
-        row = dict(item,logits=logits.tolist(),values=v.tolist(),wdl=player.latest_wdl.tolist())
+        row = dict(item,logits=logits.tolist(),values=v.tolist(),**player.output_fields())
+        check_readout(player.codec,row)
         log.emit("intervention",checkpoint=checkpoint,**row)
         rows.append(row)
     write_json(raw/(checkpoint+"-reasons.json"),rows)
@@ -141,12 +165,13 @@ def replace_reasons(player,raw,checkpoint,log):
 
 def play_evaluation(spec,space):
     """Evaluation begins only with the verified training release of this same run."""
-    revision = require_release("trained-"+NAME)["github"]
-    saved = read_json(RESULT)
+    run = spec.job.run_id
+    revision = require_release("trained-"+run)["github"]
+    saved = read_json(result_path(run))
     if saved.get("evaluation") or (space.raw/"evaluation.json").exists():
         raise ValueError("Evaluation already exists")
     weights = {k:saved["reload"]["exports"][k] for k in ("start","final")}
-    with Journal(NAME+"-evaluation") as log:
+    with Journal(run+"-evaluation") as log:
         log.emit("starting",phase="evaluation",settings=asdict(spec),revision=revision,weights=weights)
         players = {}
         for checkpoint,sha in weights.items():
@@ -182,6 +207,7 @@ def verify_evaluation(spec,raw,codec,evaluation,exports):
         for item,expected in zip(rows,interventions(raw,checkpoint),strict=True):
             if any(item[k]!=v for k,v in expected.items()):
                 raise ValueError("Wrong reason pair")
+            check_readout(codec,item)
         if contrast(rows)!=evaluation["reason_effect"][checkpoint]:
             raise ValueError("Changed reason intervention")
 
@@ -190,15 +216,19 @@ def freeze(spec,space,*,verify_only=False):
     """Build portable evidence from raw games. Public verification never reads private snapshots."""
     raw = space.raw
     data = {k:read_json(raw/(k+".json")) for k in ("config","model","training","reload")}
-    codec = Codec()
+    run = spec.job.run_id
+    path = result_path(run)
+    codec = codec_for(run)
     model,stats,check = (data[k] for k in ("model","training","reload"))
-    if (data["config"]!=asdict(spec) or model["language"]!=CFG or model["tokens"]!=codec.mapping()
-            or model["outcome_ids"]!=codec.outcomes or not check["matched"] or stats["run_id"]!=NAME
+    if (data["config"]!=asdict(spec) or model["language"]!=settings(run) or model["tokens"]!=codec.mapping()
+            or model["outcome_ids"]!=codec.outcomes or not check["matched"] or stats["run_id"]!=run
             or len(set(check["exports"].values()))!=3 or not all(".lora_" in k for k in model["trainable"])):
         raise ValueError("Different player, tokenizer or weights")
+    if run==DIGIT_RUN:
+        match_start(check["exports"]["start"])
     data["observed"] = inspect_training(spec,raw,codec,stats)
     if verify_only:
-        reference = read_json(RESULT)
+        reference = read_json(path)
         data["audit"] = {**reference["audit"],"replay":audit.verify_updates(raw,stats)}
     else:
         if any(digest(space.weights(k))!=v for k,v in check["exports"].items()):
@@ -212,16 +242,16 @@ def freeze(spec,space,*,verify_only=False):
         if data!=reference:
             raise ValueError("Public evidence mismatch")
     else:
-        if RESULT.exists() and any(data.get(k)!=v for k,v in read_json(RESULT).items() if k!="files"):
+        if path.exists() and any(data.get(k)!=v for k,v in read_json(path).items() if k!="files"):
             raise ValueError("Cannot change an earlier release")
-        write_json(RESULT,data)
-    return {"run":NAME,"updates":stats["updates"],"blocks":data["observed"]["blocks"],
+        write_json(path,data)
+    return {"run":run,"updates":stats["updates"],"blocks":data["observed"]["blocks"],
             "losses":data["audit"]["replay"],"evaluated":"evaluation" in data}
 
 
-def dispatch(stage, folder=None):
+def dispatch(stage, folder=None, *, digits=False):
     """Keep evaluation and publishing opt-in separate from fitting the first actor."""
-    spec = specification()
+    spec = specification(DIGIT_RUN if digits else NAME)
     space = Workspace.for_job(spec.job)
     if folder is not None:
         if stage!="verify":

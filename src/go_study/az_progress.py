@@ -4,7 +4,7 @@ from datetime import datetime
 from .go import verify_replay
 from .records import Snapshots
 from .registry import DATA, stable_seed
-from .verbal import NAME
+from .verbal import DIGIT_RUN, NAME
 
 
 def coverage(games,trials):
@@ -32,9 +32,9 @@ def coverage(games,trials):
 
 def attach(row,settings):
     """Reuse weights-only CPU recovery checks. Never infer counts from a later checkpoint."""
-    if row["id"]!=NAME or row["phase"]!="training" or row["state"]!="in progress":
+    if row["id"] not in (NAME,DIGIT_RUN) or row["phase"]!="training" or row["state"]!="in progress":
         return
-    snapshots = Snapshots(DATA/"runs"/NAME/"recovery",str(stable_seed("train-v1",settings)))
+    snapshots = Snapshots(DATA/"runs"/row["id"]/"recovery",str(stable_seed("train-v1",settings)))
     saved = snapshots.restore()
     if not saved:
         return

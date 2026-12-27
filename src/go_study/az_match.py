@@ -12,24 +12,27 @@ from .head_to_head import InitialPlayer
 from .openings import bank
 from .records import read_json, read_lines, write_json, write_lines
 from .registry import DESIGN, digest, stable_seed
-from .verbal import CFG
+from .verbal import CFG, NAME, settings
 
 ORDER = ("primary","repeat","uniform-start","uniform-final")
 
 
-def bank_for(label):
+def bank_for(label,run=NAME):
     """Use the next nonoverlapping bank after the test and development families."""
     n, m = CFG["pairs_per_length"], CFG["uniform_pairs_per_length"]
     start, stop = {"primary":(0,n),"repeat":(n,2*n),"uniform":(2*n,2*n+m)}[label]
-    rows = bank(CFG["size"],(CFG["opening_seed"],))[-1]
+    seeds = [CFG["opening_seed"]]
+    if run!=NAME:
+        seeds.append(settings(run)["opening_seed"])
+    rows = bank(CFG["size"],tuple(seeds))[-1]
     return [h for i,h in enumerate(rows) if start<=i%DESIGN["evaluation"]["per_length"]<stop]
 
 
-def plan(label):
+def plan(label,run=NAME):
     """Use the same random streams against the bot at both training checkpoints."""
     opponent = "uniform" if label=="uniform" else "start"
     return [[{"opponent":opponent,"opening_id":i,"opening":list(h),"color":side,"size":CFG["size"],
-              "match_seed":stable_seed(CFG["opening_seed"],label,h,side)} for i,h in enumerate(bank_for(label))]
+              "match_seed":stable_seed(settings(run)["opening_seed"],label,h,side)} for i,h in enumerate(bank_for(label,run))]
             for side in (1,-1)]
 
 
@@ -71,7 +74,7 @@ def played(spec, folder, key, codec):
     """Verify all data including both players' generated tokens and the actual uniform bot."""
     label, checkpoint = panel(key)
     filepath = folder/(key+".jsonl.zst")
-    expected = ((i,g) for i,group in enumerate(plan(label),1) for g in group)
+    expected = ((i,g) for i,group in enumerate(plan(label,spec.job.run_id),1) for g in group)
     compact = []
     for (batch,g),game in zip(expected,read_lines(filepath),strict=True):
         fields = dict(g,batch=batch,mode="alphazero",trials=spec.trials,run_id=spec.job.run_id,checkpoint=checkpoint)
@@ -88,7 +91,7 @@ def played(spec, folder, key, codec):
         compact.append({k:game[k] for k in ("color","opening_id","points","moves","margin")})
     training = chain.from_iterable(read_lines(folder/"blocks"/f"{b:02d}.jsonl.zst")
                                    for b in range(1,spec.blocks+1))
-    seen = overlap(training,bank_for(label))
+    seen = overlap(training,bank_for(label,spec.job.run_id))
     return {"sha256":digest(filepath),"games":compact,"overlap":seen,"scores":summary(compact,[]),
             "sensitivity":summary(compact,seen["families"])}
 
@@ -109,7 +112,7 @@ def matches(spec, space, log, players, weights):
         if key=="repeat" and not qualify(reports["primary"]["scores"]):
             continue
         label, checkpoint = panel(key)
-        groups = plan(label)
+        groups = plan(label,spec.job.run_id)
         bot = Opponents() if label=="uniform" else InitialPlayer(players["start"],spec.trials)
         bot.mode = "alphazero"
         evaluator = Evaluator(spec,players[checkpoint],bot,log,space)

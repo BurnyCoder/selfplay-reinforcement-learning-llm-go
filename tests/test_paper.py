@@ -15,5 +15,6 @@ def test_pending_paper(tmp_path):
     assert len(pages)>=5 and "reinforcement learning" in pages[0].lower()
     assert "Hypercurious Lab" in pages[0] and "burian.lib@gmail.com" in pages[0]
     assert "pending" in " ".join(pages).lower()
+    assert "m = ∑ k r(k)" in " ".join(pages)
     assert "Codex" in pages[-1] and not any("Codex" in p for p in pages[:-1])
     assert sum(len(p.get("/Annots",[])) for p in reader.pages)>=12

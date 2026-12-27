@@ -81,6 +81,11 @@ REFS = [
     ("Decoder partitions and changing batches.",BASE+"reports/experiments/partition-check/experiment.md"),
     ("Turn history and scheduling checks.",BASE+"reports/reviews/39-continuous-search.md"),
     ("Terminal self-play decisions, exact prompts and English responses.",BASE+"results/checks/language-schedule.json"),
+    ("Prospective protocol for written move scores and outcome digits.",BASE+"reports/numeric-protocol.md"),
+    ("Zausinger et al. Number Token Loss. Digit expectations, Algorithm 1.","https://arxiv.org/pdf/2411.02083v3#page=3"),
+    ("Bengio et al. Estimating or propagating gradients through stochastic neurons.","https://arxiv.org/pdf/1308.3432v1#page=7"),
+    ("Ruoss et al. Grandmaster-level chess without search. Supervised action values.","https://arxiv.org/pdf/2402.04494v2"),
+    ("Implementation and checks of the written score experiment.",BASE+"reports/reviews/43-numeric-implementation.md"),
 ]
 
 
@@ -254,9 +259,9 @@ def manuscript(data,path,assets):
     p.p("Only the first system generates text before scoring positions. Its primary screen requires "
         "a majority of outright wins over the initial export, then another majority on reserved openings. "
         "Uniform legal play is a separate baseline. A single seed cannot support a population claim [34].",9.4)
-    p.p("The first implementation reads probabilities over Qwen tokens. A second will generate numeric "
-        "scores and value as text for search to parse. We will measure the effect of this precision and "
-        "runtime tradeoff against each interface’s own initial weights [34].",9.4)
+    p.p("The first implementation reads probabilities over Qwen tokens. The second generates numeric "
+        "scores and value as text for search to parse. We test each interface against its own initial "
+        "weights on separate openings [34][48].",9.4)
     if stopped:=data.get("stopped_language"):
         p.p(stopped["summary"]+" [34]",9.2)
     if greedy:=data.get("greedy_language"):
@@ -349,6 +354,45 @@ def manuscript(data,path,assets):
         p.head("The full explanation before search",12)
         p.p(opening["reason"],8.7,9,literal=True)
         p.p(opening["check"]+" [43][44]",9.1)
+    p.page("Language comparison   /   Written scores")
+    p.head("Can Qwen write the predictions as digits?",16)
+    p.p("Both experiments let the post-trained model finish its English explanation. The primary player "
+        "uses continuous probabilities over legal point names and outcome words. The second player must "
+        "express every search input with a digit from its existing vocabulary. Limited precision can make "
+        "different positions or different actions indistinguishable [34][48].",9.7)
+    p.head("From an explanation to one move",12)
+    p.table(["Step","Token probabilities","Written scores"],
+            [("Shared input","Board, side and generated text","Identical question and sampler"),
+             ("Cues supplied","Move and outcome separately","Ordered point labels, pass and outcome"),
+             ("Model output","Point scores and three outcomes","One digit for each score and value"),
+             ("Legal move prior","Softmax over legal point logits","Softmax over legal move digits"),
+             ("Signed value","P(win) − P(loss)","(outcome digit − 4) / 4"),
+             ("Search and action","PUCT visits, play one move","Same budget and decision rules")],
+            [.20,.375,.425],19,8.35)
+    p.p("After removing the final message marker, append a rating instruction and fixed labels for "
+        "A1 through J9, pass and the outcome. Read the next-token logits at each label. The causal "
+        "mask permits one forward pass. No earlier digit is fed back. The program parses the selected "
+        "digit IDs and checks the resulting predictions. This can introduce sensitivity to label order. "
+        "Separately querying each prefix agreed exactly on a synthetic causal decoder [48][52].",9.6)
+    p.head("Why a surrogate gradient is needed",12)
+    p.p("The largest logit selects the digit d, breaking a tie toward the lower digit. This selection "
+        "has zero derivative almost everywhere. For each cue let r be the softmax over the nine digits "
+        "and m the expected digit. The forward calculation uses the written digit. Its gradient uses m "
+        "as a differentiable surrogate [49][50].",9.6)
+    p.formula("m = ∑ k r(k)        d* = d + (m − stop_gradient(m))")
+    p.p("For digit logit l(k), the substituted derivative is r(k)(k − m). The correction vanishes "
+        "in the forward pass. The derivative is biased. The outcome derivative also includes the scale "
+        "factor 1/4. The only targets are the search visit distribution and final signed score. No "
+        "training target specifies what to write in English or which digit to choose [48][52].",9.6)
+    p.p("The expected digit need not be the most probable one. ChessBench predicts distributions over "
+        "engine-assessed action values [51]. Our move digits rate preferences, while only the outcome "
+        "digit estimates game value. There are no expert labels. We measure rating ties, visit ties, "
+        "the distribution of outcome digits and absolute differences from the expected digits [48].",9.5)
+    p.head("Interpretation",12)
+    p.p(data.get("numeric_status","Written score experiment pending.")+" [48][52]",9.6)
+    p.p("Both players must beat their own starting weights under equal search and repeat that majority on "
+        "reserved openings. Different opening families and self-play data prevent a causal comparison "
+        "between these two runs. Uniform legal play is a separate reference [34][48].",9.5)
     p.page("Earlier protocol   /   Learning algorithm")
     p.head("3   Numerical model and self-play reinforcement learning")
     p.p("The model reads an absolute-color text board, turn, komi, board size, previous move and pass state. "

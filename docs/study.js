@@ -102,7 +102,8 @@ function render(){
   el("liveReason").hidden=!text;
   if(text){
     const reason=text.reason.trim()+(text.stop==="limit"?" … [old run, cut off]":"");
-    const result=text.wdl?" · Win / draw / loss "+text.wdl.map(x=>num(100*x,1)+"%").join(" / "):"";
+    const result=text.wdl?" · Win / draw / loss "+text.wdl.map(x=>num(100*x,1)+"%").join(" / "):
+      text.digits?" · Outcome digit "+text.digits.at(-1)+" · Selected move rating "+text.digits[f.move]:"";
     put("liveReason","Qwen before search · “"+reason+"”"+result+" · Search chose "+text.move.trim()+" ("+f.action+").");
   }
   const simulations=f.visits?.reduce((a,b)=>a+b,0);
@@ -574,6 +575,10 @@ function passExamples(examples) {
 function populate(){
   passExamples(data.early_passes);
   if(data.primary_status)put("primaryStatus",data.primary_status);
+  if(data.numeric_status){
+    el("numericStatus").hidden=false;
+    put("numericStatus",data.numeric_status);
+  }
   if(data.decode){
     const timing=data.flow||data.partition||data.compact_decode||data.decode;
     put("decodeNote",[data.scheduling,timing.summary].filter(Boolean).join(" ")+" ");
@@ -632,18 +637,23 @@ function populate(){
     put("cappedNote",data.stopped_language.summary+" First answer at cutoff · “"+data.stopped_language.reason.trim()+"…”");
     el("cappedNote").hidden=false;
   }
-  if(data.az){
+  for(const [label,experiment] of [["Token probabilities",data.az],["Written scores",data.numbers]]){
+    if(!experiment)continue;
     const box=el("primaryExamples");
-    for(const x of Object.values(data.az.observed.examples)){
+    box.append(make("h3",label));
+    for(const x of Object.values(experiment.observed.examples)){
       const sample=make("article"),score=x.reward===1?"Win":x.reward===-1?"Loss":"Draw";
       const cap=x.stop==="eos"?"":" [incomplete]";
       sample.append(make("h3",score+" for the mover · turn "+x.ply),
         make("p","Qwen · “"+x.reason.trim()+cap+"”"),
         make("p","Favorite "+x.favorite+" · value "+sign(x.value,3)+". Search played "+x.token.trim()+
           " ("+x.action+") with "+x.visits[x.move]+" / "+x.visits.reduce((a,b)=>a+b,0)+" visits."));
+      if(x.digits)sample.append(make("pre","Move digits A1 to J9, then pass\n"+
+        x.digits.slice(0,-1).match(/.{1,9}/g).join("\n")+"\nOutcome digit "+x.digits.at(-1)));
       const detail=make("details");
       detail.append(make("summary","Prompt and full prediction"),make("pre",x.prompt+"\n"+JSON.stringify(
-        {reason:x.reason,outcome:x.wdl,policy:x.policy,visits:x.visits},null,2)));
+        {reason:x.reason,outcome:x.wdl,digits:x.digits,digit_tokens:x.digit_tokens,
+          value:x.value,policy:x.policy,visits:x.visits},null,2)));
       sample.append(detail);
       box.append(sample);
     }

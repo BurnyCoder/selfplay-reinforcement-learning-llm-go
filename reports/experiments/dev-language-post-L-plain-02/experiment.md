@@ -2,7 +2,7 @@
 
 [Protocol](../../language-protocol.md) · [Implementation check](../../reviews/30-alphazero.md) · [Settings](../../../protocol/language.toml)
 
-Primary language experiment · 2026-12-27 12:53:01 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 0/2 blocks saved, 0 optimizer updates, 14/16 games entering move 6 in the current batch · in progress. At the 12:51:48 UTC save for this block, 3/16 games had ended, with 91 moves and 1,456 simulations across all started games.
+Primary language experiment · 2026-12-27 13:21:23 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 0/2 blocks saved, 0 optimizer updates, 9/16 games entering move 15 in the current batch · in progress. At the 13:17:55 UTC save for this block, 7/16 games had ended, with 188 moves and 3,008 simulations across all started games.
 
 Use the released post-trained decoder and a fresh adapter. Every self-play decision for both colors uses search. AdamW updates LoRA. The [design](../../language-protocol.md) fixes the update schedule, signs, batch floor, opening separation, decision rule and comparison with uniform legal play.
 

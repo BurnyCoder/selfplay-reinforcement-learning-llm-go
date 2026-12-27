@@ -52,7 +52,8 @@ def trace(folder,steps):
         raise ValueError("Missing or unexpected completed updates in journal")
     for step in range(1,steps+1):
         parts = [json.loads(line) for line in saved.pop(step)]
-        yield {"step":step,**{k:[x for part in parts for x in part[k]] for k in FIELDS}}
+        fields = FIELDS + (("digits","digit_tokens","digit_logits") if "digits" in parts[0] else ())
+        yield {"step":step,**{k:[x for part in parts for x in part[k]] for k in fields}}
 
 
 def compare(observed,rows,expected):
@@ -140,6 +141,15 @@ def verify_updates(folder,train):
     """Recalculate every loss from the public trajectories, selections and per-example outputs."""
     path = folder/"updates.jsonl.zst"
     updates = iter(read_lines(path))
+    from .verbal import DIGIT_RUN
+
+    if train.get("run_id")==DIGIT_RUN:
+        from .az_numbers import DigitCodec
+        from .az_run import check_readout
+
+        codec = DigitCodec()
+    else:
+        codec = None
     maximum = dict.fromkeys(LOSSES,0.)
     step = count = 0
     for b,block in enumerate(train["blocks"],1):
@@ -151,6 +161,8 @@ def verify_updates(folder,train):
             if (not entry or len(rows)!=BATCH or entry["step"]!=step or metrics["step"]!=step
                     or metrics["block"]!=b or metrics["examples"]!=count):
                 raise ValueError(f"Wrong update sequence at {step}")
+            if codec is not None:
+                check_readout(codec,entry)
             for name,error in compare(entry,rows,metrics).items():
                 maximum[name] = max(maximum[name],error)
     if step!=train["updates"] or count!=train["examples"] or next(updates,None) is not None:

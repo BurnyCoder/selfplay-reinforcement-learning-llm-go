@@ -180,7 +180,8 @@ class Player(nn.Module):
             for key, tensor in terms.items():
                 aggregate[key] = aggregate.get(key, 0.) + tensor.detach()*weight
             self.log.emit("train_batch", prompts=prompts, logits=logits.detach().cpu().tolist(),
-                          values=values.detach().cpu().tolist(), examples=[s["id"] for s in subset])
+                          values=values.detach().cpu().tolist(), examples=[s["id"] for s in subset],
+                          **(self.output_fields() if self.job.arm=="N" else {}))
         params = self.learnable()
         if any(p.grad is None for p in params.values()):
             raise RuntimeError("A trainable parameter has no gradient")
