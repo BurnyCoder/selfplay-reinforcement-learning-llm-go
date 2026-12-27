@@ -388,6 +388,13 @@ def render_reports(data,history=()):
     extra_records = [(f"[Primary language experiment]({az_report.NAME}/experiment.md) · "
                      f"[Lessons]({az_report.NAME}/learnings.md)")]
     entry = az_report.brief(az,status)
+    if sample:=data.get("sampled_failure"):
+        az_greedy.write_sample(sample,report/sample["id"])
+        extra_records.append(f"[Sampling failure]({sample['id']}/experiment.md) · "
+                             f"[Lessons]({sample['id']}/learnings.md)")
+        sample_link = f"reports/experiments/{sample['id']}/experiment.md"
+        entry += (f"\n\n**What the diagram prompt got wrong.** {sample['summary']} "
+                  f"{sample['check']} [Exact response and memory use]({sample_link}).")
     if opening:
         entry += "\n\n"+az_opening.markdown(opening)
     if greedy:=data.get("greedy_language"):
@@ -464,6 +471,9 @@ def render_reports(data,history=()):
         insights.append(opening["summary"]+f" [Observation]({az_opening.LINK})")
     if greedy:=data.get("greedy_language"):
         insights.append(greedy["summary"]+" "+greedy["check"]+f" [Observation]({az_greedy.URL})")
+    if sample:=data.get("sampled_failure"):
+        insights.append(sample["summary"]+" "+sample["check"]+
+                        f" [Evidence]({GIT}/blob/main/reports/experiments/{sample['id']}/experiment.md)")
     if timing:=data.get("decode"):
         insights.append(timing["summary"]+f" [Measurement]({decode_report.LINK})")
     if stop:=data.get("stopped_language"):
@@ -836,6 +846,9 @@ def build():
     if az_greedy.FILE.exists():
         data["greedy_language"] = az_greedy.greedy(read_json(az_greedy.FILE))
         data["as_of"] = max(data["as_of"],data["greedy_language"]["at"])
+    if az_greedy.SAMPLED.exists():
+        data["sampled_failure"] = az_greedy.sampled(read_json(az_greedy.SAMPLED))
+        data["as_of"] = max(data["as_of"],data["sampled_failure"]["at"])
     if decode_report.FILE.exists():
         data["decode"] = decode_report.describe(read_json(decode_report.FILE))
         data["as_of"] = max(data["as_of"],data["decode"]["completed"])

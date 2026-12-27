@@ -75,6 +75,8 @@ REFS = [
     ("Hu. AlphaZero for Go. Source, license and modifications.",BASE+"reports/reviews/31-upstream.md"),
     ("Natural decoding. Predictions, repeated output and interruption.",BASE+"results/checks/language-greedy.json"),
     ("Qwen. Sampling settings for text generation.","https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/2fc06364715b967f1860aea9cf38778875588b17/README.md"),
+    ("Sampled decoding. Full answer, remaining replies and memory failure.",BASE+"results/checks/language-sampling.json"),
+    ("Board representation, operational checks and recovery.",BASE+"reports/reviews/36-board-prompt.md"),
 ]
 
 
@@ -269,13 +271,31 @@ def manuscript(data,path,assets):
                 [.32,.17,.17,.17,.17])
         p.head("Why the decoding procedure changed",12)
         p.p("Repetition appeared later in the tree. Stopping this attempt says nothing about the time "
-            "to eventual termination. No incomplete response enters training. The next launch samples text "
+            "to eventual termination. No incomplete response enters training. The next attempt sampled text "
             "using the model card settings, discouraging repeated tokens without imposing a length limit. "
             "Both prediction branches still read unmodified token scores [34][40][41].",9.6)
         if opening:=data.get("language_opening"):
             p.p(opening["summary"]+" [20]",9.6)
         if timing:=data.get("decode"):
             p.p(timing["summary"]+" [20]",9.2)
+    if trial:=data.get("sampled_failure"):
+        p.page("Primary experiment   /   Board interpretation")
+        p.head("When sampling still misreads the board",16)
+        p.p(trial["summary"]+" [42]")
+        p.head("What the untrained Go player said",12)
+        p.p("The empty board, rules and turn were the same as for the greedy trial. "
+            "This is the public answer from the released language model before LoRA updates [40][42].")
+        p.p(trial["reason"],9.3,10,literal=True)
+        p.head("Check and prospective follow-up",12)
+        p.p(trial["check"]+" The next attempt lists occupied intersections by color and states "
+            "the last action in plain English. It keeps recent history and the same vocabulary "
+            "readouts, sampler, MCTS and reward [34][43].",9.6)
+        p.p("Finished sequences now leave the GPU cache when Qwen emits its stop token. "
+            "A restart can retrieve a completed answer with matching weights, prompt and settings. "
+            "The exposure to unfinished sequences means the observed lengths are censored. "
+            "Neither this attempt nor the greedy run establishes a win rate [42][43].",9.6)
+        if compact:=data.get("compact_decode"):
+            p.p(compact["summary"]+" [43]",9.2)
     p.page("Earlier protocol   /   Learning algorithm")
     p.head("3   Numerical model and self-play reinforcement learning")
     p.p("The model reads an absolute-color text board, turn, komi, board size, previous move and pass state. "

@@ -34,7 +34,8 @@ The [language probe](reviews/27-language-probe.md) compares the starting, first-
 |---|---|---|
 | Stopped | [Original language run](experiments/dev-language-post-L-02/experiment.md) | Paused before any optimizer step. Exclude all game prefixes. |
 | Stopped | [Greedy with no limit](experiments/dev-language-post-L-eos-02/experiment.md) | Repetition during the first search. Preserve complete answers and unfinished branches. No moves or optimizer updates. |
-| First | `dev-language-post-L-sample-02`, post-trained Qwen using [the recommended sampling settings](https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/2fc06364715b967f1860aea9cf38778875588b17/README.md) with fresh LoRA, own 9×9 games only | Two blocks, 16 search traversals every turn. Reuse updated weights in block two. |
+| Stopped | [Sampling with a diagram](experiments/dev-language-post-L-sample-02/experiment.md) | Device memory exhausted during the opening search. No moves or optimizer updates. |
+| First | `dev-language-post-L-plain-02`, [explicit stone lists](reviews/36-board-prompt.md) and post-trained Qwen using [the recommended sampling settings](https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/2fc06364715b967f1860aea9cf38778875588b17/README.md) with fresh LoRA, own 9×9 games only | Two blocks, 16 search traversals every turn. Reuse updated weights in block two. |
 | Second | Final language player vs its identical starting interface | Equal 16-traversal search, 32 games. A majority triggers 32 more on reserved openings. |
 | Third | Both language exports separately vs uniform legal play | 16 games per export, paired by opening and color. |
 | Diagnostic | Change the reason at the same board and weights | Check whether policy and value change. No match-strength claim. |
