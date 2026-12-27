@@ -260,8 +260,8 @@ def decision_link(data,revision):
                 f"reports/experiments/{d['run_id']}/decisions.md) · [Interactive boards]({SITE}#moveTrace). "
                 "The original player starts with random Go heads on released Qwen weights. It generates "
                 "no words when it plays. In the "
-                f"[primary experiment]({GIT}/blob/{revision}/reports/language-protocol.md), Qwen writes a short "
-                "reason and its language tokens supply AlphaZero's policy and value. MCTS selects one move. "
+                f"[primary experiment]({GIT}/blob/{revision}/reports/language-protocol.md), Qwen writes an English "
+                "reason until its own end marker. Its language tokens supply AlphaZero's policy and value. MCTS selects one move. "
                 "LoRA learns from visits and game results. Test both initial and trained players against uniform "
                 "random play and compare them head to head with equal search. "
                 + (f"[Independent chat answers on these positions]({SITE}#languageProbe). "+data["language"]["note"]
