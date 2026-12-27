@@ -74,7 +74,7 @@ def case(spec):
     record["model"].update(settings=cfg,checkpoint=DESIGN[spec.job.start])
     record["training"].update(run_id=spec.job.run_id,examples=spec.volume*spec.blocks,
                               updates=spec.volume*spec.blocks//64,
-                              blocks=[dict(block=i+1,source="pure",examples=spec.volume,seconds=15)
+                              blocks=[{"block":i+1,"source":"pure","examples":spec.volume,"seconds":15}
                                       for i in range(spec.blocks)])
     record["evaluation"] = {"run_id":spec.job.run_id,"executed":192,"scheduled":192,"seconds":100,
                             "identity":{"spec":cfg,"engine":ident,
