@@ -21,7 +21,7 @@ def test_one_prediction_in_flight_per_tree_and_exact_seeded_results(training):
             expected = choose(batch,actor,seeds,"alphazero",training,effort)
             completed = 0
 
-            def ready(pending):
+            def ready(pending,ordering=ordering):
                 # Alternating order across games changes the pending batch size and the time of return.
                 nonlocal completed
                 indices = list(pending)
