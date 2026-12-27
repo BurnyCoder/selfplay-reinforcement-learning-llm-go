@@ -1,7 +1,9 @@
-# What the language experiment tests
+# Where the first sampled search failed
 
-Primary language experiment · 2026-12-27 11:12:08 UTC · dev-language-post-L-sample-02 · 9×9 training with 16-simulation search, 0/2 blocks saved, 0 optimizer updates · stopped with error.
+Sampling until Qwen stopped. The empty-board response ended naturally after 268 tokens. Qwen gave pass 97.46% before search and estimated Black’s value at -0.518. In a later batch 11/15 replies ended and 4 were still in progress at the last snapshot. The longest unfinished prefix contained 6,046 tokens. The GPU ran out of memory before the first move. No training update followed.
 
-An earlier player with two extra Go heads lost every searched game against its start in the [first comparison](../head-to-head/experiment.md). We therefore test a player using only the existing vocabulary. The [separate chat probe](../dev-language-probe-post-A-02/experiment.md) motivates recording the actual pre-search reason and all outcomes, including truncated answers.
+The board was empty. Qwen invented blocks for both colors and discussed checkmate, which is not a Go rule. White’s bonus is a score adjustment.
 
-[Protocol](../../language-protocol.md) · [Implementation check](../../reviews/30-alphazero.md) · [Settings](../../../protocol/language.toml)
+An unrelated decoder timing task overlapped part of the run and had finished before this error. Both shared the GPU, so the peaks include that workload. The old decoder continued extending the cache for every row after individual replies ended. In the follow-up, remove completed rows and give exact stone lists and last-move facts. Changing inputs and memory handling together precludes attributing a speed change to one factor.
+
+[Saved input, replies, hardware and error](../../../results/checks/language-sampling.json) · [Memory review](../../reviews/35-decode-acceleration.md) · [Rules](https://tromp.github.io/go.html)

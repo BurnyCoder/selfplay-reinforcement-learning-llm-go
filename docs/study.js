@@ -545,9 +545,10 @@ function showPair(d){
 function populate(){
   if(data.primary_status)put("primaryStatus",data.primary_status);
   if(data.decode){
-    put("decodeNote",data.decode.summary+" ");
+    const timing=data.compact_decode||data.decode;
+    put("decodeNote",timing.summary+" ");
     const ref=make("a","View decoder checks ↗");
-    ref.href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/decode-check/experiment.md";
+    ref.href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/"+timing.id+"/experiment.md";
     el("decodeNote").append(ref);
     el("decodeNote").hidden=false;
   }
@@ -561,6 +562,12 @@ function populate(){
     put("openingRaw",r.prompt+"\n\n"+JSON.stringify({move:r.action,wdl:r.wdl,value:r.value,
       columns:["move","prior","visits"],moves},null,2));
     el("firstAnalysis").hidden=false;
+    if(data.sampled_failure){
+      const trial=data.sampled_failure,detail=make("details");
+      detail.append(make("summary","Sampling with the diagram · why the GPU ran out of memory"),
+        make("p",trial.summary),make("pre",trial.prompt),make("pre",trial.reason),make("p",trial.check));
+      el("firstAnalysis").append(detail);
+    }
     if(data.language_opening&&data.greedy_language){
       const old=data.greedy_language,prior=make("details");
       prior.append(make("summary","Earlier greedy answer and why play stopped"),make("p",old.summary),

@@ -388,6 +388,13 @@ def render_reports(data,history=()):
     extra_records = [(f"[Primary language experiment]({az_report.NAME}/experiment.md) · "
                      f"[Lessons]({az_report.NAME}/learnings.md)")]
     entry = az_report.brief(az,status)
+    if sample:=data.get("sampled_failure"):
+        az_greedy.write_sample(sample,report/sample["id"])
+        extra_records.append(f"[Sampling failure]({sample['id']}/experiment.md) · "
+                             f"[Lessons]({sample['id']}/learnings.md)")
+        sample_link = f"reports/experiments/{sample['id']}/experiment.md"
+        entry += (f"\n\n**What the diagram prompt got wrong.** {sample['summary']} "
+                  f"{sample['check']} [Exact response and memory use]({sample_link}).")
     if opening:
         entry += "\n\n"+az_opening.markdown(opening)
     if greedy:=data.get("greedy_language"):
@@ -409,6 +416,12 @@ def render_reports(data,history=()):
         extra_records.append(f"[Decoder timing]({timing['id']}/experiment.md) · "
                              f"[Lessons]({timing['id']}/learnings.md)")
         entry += f"\n\n**Decoding time.** {timing['summary']} [Measurements]({decode_report.LINK})."
+    if compact:=data.get("compact_decode"):
+        decode_report.write(compact,report/compact["id"])
+        extra_records.append(f"[Isolated decoder timing]({compact['id']}/experiment.md) · "
+                             f"[Lessons]({compact['id']}/learnings.md)")
+        entry += (f"\n\n**Every active batch size.** {compact['summary']} "
+                  f"[Measurements](reports/experiments/{compact['id']}/experiment.md).")
     update(ROOT/"README.md","language-az",entry)
     # The README opens with the goal in plain language. Keep it once on each surface.
     update(ROOT/"README.md","status",study_text(data,goal=False))
@@ -464,8 +477,14 @@ def render_reports(data,history=()):
         insights.append(opening["summary"]+f" [Observation]({az_opening.LINK})")
     if greedy:=data.get("greedy_language"):
         insights.append(greedy["summary"]+" "+greedy["check"]+f" [Observation]({az_greedy.URL})")
+    if sample:=data.get("sampled_failure"):
+        insights.append(sample["summary"]+" "+sample["check"]+
+                        f" [Evidence]({GIT}/blob/main/reports/experiments/{sample['id']}/experiment.md)")
     if timing:=data.get("decode"):
         insights.append(timing["summary"]+f" [Measurement]({decode_report.LINK})")
+    if compact:=data.get("compact_decode"):
+        insights.append(compact["summary"]+
+                        f" [Measurement]({GIT}/blob/main/reports/experiments/{compact['id']}/experiment.md)")
     if stop:=data.get("stopped_language"):
         insights.append(stop["summary"]+f" [Stopped run]({GIT}/blob/main/reports/experiments/{stop['id']}/experiment.md)")
     if d:=data.get("decisions"):
@@ -836,9 +855,15 @@ def build():
     if az_greedy.FILE.exists():
         data["greedy_language"] = az_greedy.greedy(read_json(az_greedy.FILE))
         data["as_of"] = max(data["as_of"],data["greedy_language"]["at"])
+    if az_greedy.SAMPLED.exists():
+        data["sampled_failure"] = az_greedy.sampled(read_json(az_greedy.SAMPLED))
+        data["as_of"] = max(data["as_of"],data["sampled_failure"]["at"])
     if decode_report.FILE.exists():
         data["decode"] = decode_report.describe(read_json(decode_report.FILE))
         data["as_of"] = max(data["as_of"],data["decode"]["completed"])
+    if decode_report.EXPANDED.exists():
+        data["compact_decode"] = decode_report.describe(read_json(decode_report.EXPANDED))
+        data["as_of"] = max(data["as_of"],data["compact_decode"]["completed"])
     if az_opening.FILE.exists():
         raw = read_json(az_opening.FILE)
         data["language_opening"] = az_opening.verify(raw)

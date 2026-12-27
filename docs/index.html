@@ -51,7 +51,10 @@
     <p><strong>First we train the probability version.</strong> In a second experiment, Qwen will
       write numeric scores for every move and a numeric value. Search will parse those numbers.
       Each player faces its own initial weights with the same search budget.</p>
-    <p id="primaryStatus">Earlier matches below used numerical Go heads.</p>
+    <p>After Qwen described imaginary stones on an empty diagram, we changed how the board is shown.
+        Qwen now receives explicit lists of Black and White stones and a statement of who played last.
+        Its explanation still ends only at its own message boundary.</p>
+      <p id="primaryStatus">Earlier matches below used numerical Go heads.</p>
     <article id="firstAnalysis" hidden>
       <h3>The first explanation without a length limit</h3>
       <p id="openingSummary"></p>

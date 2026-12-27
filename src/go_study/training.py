@@ -136,6 +136,8 @@ class Runner:
             self.instructor.on_batch = lambda: self.tick("teacher")
             games, ids = self.instructor.provide(spec, self.space)
         else:
+            if self.job.search=="alphazero" and hasattr(self.player,"enable_recovery"):
+                self.player.enable_recovery(self.space.work/"selfplay-replies")
             games = c["games"]
             count = sum(len(g["moves"]) for g in games)
             while not games or count < spec.volume:

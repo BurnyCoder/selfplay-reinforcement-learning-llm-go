@@ -28,3 +28,15 @@ def test_partial_results_never_qualify():
     r["rows"][0]["comparisons"].pop()
     with pytest.raises(ValueError):
         checked(r)
+
+def test_isolated_results_use_the_all_width_design():
+    from go_study.decode_check import ALL_WIDTHS, EXPANDED
+
+    r = read_json(EXPANDED)
+    assert checked(r)==ALL_WIDTHS
+    info = describe(r)
+    assert "without concurrent self-play" in info["summary"]
+    assert info["id"]=="decode-check-compact" and len(info["times"])==len(ALL_WIDTHS)
+    r["rows"].pop(-1)
+    with pytest.raises(ValueError):
+        checked(r)

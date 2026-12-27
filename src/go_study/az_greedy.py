@@ -12,10 +12,11 @@ from .search import softmax
 from .verbal import NAME
 
 FILE = RESULTS/"checks"/"language-greedy.json"
+SAMPLED = RESULTS/"checks"/"language-sampling.json"
 URL = "https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/results/checks/language-greedy.json"
 
 
-def greedy(raw):
+def checked(raw):
     """Check Qwen's complete root and unfinished leaf outputs against the saved IDs."""
     from .az_tokens import Codec
 
@@ -23,7 +24,7 @@ def greedy(raw):
     first = raw["completed"][0]
     if (raw["checkpoint"]["updates"]!=0 or raw["run_id"]==NAME or
             raw["initial_sha256"]!=read_json(az_interrupted.FILE)["initial_sha256"] or
-            first["prompts"]!=codec.prefix(State(9)) or raw["at"]!=raw["explaining"]["at"]
+            first["prompts"]!=codec.diagram_prefix(State(9)) or raw["at"]<raw["explaining"]["at"]
             or raw["reason_prompts"]["sequence"]>=raw["explaining"]["sequence"]):
         raise ValueError("Wrong launch, starting weights or time")
     for record in raw["completed"]:
@@ -38,6 +39,15 @@ def greedy(raw):
             raise ValueError("Different streamed answer")
         if t[-1] not in codec.ends:
             unfinished.append(t)
+    return first,unfinished
+
+
+def greedy(raw):
+    """Report the original greedy trial, including its non-terminating prefixes."""
+    first,unfinished = checked(raw)
+    if raw["at"]!=raw["explaining"]["at"]:
+        raise ValueError("Check interruption time")
+    pending = raw["explaining"]
     # Descriptive, post hoc count. This was never a stopping threshold.
     width = 14
     frequency = max(Counter(tuple(t[i:i+width]) for i in range(len(t)-width+1)).most_common(1)[0][1]
@@ -78,3 +88,45 @@ def write(x,folder):
          "\n\n"+resources(x))
     save(folder/"learnings.md","# What went wrong during search\n\n"+x["summary"]+"\n\n"+lesson+
          "\n\n[Raw evidence and board check](experiment.md)")
+
+def sampled(raw):
+    """Count every unfinished sequence and verify the allocation failure against the last event."""
+    first,unfinished = checked(raw)
+    error = raw["error"]
+    if (error["at"]!=raw["at"] or "CUDA error: out of memory" not in error["message"]
+            or error["sequence"]!=raw["events"] or not unfinished
+            or "Black has 7 blocks" not in first["reasons"] or "checkmate" not in first["reasons"]):
+        raise ValueError("Check allocation failure or the opening facts")
+    count = len(raw["explaining"]["tokens"])
+    n = len(unfinished)
+    p = softmax(np.array(first["logits"]))
+    length = len(first["tokens"])-1
+    summary = (f"Sampling until Qwen stopped. The empty-board response ended naturally after {length} tokens. "
+               f"Qwen gave pass {p[-1]:.2%} before search and estimated Black’s value at {first['values']:+.3f}. "
+               f"In a later batch {count-n}/{count} replies ended and {n} were still in progress at the last snapshot. "
+               f"The longest unfinished prefix contained {max(map(len,unfinished)):,} tokens. "
+               "The GPU ran out of memory before the first move. No training update followed.")
+    return {"id":raw["run_id"],"summary":summary,"reason":first["reasons"],"tokens":first["tokens"],
+            "length":length,"unfinished":n,"at":raw["at"],"prompt":first["prompts"],"policy":p.tolist(),
+            "wdl":first["wdl"],"value":first["values"],"resources":raw["resources"],
+            "check":"The board was empty. Qwen invented blocks for both colors and discussed checkmate, "
+                    "which is not a Go rule. White’s bonus is a score adjustment."}
+
+
+def write_sample(x,folder):
+    """Keep the text and counts including rows that never reached either readout."""
+    from .reports import resources, save
+
+    evidence = ("[Saved input, replies, hardware and error](../../../results/checks/language-sampling.json) · "
+                "[Memory review](../../reviews/35-decode-acceleration.md) · "
+                "[Rules](https://tromp.github.io/go.html)")
+    lesson = ("An unrelated decoder timing task overlapped part of the run and had finished before this error. "
+              "Both shared the GPU, so the peaks include that workload. "
+              "The old decoder continued extending the cache for every row after individual replies ended. "
+              "In the follow-up, remove completed rows and give exact stone lists and last-move facts. "
+              "Changing inputs and memory handling together precludes attributing a speed change to one factor.")
+    save(folder/"experiment.md","# Sampling with the original board diagram\n\n"+evidence+"\n\n"+x["summary"]+
+         "\n\n## Exact first prompt and response\n\n<pre>"+escape(x["prompt"],quote=False)+"</pre>\n\n<pre>"+
+         escape(x["reason"],quote=False)+"</pre>\n\n"+x["check"]+"\n\n"+lesson+"\n\n"+resources(x))
+    save(folder/"learnings.md","# Where the first sampled search failed\n\n"+x["summary"]+"\n\n"+x["check"]+
+         "\n\n"+lesson+"\n\n"+evidence)

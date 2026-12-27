@@ -81,6 +81,7 @@ class LanguagePlayer(Player):
         if self.text.config.eos_token_id!=self.codec.ends[1]:
             raise ValueError("Decoder and tokenizer disagree on end-of-text")
         self.memo = {}
+        self.answers = None
         self.replay = Replay.measured(log,self.device)
         self.eval()
         log.emit("loading", stage="ready", output=self.job.output, start=self.job.start,
@@ -89,12 +90,20 @@ class LanguagePlayer(Player):
                  move_tokens=self.codec.moves, outcome_tokens=self.codec.outcomes, backend=str(self.device),
                  decoder_widths=sorted(self.replay.enabled))
 
+    def enable_recovery(self,folder):
+        """Use a separate local store per immutable actor. The independent reload test bypasses it."""
+        from .decode_recovery import Answers
+
+        self.answers = Answers(folder,self.weights(),self.job.seed,self.codec)
+
     def restore(self, weights, export=False):
+        self.answers = None
         self.replay.clear()
         self.memo.clear()
         super().restore(weights,export)
 
     def update(self, examples, optimizer, micro):
+        self.answers = None
         self.replay.clear()
         self.memo.clear()
         return super().update(examples,optimizer,micro)
@@ -115,7 +124,7 @@ class LanguagePlayer(Player):
         self.latest_wdl = wdl.detach()
         return logits,v
 
-    def _generate(self, rows):
+    def _generate(self, rows, *, on_end=None):
         """Generate to EOS independently for each row, even across many sentences.
 
         Left padding and explicit positions follow https://huggingface.co/docs/transformers/en/llm_tutorial
@@ -147,6 +156,8 @@ class LanguagePlayer(Player):
             values = token.tolist()
             for row,t in zip(active,values,strict=True):
                 result[row].append(t)
+                if t in ends and on_end:
+                    on_end(row,result[row])
             keep = [i for i,t in enumerate(values) if t not in ends]
             if not keep:
                 return result
@@ -176,9 +187,20 @@ class LanguagePlayer(Player):
         """Batch variable-length prompts. Reuse an answer only under the same frozen weights."""
         if not prompts:
             return
-        self.log.emit("reason_prompts",prompts=prompts)
-        reasons = self._generate([self.codec.ids(q) for q in prompts])
-        items = [{"prompt":q,"tokens":r} for q,r in zip(prompts,reasons,strict=True)]
+        # A previous interruption can leave a strict subset of complete responses.
+        store = self.answers
+        ready = {q:r for q in prompts if store and (r:=store.read(q)) is not None}
+        pending = [q for q in prompts if q not in ready]
+        if ready:
+            self.log.emit("recovered_text",prompts=list(ready),tokens=list(ready.values()),
+                          reasons=[self.codec.decode(t[:-1]) for t in ready.values()])
+        if pending:
+            def save(i,tokens):
+                store.save(pending[i],tokens)
+            self.log.emit("reason_prompts",prompts=pending)
+            reasons = self._generate([self.codec.ids(q) for q in pending],on_end=save if store else None)
+            ready.update(zip(pending,reasons,strict=True))
+        items = [{"prompt":q,"tokens":ready[q]} for q in prompts]
         suffix = max(map(len,self.codec.suffixes))
         def size(item):
             return len(self.codec.ids(item["prompt"]))+len(item["tokens"])-1+suffix

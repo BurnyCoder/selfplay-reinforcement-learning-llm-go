@@ -2,10 +2,10 @@
 from statistics import median
 
 from . import az_greedy
-from .decode_check import ALL_WIDTHS, FILE, STEPS, WIDTHS, decide
+from .decode_check import ALL_WIDTHS, EXPANDED, FILE, STEPS, WIDTHS, decide
 from .registry import DESIGN, digest
 
-__all__ = ["FILE", "LINK", "checked", "describe", "write"]
+__all__ = ["EXPANDED", "FILE", "LINK", "checked", "describe", "write"]
 
 LINK = "https://github.com/"+DESIGN["github"]+"/blob/main/reports/experiments/decode-check/experiment.md"
 
@@ -38,6 +38,8 @@ def checked(r):
 def describe(r):
     """Prompt counts and teacher-forced repeats are not independent strength observations."""
     selected = checked(r)
+    isolated = r.get("design")=="all-widths"
+    condition = "without concurrent self-play" if isolated else "with a concurrent self-play job"
     count = sum(x["features"] for row in r["rows"] for x in row["comparisons"])
     times = [[row["width"],*[1000*median(row[k])/row["tokens"] for k in ("eager","replay")]]
              for row in r["rows"]]
@@ -45,9 +47,9 @@ def describe(r):
                        f"{count:,} hidden feature comparisons including repeats. "
                        f"{'All matched, including cache states.' if selected else 'Acceleration disabled.'} "
                        f"The ratio of summed median step times was {r['decision']['speedup']:.2f}× "
-                       "with a concurrent self-play job. This excludes prompt prefill, capture, sampling, "
+                       f"{condition}. This excludes prompt prefill, capture, sampling, "
                        "logging, training and search. It cannot predict end-to-end speed."),
-            "id":"decode-check","widths":list(selected),"times":times,"resources":r["resources"],
+            "id":"decode-check-compact" if isolated else "decode-check","widths":list(selected),"times":times,"resources":r["resources"],
             "completed":r["completed"],"revision":r["revision"]}
 
 
@@ -57,8 +59,10 @@ def write(x,folder):
 
     table = ["| Simultaneous rows | Ordinary ms per step | Replay ms per step |",
              "|---:|---:|---:|",*(f"| {b} | {e:.2f} | {r:.2f} |" for b,e,r in x["times"])]
+    isolated = x["id"]=="decode-check-compact"
+    source = EXPANDED if isolated else FILE
     links = ("[Design and references](../../reviews/35-decode-acceleration.md) · "
-             "[All measurements](../../../results/checks/language-decode.json) · "
+             f"[All measurements](../../../results/checks/{source.name}) · "
              f"[Source](https://github.com/{DESIGN['github']}/blob/{x['revision']}/src/go_study/decode_check.py)")
     note = ("Full attention still runs in PyTorch on the growing sequence. We replay fixed-shape "
             "linear-attention layers between these attention operations. We compared the final hidden vectors at "
@@ -68,6 +72,10 @@ def write(x,folder):
               "The difference between widths may reflect memory pressure. Future checks should run alone. "
               "This affects timing, not the recorded equality. Equality on this finite sample cannot rule out "
               "a discrepancy on new inputs or weights. A fresh implementation needs its own test.")
+    if isolated:
+        caveat = ("No other study process used the GPU. Each width is compared with its own ordinary execution. "
+                  "Changing batch membership can change floating-point results even when replay agrees within "
+                  "each shape. The probes do not cover every generated sequence or optimizer state.")
     save(folder/"experiment.md","\n\n".join(["# Unbounded decoder timing",links,x["summary"],"\n".join(table),
                                             note,caveat,resources(x)]))
     save(folder/"learnings.md","\n\n".join(["# What the decoder check measures",x["summary"],caveat,links]))
