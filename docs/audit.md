@@ -222,3 +222,17 @@ uv run --no-sync go-study compare-search $g --folder .runtime/public/runs
 ```
 
 The comparison checks the same starting export hash, source model, tokenizer IDs, settings and both game files. It counts different moves visited on the first turn of each complete game. The two conditions may finish different numbers of games before reaching the training volume. Each opening contributes once. Use [follow-up games](#follow-up-games) separately to evaluate playing strength.
+
+## Earlier boards and repetition
+
+The [history test](../reports/reviews/25-chess-history.md) compares two actual histories with identical inputs. To measure how often deleting earlier boards could have changed the legal actions during the first two training experiments, run the following against the published games. This uses the CPU and leaves the public counts untouched.
+
+```powershell
+foreach ($id in @("dev-pilot-post-A-02", "dev-control-base-A-03")) {
+    uv run --no-sync hf download BurnyCoder/qwen-go-selfplay --repo-type dataset --include "runs/$id/blocks/*.jsonl.zst" --local-dir .runtime/public
+    uv run --no-sync go-study history-masks $id --folder ".runtime/public/runs/$id"
+}
+uv run --no-sync python -m pytest -q tests/test_search_history.py
+```
+
+Read `affected` as the number of decisions where the legal set would expand, and `actions` as the total number of extra placements at those decisions. Running `history-masks` without `--folder` regenerates the record from the corresponding local games.
