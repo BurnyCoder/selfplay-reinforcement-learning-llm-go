@@ -258,8 +258,13 @@ def study_text(data,*,goal=True):
         text += "\n\n**Last operational snapshot** · "+data["snapshot"]
     if data.get("duel"):
         from .duel_report import note
+        from .language_report import baseline
 
-        text = "**Post-trained pilot** · "+note(data["duel"])+"\n\n"+text
+        pilot = data["duel"]["source"]
+        text = ("**Post-trained pilot** · "+note(data["duel"])+"\n\n**Did it beat random play?** "+
+                baseline(data)+f" [Random opponent]({GIT}/blob/main/reports/experiments/{pilot}/experiment.md) · "
+                f"[Pass counts]({GIT}/blob/main/reports/experiments/head-to-head/experiment.md"
+                "#passes-after-the-opening)\n\n"+text)
     if data.get("challenges"):
         from .challenge_report import summary
 
@@ -267,9 +272,11 @@ def study_text(data,*,goal=True):
     if data.get("projection"):
         text += "\n\n**Time estimate** · "+data["projection"]
     if goal:
-        text = ("**Development goal** · Can Qwen trained by self-play reinforcement learning with MCTS "
+        text = ("**Primary experiment going forward** · Qwen gives a reason and one move in MCTS self-play. "
+                "Can it beat uniform random play before Go training? Can reinforcement learning make it "
                 "beat its own starting checkpoint with equal search on both sides? Test both colors and "
-                "try to repeat the first majority of wins on new openings. "
+                "repeat the first searched majority on new openings. "
+                f"[Language experiment]({GIT}/blob/main/reports/runs.md#one-reason-and-one-move) · "
                 f"[Head-to-head schedule]({GIT}/blob/main/reports/runs.md#head-to-head-priority)\n\n"+text)
     return text
 
@@ -424,6 +431,20 @@ def render_reports(data,history=()):
                 "(docs/assets/decisions.png)\n\n"+short(d)+
                 f"\n\n[Exact board inputs and moves](reports/experiments/{rid}/decisions.md) · "
                 f"[Explore both decisions]({SITE}#moveTrace) · [Verify the raw games](docs/audit.md#decisions)")
+        from . import language_report as language
+
+        body += "\n\n### "+language.TITLE+"\n\n"
+        if chat:=data.get("language"):
+            name = language.NAME_TEXT
+            language.write(chat,report)
+            link = f"experiments/{name}/experiment.md"
+            body += (language.CAVEAT+"\n\n"+language.note(chat)+"\n\n"+language.examples(chat)+
+                     f"\n\n[Every prompt and answer](reports/{link}) · [Compare adapters]({SITE}#languageProbe)")
+            insights.append(language.note(chat)+f" [Language probe]({link}).")
+            extra_records.append(f"[Chat recommendations and legality checks]({name}/experiment.md).")
+        else:
+            body += language.PENDING+" [Protocol](reports/reviews/27-language-probe.md)."
+            insights.append(language.PENDING+" [Language probe](reviews/27-language-probe.md).")
         update(ROOT/"README.md","decisions",body)
         insights.append(f"[How Qwen chose a move](experiments/{rid}/decisions.md) · "
                         "A winning pass and a missed win with the same trained weights.")
@@ -729,6 +750,12 @@ def build():
                 pair["first_moves"] = describe(pair,roots)
                 if "captures" in roots:
                     pair["captures"] = capture_report(pair,roots["captures"])
+    from . import language_probe, language_report
+
+    if language_probe.FILE.exists():
+        raw = read_json(language_probe.FILE)
+        data["language"] = language_report.compact(raw)
+        data["as_of"] = max(data["as_of"],raw["completed"])
     data["projection"] = projection(data)
     write_json(RESULTS/"study.json",data)
     write_json(DOCS/"data"/"study.json",data)

@@ -391,6 +391,37 @@ function matchReplay(records){
 }
 
 // Extreme examples from the matched games. One hypothetical legal move is never scored as a game.
+/* Reproduce the separate chat answer verbatim. Legal recommendations get a board marker. */
+function languageReplay(d){
+  const pos=el("languageCase"),stage=el("languageStage"),panel=el("languageResults");
+  const names={start:"Before Go updates",first:"After the first block",final:"After the last block"};
+  for(const id of ["languageBoard","languagePrompt","languageHistory","languageAnswer","languageCheck"])
+    el(id).replaceChildren();
+  pos.replaceChildren();
+  stage.replaceChildren();
+  panel.hidden=!d;
+  put("languageNote",d?.note||"The prompts are fixed. Answers are pending.");
+  if(!d)return;
+  d.boards.forEach((b,i)=>pos.add(new Option(b.label,i)));
+  stage.onchange=()=>{
+    const b=d.boards[pos.selectedIndex],r=b.answers[stage.value];
+    draw({board:b.board,move:r.move},"languageBoard",false);
+    put("languageAnswer",r.answer);
+    put("languagePrompt",r.prompt);
+    put("languageCheck",r.finding+(r.stop==="limit"?" The answer reached the token limit.":""));
+    put("languageHistory",(b.side?b.side+" to play. ":"")+"The Go player chose "+b.played+
+      " in the game. It used the checkpoint labeled “"+names[b.active]+"”.");
+  };
+  pos.onchange=()=>{
+    const b=d.boards[pos.selectedIndex];
+    stage.replaceChildren();
+    for(const key of Object.keys(names))if(key in b.answers)stage.add(new Option(names[key],key));
+    stage.value=b.active;
+    stage.onchange();
+  };
+  pos.onchange();
+}
+
 function captureReplay(games){
   const box=el("captureReplay"),picker=el("captureCase"), view=el("captureView");
   const list=[];
@@ -531,6 +562,7 @@ function populate(){
   index=Math.max(0,Math.floor(data.example.states.length/2)-1);
   controls();render();plot();table();searchReplay();moveTrace();valueReplay();restartReplay();fixedBatch();matchReplay(data.runs);showDuel(data.duel,data.challenges);
   captureReplay([data.duel,...(data.challenges||[])]);
+  languageReplay(data.language);
 }
 
 /* Display stop and freshness separately from the last recorded move. A timestamp can

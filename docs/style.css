@@ -82,6 +82,7 @@ summary{font-weight:600;cursor:pointer}
 details pre{max-height:430px;overflow:auto;color:var(--paper);background:var(--ink);padding:22px;white-space:pre-wrap;word-break:break-word}
 /* A board prompt is a short fixed-width diagram. Keep the final rows and move cue visible. */
 #detail:has(pre){height:auto;min-height:151px;overflow:visible}
+#languageAnswer{overflow-wrap:anywhere;line-height:1.55}
 #detail pre{font:clamp(11px,3.2vw,14px)/1.25 "Consolas",monospace;color:var(--paper);margin:0;white-space:pre-wrap}
 label{color:var(--copy);font-size:14px}
 select{max-width:100%;margin-left:7px;color:var(--ink);background:var(--paper)}

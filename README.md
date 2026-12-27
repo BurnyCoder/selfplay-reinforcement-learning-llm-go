@@ -2,7 +2,13 @@
 
 **The goal is for Qwen trained by self-play reinforcement learning with Monte Carlo tree search (MCTS) to beat the same Qwen before Go training.** Both sides get the same search budget. They play each opening twice and swap colors. We retest the first trained checkpoint to win a majority of the games on a fresh set of openings. [Head-to-head run plan](reports/runs.md#head-to-head-priority) · [Decision rule](reports/reviews/17-recovery-matches.md).
 
-If none of the first three follow-ups wins a majority, we will test [Gumbel AlphaZero](https://openreview.net/pdf?id=bERaNdoegnO) earlier. It tries several candidate moves before spending more search on the most promising ones. We change how Qwen trains and give both players the same ordinary search in the match. [What we can learn from self-play chess](reports/reviews/21-chess-transfer.md) · [Checking for a chess search bug in Go](reports/reviews/25-chess-history.md) · [Conditional run matrix](reports/runs.md#conditional-gumbel-training) · [Check the algorithm](reports/reviews/24-gumbel-training.md).
+**Our new primary experiment asks Qwen for a short English reason followed by one move.** Qwen will actually play that move. It will learn by playing both sides with MCTS. Reinforcement learning with verifiable rewards (RLVR) means the Go referee can check the result of the game and a specific claim about the move. A legal answer can still be a bad move, and a win does not prove that the explanation is true.
+
+**Can this player already beat random play? Does training help?** The released [post-trained Qwen](https://huggingface.co/Qwen/Qwen3.5-0.8B) already knows how to produce language. We will measure how often it beats the same uniform-random bot before and after Go training. The main test is whether the updated player beats its own starting checkpoint with equal search and both colors. We know neither answer yet.
+
+We chose this [new priority](reports/runs.md#one-reason-and-one-move) after seeing the losses below. Those games used numerical scores alone. A [separate chat probe](reports/reviews/27-language-probe.md) asks what Qwen would recommend on recorded positions. We keep the [original preregistered study](reports/preregistration.md) intact.
+
+If none of the first three ordinary follow-ups wins a majority, we will test [Gumbel AlphaZero](https://openreview.net/pdf?id=bERaNdoegnO) earlier. It tries several candidate moves before spending more search on the most promising ones. We change how Qwen trains and give both players the same ordinary search in the match. [What we can learn from self-play chess](reports/reviews/21-chess-transfer.md) · [Checking for a chess search bug in Go](reports/reviews/25-chess-history.md) · [Conditional run matrix](reports/runs.md#conditional-gumbel-training) · [Check the algorithm](reports/reviews/24-gumbel-training.md).
 
 **First we train [post-trained Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) with search.** The model plays both Black and White on a 9×9 Go board. Before every self-play move, [AlphaZero-style Monte Carlo tree search](https://arxiv.org/pdf/1712.01815#page=3) tries 16 continuations, using Qwen’s move probabilities and estimated game outcome to guide the search.
 
@@ -12,16 +18,20 @@ If none of the first three follow-ups wins a majority, we will test [Gumbel Alph
 
 **Evaluation also starts with search enabled.** We compare the starting and trained players, then turn search off and repeat on identical openings. Do the players retain what they learned without looking ahead? That is the [preregistered primary test for Base](reports/preregistration.md#question-and-prediction). We measure the extra strength from search separately. [Execution order and rationale](reports/amendments.md).
 
-**Can the trained player beat its starting checkpoint?** The starting player already has the released Qwen weights and freshly initialized Go heads. It has had no Go self-play updates. Both players get the same search budget and swap colors on every opening. [All games by color](reports/experiments/head-to-head/experiment.md) · [Reproduce the comparison](docs/audit.md#head-to-head) · [Follow-up tests with Base and different training lengths](reports/reviews/17-recovery-matches.md).
+**How can Qwen play before Go training?** Qwen starts with its released language weights. We attach two small layers with [random weights and zero biases](src/go_study/model.py#L77-L103). One assigns a score to each board point and to pass. The other estimates the outcome. They produce numbers immediately, even though neither layer has learned Go. The [referee](src/go_study/go.py) rules out illegal moves, and [search](src/go_study/search.py) can use exact results when it reaches the end of a game. The software turns the chosen move into a coordinate. This player generates no text tokens.
+
+**What does “untrained” mean here?** We save that exact player before its first Go update. Its preferences can be consistent even when they are wrong. We also play against a [different bot that picks uniformly at random](src/go_study/bots.py#L23-L29) from the legal moves, including pass. Both Qwen checkpoints get the same search budget and swap colors on every opening. [All games by color](reports/experiments/head-to-head/experiment.md) · [Reproduce the comparison](docs/audit.md#head-to-head) · [Follow-up tests with Base and different training lengths](reports/reviews/17-recovery-matches.md).
 
 <!-- begin status -->
 **Post-trained pilot** · With search on both sides, trained Qwen lost all 32 games to its starting checkpoint. Without search the trained player scored 1.5/32 points (4.69%, wins / draws / losses = 1 / 1 / 30). The initial checkpoint scored higher in both modes. This comparison uses one development seed.
+
+**Did it beat random play?** Against a bot that picks uniformly from legal moves, Qwen won 1/8 before Go training and 0/8 afterward with search. Without search it won 0/8 before and 1/8 afterward. In the separate head-to-head games with search, White passed on 18/271 turns before training and 245/316 afterward. Frequent passing is a clue. These games alone cannot establish why the trained player lost. [Random opponent](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-pilot-post-A-02/experiment.md) · [Pass counts](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/head-to-head/experiment.md#passes-after-the-opening)
 
 **0/180 study runs evaluated** · 0/60 initial · 0/120 deferred · 0 study models trained · 180 evaluations outstanding · 3 development runs trained.
 
 Latest record **dev-control-base-A-03**. It completed 32 games and 48 optimizer updates in 62.1 minutes of recorded block time. Scores against the fixed opponents are pending. This is development evidence only.
 
-**Last operational snapshot** · 2026-12-27 08:30:43 UTC · dev-match-base · 9×9 PUCT evaluation, final checkpoint vs start, 16/64 games recorded · in progress. At 51.9 min in this process, GPU 65%, VRAM 3885.1 MiB, CPU 31.7%, system RAM 20.212 GiB.
+**Last operational snapshot** · 2026-12-27 08:53:09 UTC · dev-match-base · 9×9 DIRECT evaluation, final checkpoint vs start, 32/64 games recorded · in progress. At 74.3 min in this process, GPU 90%, VRAM 3885.1 MiB, CPU 31.5%, system RAM 20.256 GiB.
 
 **Time estimate** · Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions. In dev-pilot-post-A-02, searched matches took 53.8 min and direct matches 3.2 min. Scaling from 8 to 16 games per batch for 582,656 outstanding study games gives 1,377 h of matches at fixed time per batch or 2,754 h at fixed time per game. Including training gives 99.2 or 156.6 continuous days, respectively. Neither scenario is a bound.
 <!-- end status -->
@@ -44,6 +54,10 @@ These are two real self-play decisions by the same post-trained Qwen after its f
 **Win missed.** White to move. The network favored C9. After exploration noise, B5 ranked first. All 16 search visits went to B5. Search never tried pass, even though it had 5.49% of the original probability. The mean return for B5 was +0.252. Passing would have won immediately by 4 points. Qwen played B5 and eventually lost by 8. The continuation shows a missed guaranteed win. It does not show that the played move forced a loss.
 
 [Exact board inputs and moves](reports/experiments/dev-pilot-post-A-02/decisions.md) · [Explore both decisions](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#moveTrace) · [Verify the raw games](docs/audit.md#decisions)
+
+### What would Qwen say about this board?
+
+The separate language probe will ask the starting, first-block and final adapters for a single move with a short reason on each selected board. No answers are available yet. [Protocol](reports/reviews/27-language-probe.md).
 <!-- end decisions -->
 
 <!-- begin diagnostics -->

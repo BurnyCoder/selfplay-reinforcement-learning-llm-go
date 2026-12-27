@@ -20,8 +20,11 @@
   <div class="lead">
     <div><div class="eyebrow"><span class="spot"></span> Qwen3.5 · Reinforcement learning</div>
     <h1>Can Qwen learn Go<br>by <em>playing itself?</em></h1>
-    <p>Can training make Qwen beat its own starting checkpoint? We train with self-play and tree search on 9×9, then give both players equal search and swap colors. <a href="#headToHead">See the games</a>.</p></div>
-    <div class="scorecard"><p class="kicker">Study progress</p><div class="count"><b id="completed">–</b> <span id="denominator"></span></div>
+    <p>Our primary experiment asks Qwen for a short English reason and one move. Can it beat
+      random play before Go training? Can learning from its own 9×9 games make it beat its initial
+      weights under equal search? <a href="#languageProbe">Language test</a> ·
+      <a href="#headToHead">Earlier games without text</a>.</p></div>
+    <div class="scorecard"><p class="kicker">Original registered study</p><div class="count"><b id="completed">–</b> <span id="denominator"></span></div>
       <progress id="progress" aria-label="Completed study evaluations" value="0" max="1"></progress>
       <p class="small" id="progressNote">Reading verified results…</p>
     </div>
@@ -133,6 +136,31 @@
         <p id="tracePlay"></p></details>
       <a class="small" href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/22-decisions.md">How these examples were selected ↗</a>
     </div>
+    <div id="languageProbe" class="chart">
+      <div class="kicker">Separate chat prompt · One recommendation</div>
+      <h3>What would Qwen say about this board?</h3>
+      <p>The original Go player used scores and search. We ask Qwen a separate question with the board
+        and legal moves. These answers cannot tell us why it made a past move. In the next training
+        experiment the player will give a reason and select one move during self-play.</p>
+      <p id="languageNote">The prompts are fixed. Answers are pending.</p>
+      <div id="languageResults" hidden>
+        <div class="bar">
+          <label>Position <select id="languageCase"></select></label>
+          <label>Go training <select id="languageStage"></select></label>
+        </div>
+        <div class="matchedCase" aria-live="polite">
+          <div id="languageBoard"></div>
+          <div>
+            <strong>Qwen’s separate answer</strong>
+            <pre id="languageAnswer"></pre>
+            <p id="languageCheck"></p>
+            <p id="languageHistory" class="small"></p>
+          </div>
+        </div>
+        <details><summary>Exact chat input</summary><pre id="languagePrompt"></pre></details>
+      </div>
+      <a class="small" href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/27-language-probe.md">Selection and limits ↗</a>
+    </div>
     <div id="valueReplay" class="chart" hidden>
       <div class="kicker">Development · Signed outcomes</div>
       <h3>Did the player see the win?</h3>
@@ -221,7 +249,7 @@
     <div id="headToHead" class="chart" hidden>
       <div class="kicker">Exploratory · Matched checkpoint pairs</div>
       <h3>Can the trained player beat its starting checkpoint?</h3>
-      <p>Both players get the same search budget. Choose a mode and opening to compare decisions. The two final scores name the trained player’s color.</p>
+      <p>The starting player has the released Qwen weights and randomly initialized Go layers. It already gives scores. The referee filters illegal moves. A separate random bot picks uniformly among legal actions. Both Qwen players get the same search budget. Choose a mode and opening to compare decisions. The two final scores name the trained player’s color.</p>
       <div class="bar">
         <label id="duelChoice">Player <select id="duelCase"></select></label>
         <label>Mode <select id="duelMode"><option value="puct">With search</option><option value="direct">Direct</option></select></label>

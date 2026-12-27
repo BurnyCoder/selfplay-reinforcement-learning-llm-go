@@ -254,7 +254,13 @@ def decision_link(data,revision):
     if d:=data.get("decisions"):
         return (f"[How the post-trained pilot found a win and missed another]({GIT}/blob/{revision}/"
                 f"reports/experiments/{d['run_id']}/decisions.md) · [Interactive boards]({SITE}#moveTrace). "
-                "These show probabilities and search visits during self-play. Qwen produced no verbal rationale.")
+                "The original player starts with random Go heads on released Qwen weights. It generates "
+                "no words when it plays. Our new primary experiment trains Qwen to give a short reason "
+                "and one move in MCTS self-play. Test both initial and trained players against uniform "
+                "random play and compare them head to head with equal search. "
+                + (f"[Independent chat answers on these positions]({SITE}#languageProbe). "+data["language"]["note"]
+                   if data.get("language") else f"[Plan for the independent language probe]({GIT}/blob/{revision}/"
+                   "reports/reviews/27-language-probe.md)."))
     return ""
 
 

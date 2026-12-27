@@ -117,11 +117,12 @@ class Paper:
         self.text(self.left,self.y,title,pt,"Bold")
         self.y += 10
 
-    def p(self,text,pt=10.1,pad=0,color=INK,gap=8):
+    def p(self,text,pt=10.1,pad=0,color=INK,gap=8,*,literal=False):
         def link(match):
             index = int(match[1])
             return f'<link href="{escape(REFS[index-1][1])}" color="{GREEN}">[{index}]</link>'
-        body = re.sub(r"\[(\d+)\]",link,escape(text.replace("**","").replace("→","to")))
+        body = (escape(text).replace("\n","<br/>") if literal else
+                re.sub(r"\[(\d+)\]",link,escape(text.replace("**","").replace("→","to"))))
         style = ParagraphStyle("main",fontName="Body",fontSize=pt,leading=pt*1.38,textColor=HexColor(color))
         part = Paragraph(body,style)
         _, height = part.wrap(self.w-2*pad,self.height)
@@ -189,12 +190,13 @@ def manuscript(data,path,assets):
         "retains. The preregistered endpoint concerns the probability that a Base training seed improves "
         f"by at least {data['threshold']} percentage points against two fixed opponents [16][18]. "
         f"{c['evaluated']} of {c['jobs']} assignments have complete match records [20]. "
-        +("The primary result is pending." if not data["assessment"]["decisions"]["base-A"]["p"]
+        +("The original registered result is pending." if not data["assessment"]["decisions"]["base-A"]["p"]
           else "Section 5 reports the preregistered test."),9.7,18)
     p.head("1   Motivation and contribution")
-    p.p("Our development goal is to train Qwen through self-play so it beats its own initial network "
-        "under equal search. After the pilot loss we specified a repeat of the first majority of wins "
-        "on fresh openings. This exploratory goal is separate from the registered fixed-opponent test [16][20].")
+    p.p("After the pilot loss we prioritized a player that gives a reason and one move per turn. "
+        "We ask whether it beats uniform random play before Go training and whether training lets it "
+        "beat its own start with equal search. The earlier score-only comparisons and the original "
+        "registered test retain their own criteria [16][18][20].")
     p.p("A better search algorithm can win more games without improving its underlying player. Conversely, "
         "a learned policy might reuse the results of earlier searches on unfamiliar positions. We separate "
         "these effects by matching openings, opponents, colors and initializations and by evaluating the same "
@@ -389,12 +391,15 @@ def manuscript(data,path,assets):
         trace_page(p,data["decisions"],assets)
     if data.get("duel"):
         from .duel_report import note as duel_note
+        from .language_report import manuscript as language_page
+
+        language_page(p,data)
 
         d = data["duel"]
         p.page("Appendix   /   Exploratory comparison")
         p.head("Trained Qwen against its initial checkpoint")
         p.p(duel_note(d)+" Both players start from the same post-trained Qwen release. The initial "
-            "export contains the original Go heads and adapters before reinforcement learning [20][24].")
+            "export contains randomly initialized Go heads and the initial adapters [20][24].")
         p.figure(assets/"head-to-head.png",564/1440)
         p.p("The trained player changes color on the same board. All outcomes score that player. "
             f"Both checkpoints use {d['trials']} search traversals per turn or both choose directly. "

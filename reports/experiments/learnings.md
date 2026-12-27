@@ -19,6 +19,8 @@ The [block records](dev-timing9-post-A-01/experiment.md#training-blocks) show th
 ## Run notes
 
 <!-- begin runs -->
+The separate language probe will ask the starting, first-block and final adapters for a single move with a short reason on each selected board. No answers are available yet. [Language probe](../reviews/27-language-probe.md).
+
 [How Qwen chose a move](dev-pilot-post-A-02/decisions.md) · A winning pass and a missed win with the same trained weights.
 
 Taking the first winning second pass for Qwen would have changed 6 of 192 pilot matches and added 6 points across the scheduled games. This hypothetical total combines both checkpoints and modes. Official scores use the original moves. [Analysis protocol](../reviews/10-development-values.md).

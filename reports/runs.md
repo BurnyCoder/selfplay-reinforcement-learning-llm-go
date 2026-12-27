@@ -2,6 +2,8 @@
 
 [Machine-readable assignments](../protocol/jobs.csv) · [Design](../protocol/study.toml) · [Execution rules](preregistration.md) · [Progress](progress.md)
 
+**Primary experiment going forward · 27 December.** [One reason and one move](#one-reason-and-one-move) comes first after the Base match. The original, score-only pilot and the original registered study keep their own outcomes and denominators. [Change history](amendments.md).
+
 ## Head-to-head priority
 
 **Can self-play reinforcement learning with MCTS make Qwen beat its own pre-RL checkpoint at Go?** The opponent starts with exactly the same released text weights, Go heads and adapters as its paired candidate before its first update. Use equal search on both sides, then repeat without search. Swap colors and keep draws. The [prospective follow-up rule](reviews/17-recovery-matches.md) requires a majority of outright wins with search, followed by another majority on reserved development openings. Show match points alongside wins. Never count an inference-only advantage as an improvement learned through training.
@@ -20,18 +22,26 @@ Each pair plays the [declared schedule](reviews/17-recovery-matches.md) in both 
 
 These follow-ups take priority over the remaining fixed-opponent checks. The [original opponent panel](preregistration.md#question-and-prediction) remains a separate test of transfer to direct play. Its registered seeds and analysis stay intact. The [amendment log](amendments.md) records which outcomes were already known.
 
+## One reason and one move
+
+The [language probe](reviews/27-language-probe.md) compares the starting, first-block and final post-trained adapters without updating them. It reuses selected boards from the ordinary pilot. The original software produced coordinates from numerical scores. A separate prompt now asks for one recommendation with an English reason. Record even illegal and malformed responses. The probe never changes a match score.
+
+**Primary training and evaluation.** Start from the released post-trained Qwen before the remaining ordinary checkpoint matches. The language model already produces text. A random initialization of its numerical Go layers gives it no guarantee of strong play. Test the exact starting player and its trained version separately against a uniform-random legal opponent on identical openings and colors. Neither direction is assumed. The main outcome is the trained player's wins against its own start with identical search. Generate a short reason followed by one action on each real turn. Include search in self-play and on both sides of the comparison with the same initial player. Learn from game outcomes and checkable properties of the move. Keep all ordinary match conditions and the preregistered matrix separate. The previous ordinary results were known at this change. [Amendments](amendments.md).
+
 ## Latest verified results
 
 <!-- begin status -->
-**Development goal** · Can Qwen trained by self-play reinforcement learning with MCTS beat its own starting checkpoint with equal search on both sides? Test both colors and try to repeat the first majority of wins on new openings. [Head-to-head schedule](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/runs.md#head-to-head-priority)
+**Primary experiment going forward** · Qwen gives a reason and one move in MCTS self-play. Can it beat uniform random play before Go training? Can reinforcement learning make it beat its own starting checkpoint with equal search on both sides? Test both colors and repeat the first searched majority on new openings. [Language experiment](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/runs.md#one-reason-and-one-move) · [Head-to-head schedule](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/runs.md#head-to-head-priority)
 
 **Post-trained pilot** · With search on both sides, trained Qwen lost all 32 games to its starting checkpoint. Without search the trained player scored 1.5/32 points (4.69%, wins / draws / losses = 1 / 1 / 30). The initial checkpoint scored higher in both modes. This comparison uses one development seed.
+
+**Did it beat random play?** Against a bot that picks uniformly from legal moves, Qwen won 1/8 before Go training and 0/8 afterward with search. Without search it won 0/8 before and 1/8 afterward. In the separate head-to-head games with search, White passed on 18/271 turns before training and 245/316 afterward. Frequent passing is a clue. These games alone cannot establish why the trained player lost. [Random opponent](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-pilot-post-A-02/experiment.md) · [Pass counts](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/head-to-head/experiment.md#passes-after-the-opening)
 
 **0/180 study runs evaluated** · 0/60 initial · 0/120 deferred · 0 study models trained · 180 evaluations outstanding · 3 development runs trained.
 
 Latest record **dev-control-base-A-03**. It completed 32 games and 48 optimizer updates in 62.1 minutes of recorded block time. Scores against the fixed opponents are pending. This is development evidence only.
 
-**Last operational snapshot** · 2026-12-27 08:30:43 UTC · dev-match-base · 9×9 PUCT evaluation, final checkpoint vs start, 16/64 games recorded · in progress. At 51.9 min in this process, GPU 65%, VRAM 3885.1 MiB, CPU 31.7%, system RAM 20.212 GiB.
+**Last operational snapshot** · 2026-12-27 08:53:09 UTC · dev-match-base · 9×9 DIRECT evaluation, final checkpoint vs start, 32/64 games recorded · in progress. At 74.3 min in this process, GPU 90%, VRAM 3885.1 MiB, CPU 31.5%, system RAM 20.256 GiB.
 
 **Time estimate** · Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions. In dev-pilot-post-A-02, searched matches took 53.8 min and direct matches 3.2 min. Scaling from 8 to 16 games per batch for 582,656 outstanding study games gives 1,377 h of matches at fixed time per batch or 2,754 h at fixed time per game. Including training gives 99.2 or 156.6 continuous days, respectively. Neither scenario is a bound.
 
@@ -40,6 +50,8 @@ Latest record **dev-control-base-A-03**. It completed 32 games and 48 optimizer 
 | dev-timing9-post-A-01 | timing | 9×9 | 48 | 82 | 43.7 | Timing only | Timing only |
 | dev-pilot-post-A-02 | development | 9×9 | 1,728 | 768 | 334.4 | 0.00% → 0.00% (+0.00 pp) | 0.00% → 0.00% (+0.00 pp) |
 | dev-control-base-A-03 | development | 9×9 | 32 | 48 | 62.1 | Pending | Pending |
+
+The separate language probe will ask the starting, first-block and final adapters for a single move with a short reason on each selected board. No answers are available yet. [Language probe](reviews/27-language-probe.md).
 
 [How Qwen chose a move](experiments/dev-pilot-post-A-02/decisions.md) · A winning pass and a missed win with the same trained weights.
 
