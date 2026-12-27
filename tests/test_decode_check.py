@@ -35,7 +35,7 @@ def test_decoder_groups_follow_actual_attention_markers():
 def test_restore_recurrence_in_place_and_leave_attention_keys_alone():
     def cache(v):
         return SimpleNamespace(layers=[
-            SimpleNamespace(conv_states=[torch.tensor([v])],recurrent_states=[torch.tensor([v+1])],
+            SimpleNamespace(conv_states={0:torch.tensor([v])},recurrent_states={0:torch.tensor([v+1])},
                             cumulative_length_linear=torch.tensor(v+2)),
             SimpleNamespace(keys=torch.tensor(v+3))])
     src,dest = cache(100),cache(10)
