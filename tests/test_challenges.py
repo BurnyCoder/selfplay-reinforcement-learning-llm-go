@@ -3,7 +3,7 @@ from dataclasses import replace
 
 import pytest
 
-from go_study.challenges import CASES, Challenge, choose_repeat, next_case
+from go_study.challenges import CASES, EXTRA, Challenge, choose_repeat, next_case
 from go_study.go import replay
 from go_study.head_to_head import batches, summarize
 from go_study.openings import bank, family
@@ -46,7 +46,7 @@ def test_repeat_is_reserved_for_first_searched_majority():
     assert choose_repeat([score(base,16,12)]) is None
     failed = [score(base,13,6),score(early,16,1),score(late,4,0)]
     assert choose_repeat(failed) is None
-    assert next_case(failed) is None
+    assert next_case(failed)==EXTRA[0]
     won = [failed[0],score(early,17),score(late,32)]
     repeat = replace(early,repeat=True)
     assert choose_repeat(won)==repeat==next_case(won)
@@ -101,7 +101,7 @@ def test_scheduled_checkpoints_and_budgets_are_bound_to_source(tmp_path):
     """Reuse the actual checkpoint evaluator on a scripted 7x7 environment with lightweight rollouts."""
     from go_study.head_to_head import audit, play_matches
 
-    for case in CASES[:3]:
+    for case in CASES+EXTRA:
         spec = replace(development_spec(case.stage,7,64),trials=2)
         spec = replace(spec,job=replace(spec.job,run_id=case.name))
         space = Workspace(tmp_path/case.key,tmp_path/case.key/"work")
@@ -132,3 +132,45 @@ def test_scheduled_checkpoints_and_budgets_are_bound_to_source(tmp_path):
         with pytest.raises(ValueError):
             play_matches(spec,space,Quiet(),None,None,hashes,archive=case.archive,
                          plan=replace(case,repeat=True).plan(7),checkpoint=case.checkpoint)
+
+def test_search_training_follows_three_failures_and_stops_at_first_win():
+    """Only a failure of all scheduled players can advance to an altered search."""
+
+    initial = [score(c,16,1) for c in CASES]
+    post,base = EXTRA
+    assert next_case(initial)==post
+    assert next_case([*initial,score(post,16)])==base
+    assert next_case([*initial,score(post,16),score(base,15)]) is None
+    won = [*initial,score(post,18)]
+    repeat = replace(post,repeat=True)
+    assert choose_repeat(won)==repeat==next_case(won)
+    assert next_case([*won,score(repeat,5)]) is None
+    with pytest.raises(ValueError):
+        next_case([*won,score(base,22)])
+    with pytest.raises(ValueError):
+        next_case([*initial,score(base,22)])
+    with pytest.raises(ValueError):
+        next_case([*initial,score(post,14),score(base,20),score(repeat,21)])
+
+
+def test_matched_search_arms_use_same_actor_initialization_and_only_one_block():
+    """The search intervention must not change Qwen, the heads, the seed, or inference."""
+    from dataclasses import asdict
+
+    from go_study.challenges import check_start
+
+    for controlled,reference in zip(EXTRA,[CASES[1],CASES[0]],strict=True):
+        a = development_spec(reference.stage,9,3072)
+        g = development_spec(controlled.stage,9,3072)
+        assert reference.plan(9)==controlled.plan(9)
+        assert g.job.search=="gumbel" and a.job.search=="puct"
+        assert g.job.arm=="G" and g.blocks==1 and g.trials==16
+        assert replace(g,job=a.job)==replace(a,blocks=1)
+        assert replace(g.job,run_id=a.job.run_id,arm="A",search="puct")==a.job
+        source = {"config":asdict(a),"reload":{"exports":{"start":"a"*64},"matched":True}}
+        check_start(g,source,"a"*64)
+        with pytest.raises(ValueError):
+            check_start(g,source,"b"*64)
+        source["config"]["job"]["seed"]+=1
+        with pytest.raises(ValueError):
+            check_start(g,source,"a"*64)
