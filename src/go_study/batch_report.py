@@ -20,8 +20,8 @@ def report(d):
     url = f"https://huggingface.co/datasets/{DESIGN['hub']}/tree/main/runs/{d['run_id']}"
     lines = ["## Observations", "", note(d),"",
              f"[Actor trace and pilot files]({url}) · [Computed counts](../../results/checks/pilot-batches.json)",
-             "", "| Block | Calls | Inputs | Repeats | Changed | Different best sets | Disjoint | "
-             "Repeated at same size | Changed at same size | Exact whole calls repeated |",
+             "", ("| Block | Calls | Inputs | Repeats | Changed | Different best sets | Disjoint | "
+                  "Repeated at same size | Changed at same size | Exact whole calls repeated |"),
              "|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for b in d["blocks"]:
         fields = ("block","calls","inputs","repeat","changed","top_changed","disjoint",
