@@ -58,7 +58,7 @@
       <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/30-alphazero.md">Compare with AlphaZero ↗</a>
       · <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/31-upstream.md">Reused AlphaZero code ↗</a></p>
     <img class="diagram" src="assets/language-az.png" alt="Board to Qwen to one reason. Policy and value branches feed tree search. LoRA learns from root visits and signed results.">
-    <p><strong>We train the probability version first.</strong> In a second experiment, Qwen
+    <p><strong>We train the probability version first.</strong> In the written-score experiment, Qwen
       writes a digit from 0 to 8 for each move and for the outcome. The program supplies the labels.
       The digits are independent predictions at those labels. A higher move rating increases its prior.
       An outcome digit of 0 means loss, 4 means draw and 8 means win. Each player faces its own initial
@@ -68,6 +68,7 @@
         Qwen now receives explicit lists of Black and White stones and a statement of who played last.
         Its explanation ends only at its own message boundary. The chat template uses Qwen’s non-thinking mode. Both predictions read the visible explanation, with no separate hidden reasoning stream.</p>
     <p id="primaryStatus">Earlier matches below used numerical Go heads.</p>
+    <p id="terminalStatus" hidden></p>
     <p id="numericStatus" hidden></p>
     <article id="firstAnalysis" hidden>
       <h3>The first explanation without a length limit</h3>

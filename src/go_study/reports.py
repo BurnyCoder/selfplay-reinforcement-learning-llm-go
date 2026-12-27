@@ -278,6 +278,8 @@ def study_text(data,*,goal=True):
             text = markdown(data["matches_summary"]["rows"])+"\n\n"+text
         if numeric:=data.get("numeric_status"):
             text = f"**{numeric}** [Written scores]({az_report.link(az_report.DIGIT_RUN)})\n\n"+text
+        if terminal:=data.get("terminal_status"):
+            text = f"**{terminal}** [Pass outcomes]({az_report.link(az_report.TERMINAL_RUN)})\n\n"+text
         text = f"**{data.get('primary_status',az_report.note(data.get('az')))}** [Evidence]({az_report.LINK})\n\n"+text
         text = ("**Primary experiment** · Qwen fills the role of AlphaZero’s network. After a complete English explanation, "
                 "Qwen’s own vocabulary gives a legal policy and a value for the mover. MCTS selects one move. "
@@ -404,6 +406,16 @@ def render_reports(data,history=()):
     if diagnostic:=data.get("early_searches"):
         entry += (f"\n\n{diagnostic} [Saved visits](results/checks/language-search-prefix.json) · "
                   "[How the replay works](reports/reviews/48-search-replay.md).")
+    arm = az_report.TERMINAL_RUN
+    terminal = data.get("terminal")
+    terminal_status = data.get("terminal_status",az_report.note(terminal,arm))
+    az_report.write(terminal,report/arm,terminal_status,run=arm,first=data.get("terminal_first"))
+    extra_records.append(f"[Learning from pass outcomes]({arm}/experiment.md) · [Lessons]({arm}/learnings.md)")
+    entry += "\n\n"+az_report.brief(terminal,terminal_status)
+    entry += (f" [How the targets change](reports/terminal-protocol.md) · "
+              f"[CPU replay and training evidence]({az_report.link(arm)})")
+    if first:=data.get("terminal_first"):
+        entry += "\n\n"+az_first.brief(first,complete=bool(terminal))
     numbers = data.get("numbers")
     numeric = az_report.DIGIT_RUN
     n_status = data.get("numeric_status",az_report.note(numbers,numeric))
@@ -543,10 +555,11 @@ def render_reports(data,history=()):
     diagnostics = [r["search_diagnostics"] for r in data["runs"] if r.get("search_diagnostics",{}).get("early")]
     insights = [f"[Primary language player]({az_report.LINK}) · {status}",
                 f"[Written move scores and value]({az_report.link(numeric)}) · {n_status}"]
-    for first in (data.get("az_first"),data.get("numbers_first")):
+    insights.append(f"[Learning from pass outcomes]({az_report.link(arm)}) · {terminal_status}")
+    for first in (data.get("az_first"),data.get("terminal_first"),data.get("numbers_first")):
         if first:
             insights.append(first["summary"]+f" [Evidence]({az_report.link(az_report.identity(first))}#first-block)")
-    for language_row in (az,numbers):
+    for language_row in (az,terminal,numbers):
         if not language_row:
             continue
         for stage in ("training","evaluation"):
@@ -1017,16 +1030,28 @@ def build():
         raw = read_json(az_opening.FILE)
         data["language_opening"] = az_opening.verify(raw)
         data["as_of"] = max(data["as_of"],raw["at"])
-    from . import az_restart
+    from . import az_restart, az_shared, az_terminal
     from .az_progress import cost_note, process_totals
 
+    if az_shared.PROJECTED.exists():
+        proposal = read_json(az_shared.PROJECTED)
+        data["terminal_preview"] = {"summary":az_shared.note(proposal),"sample":proposal["sample"],
+                                    "details":az_shared.detail(proposal["sample"]),
+                                    "distinct":proposal["distinct"],"focused":proposal["focus"]["draws"]}
+
     for run,key in az_report.PLAYERS.items():
-        tag = "primary_status" if run==az_report.NAME else "numeric_status"
+        tag = {"az":"primary_status","numbers":"numeric_status","terminal":"terminal_status"}[key]
         data[tag] = az_report.note(data.get(key),run)
+        if key=="terminal" and not data.get(key) and (completed:=data.get("az",{}).get("evaluation")):
+            data[tag] = ("Terminal replay qualified to run after the probability player missed a majority."
+                         if az_terminal.needed(completed["panels"]) else
+                         "Terminal replay was not triggered. The probability player won both panels.")
         if history and history[-1]["id"].removesuffix("-evaluation")==run and data.get("snapshot"):
-            label = "Primary language" if run==az_report.NAME else "Numeric"
+            label = {"az":"Primary language","terminal":"Proven pass targets","numbers":"Numeric"}[key]
             snapshot = label+" experiment · "+status_text(history[-1],brief=True)
             data[tag] = data[tag]+" "+snapshot if data.get(key) else snapshot
+        if key=="terminal" and data.get("terminal_preview"):
+            data[tag] += " "+data["terminal_preview"]["summary"]
         interrupted = ()
         if run==az_report.NAME and az_restart.FILE.exists():
             restart = read_json(az_restart.FILE)

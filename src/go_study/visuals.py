@@ -257,7 +257,7 @@ def figures(data,folder):
         from .uniform_report import figure as uniform_figure
 
         uniform_figure(item).save(folder/"random-pass.png")
-    for key in ("az","numbers"):
+    for key in ("az","terminal","numbers"):
         if first:=data.get(key+"_first"):
             if not data.get(key):
                 az_plots.chart(az_plots.training(first)).save(folder/f"training-{first['training']['run_id']}.png")

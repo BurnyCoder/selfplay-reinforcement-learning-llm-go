@@ -323,7 +323,9 @@ The viewer displays the **prospective job register**. Its train split contains a
 
 If the probability player misses either majority, prioritize [training with verified pass outcomes]({GIT}/blob/{revision}/reports/terminal-protocol.md) using the same initial export and unchanged search for both players in the match.
 
-Language matches use search on both sides when comparing trained and starting checkpoints. Against uniform random play, only Qwen searches. After the corresponding release, run `uv run --no-sync go-study az verify --public` for the probability player or append `--digits` for the numeric version. The [CPU verifier]({GIT}/blob/{revision}/docs/audit.md#primary-language-player) uses `training-search.jsonl.zst` and, after evaluation, `evaluation-search.jsonl.zst` to replay all traversals from recorded predictions. It separately checks the original zero contribution and both updates to the adapter weights.
+{data.get("terminal_status","")}
+
+Language matches use search on both sides when comparing trained and starting checkpoints. Against uniform random play, only Qwen searches. After the corresponding release, run `uv run --no-sync go-study az verify --public` for the probability player, append `--terminal` for the conditional pass experiment or `--digits` for the numeric version. The [CPU verifier]({GIT}/blob/{revision}/docs/audit.md#primary-language-player) uses `training-search.jsonl.zst` and, after evaluation, `evaluation-search.jsonl.zst` to replay all traversals from recorded predictions. It separately checks the original zero contribution and both updates to the adapter weights.
 
 The earlier training protocol starts with post-trained Qwen3.5-0.8B on 9×9 with {data['simulations']}-simulation Monte Carlo tree search for both sides. A timing-only rule can select 7×7. Reinforcement learning uses the search visits as policy targets and the completed game as the reward, +1 for a win, 0 for a draw and -1 for a loss. The updated player generates the next block. We evaluate first with search, then without it. Base starts independently. Expert assistance is a separate later intervention.
 
