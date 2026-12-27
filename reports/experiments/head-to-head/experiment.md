@@ -32,6 +32,16 @@ Each game uses the same two [checkpoint exports](../dev-pilot-post-A-02/experime
 | 15 | J9 F6 B7 B9 A3 C1 E2 C3 C4 E9 | L | L | L | L |
 | 16 | A7 A4 J6 D8 J2 E1 H5 B5 A8 B1 | L | L | L | L |
 
+## Sensitivity to the opening sample
+
+| Trained player | Observed | Central 95% of resampled scores |
+|---|---:|---:|
+| Search | 0.00% | Constant at 0.00% |
+| Direct | 4.69% | 0.00 to 9.38% |
+| Search minus direct | -4.69 pp | -9.38 to 0.00 pp |
+
+The [calculation](../../reviews/20-opening-sensitivity.md) resamples whole openings within each length, retaining both colors and modes. The difference is in percentage points (pp). Constant scores mean reweighting these openings cannot change the result. These descriptive ranges do not cover unseen positions or training seeds.
+
 ## Passes after the opening
 
 This check was added after seeing the original pilot results. It counts every pass, including a forced pass and the passes ending each game, over all moves by that player after the opening. Longer games contribute more turns. The two checkpoints reach different boards. These fractions cannot establish what caused a loss.
