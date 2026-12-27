@@ -77,6 +77,11 @@ def snapshot(live):
         extra = {"target_updates":planned//batch,"examples":updates*batch,"target_examples":planned}
         if state=="in progress":
             extra["pace"] = pace(live,finished,cfg["blocks"])
+            # Self-play advances all active games by one ply. Completed batches have a newer collection event.
+            active,width,ply = move.get("active"),cfg.get("parallel"),move.get("ply")
+            if (move.get("block")==block and move.get("sequence",0)>collected.get("sequence",0)
+                    and all(type(x) is int and x>0 for x in (active,width,ply)) and active<=width):
+                extra.update(active=active,width=width,ply=ply)
     return {"at":live["at"],"id":rid,"phase":phase,"state":state,**extra,
             "model":job["start"],"size":cfg["size"],"trials":cfg["trials"],"volume":cfg["volume"],
             "finished":finished,"block":block,"blocks":cfg["blocks"],"updates":updates,
@@ -117,6 +122,8 @@ def status_text(row,brief=False):
             detail += f", {row['examples']:,}/{row['target_examples']:,} training positions processed"
         if row["volume"] and row["finished"]<row["blocks"] and row["positions"]:
             detail += f", {row['positions']:,} collected for a {row['volume']:,}-position sample in this block"
+        if "active" in row:
+            detail += f", {row['active']}/{row['width']} games active at move {row['ply']} in the current batch"
     text = f"{stamp} · {row['id']} · {size}×{size} {detail} · {row['state']}."
     if not brief:
         r = row["resources"]
