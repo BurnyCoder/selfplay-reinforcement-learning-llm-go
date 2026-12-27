@@ -73,6 +73,8 @@ The final move and outcome estimate are not provided in the prompt.</pre>
 **Every active batch size.** Piecewise decoder replay on NVIDIA GeForce RTX 5070 Laptop GPU. 20,054,016 hidden feature comparisons including repeats. All matched, including cache states. The ratio of summed median step times was 4.04× without concurrent self-play. This excludes prompt prefill, capture, sampling, logging, training and search. It cannot predict end-to-end speed. [Measurements](reports/experiments/decode-check-compact/experiment.md).
 
 **Generating to the end of each reply.** Padded decoder rejected. 8,852,974 of 20,193,280 hidden features differed, with 4,356 unequal cache tensors across checks. Exact-width decoder accepted. 0 of 20,193,280 hidden features differed, with 0 unequal cache tensors across checks. Step-time ratio 2.30×. Repeated teacher-forced steps only. Game time includes generation, search and other work. [Measurements](reports/experiments/partition-check/experiment.md).
+
+Reusing exact-size graphs was rejected. 60/96 changing batches matched throughout. 0 hidden features and 432 cached tensors differed across checks. The ratio of rebuilding to reuse time was 34.35× in the median pass with one step per width. The test stresses capture cost and does not measure game speed. [Measurements](reports/experiments/flow-check/experiment.md).
 <!-- end language-az -->
 
 [Primary protocol and exact loss](reports/language-protocol.md) · [Settings](protocol/language.toml) · [Design review](reports/reviews/29-language-design.md) · [Interactive comparison](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#methods)

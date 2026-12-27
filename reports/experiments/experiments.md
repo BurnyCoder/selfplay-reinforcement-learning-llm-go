@@ -40,6 +40,8 @@ A game is a full alternating trajectory through two passes. An update fits one e
 
 [Decoder projections](partition-check/experiment.md) · [Lessons](partition-check/learnings.md)
 
+[Scheduling experiment](flow-check/experiment.md) · [Lessons](flow-check/learnings.md)
+
 [Chat recommendations and legality checks](dev-language-probe-post-A-02/experiment.md).
 
 [Two self-play decisions and their exact alternatives](dev-pilot-post-A-02/decisions.md).
