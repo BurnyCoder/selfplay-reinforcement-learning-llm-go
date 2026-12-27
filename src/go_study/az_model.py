@@ -128,7 +128,7 @@ class LanguagePlayer(Player):
         mask = torch.tensor([[0]*(width-len(row))+[1]*len(row) for row in rows],device=self.device)
         positions = (mask.cumsum(-1)-1).clamp_min(0)
         cache, result = None, [[] for _ in rows]
-        done = torch.zeros(len(rows),dtype=torch.bool,device=self.device)
+        active = list(range(len(rows)))
         next_log = time.monotonic()+2
         while True:
             # Failing a request is preferable to treating an incomplete explanation as a valid target.
@@ -143,11 +143,12 @@ class LanguagePlayer(Player):
                 h,cache = self.replay.step(self.text,x,mask,positions,cache,first=mask.shape[1]==width+1)
             # Only the explanation is sampled. Both AlphaZero readouts use the raw scores.
             token = sampler.draw(F.linear(h[:,-1],self.text.embed_tokens.weight))
-            for history,t in zip(result,token.tolist(),strict=True):
-                if not history or history[-1] not in ends:
-                    history.append(t)
-            done |= token.eq(ends[0]) | token.eq(ends[1])
-            if all(history[-1] in ends for history in result):
+            # Keep the association with the original prompt when earlier rows end.
+            values = token.tolist()
+            for row,t in zip(active,values,strict=True):
+                result[row].append(t)
+            keep = [i for i,t in enumerate(values) if t not in ends]
+            if not keep:
                 return result
             if time.monotonic()>=next_log:
                 self.log.emit("explaining",tokens=result,reasons=[self.codec.decode(r) for r in result])
@@ -155,9 +156,20 @@ class LanguagePlayer(Player):
                 if x.is_cuda and torch.cuda.memory_reserved()-torch.cuda.memory_allocated()>1024**3:
                     torch.cuda.empty_cache()
                 next_log = time.monotonic()+2
-            # A row that already emitted EOS is ignored. No row ever receives another row's text.
-            x = token.masked_fill(done,pad)[:,None]
-            mask = torch.cat((mask,(~done).long()[:,None]),dim=1)
+            if len(keep)!=len(active):
+                # Use the library's beam-order operation for both recurrent layers and KV pairs.
+                # https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/cache_utils.py#L2112-L2115
+                if hasattr(self,"replay"):
+                    self.replay.clear()
+                index = torch.tensor(keep,device=self.device)
+                cache.reorder_cache(index)
+                mask = mask.index_select(0,index)
+                positions = positions.index_select(0,index)
+                token = token.index_select(0,index)
+                sampler.select(keep)
+                active = [active[i] for i in keep]
+            x = token[:,None]
+            mask = torch.cat((mask,torch.ones_like(x)),dim=1)
             positions = positions[:,-1:]+1
 
     def _fresh(self, prompts):

@@ -21,6 +21,11 @@ class Sampler:
                 or self.settings["min_p"]!=0 or self.settings["repetition_penalty"]!=1):
             raise ValueError("This sampler implements only the registered Qwen text settings")
 
+    def select(self,keep):
+        """Remove only the completed prompts, preserving random streams and token history."""
+        self.streams = [self.streams[i] for i in keep]
+        self.seen = self.seen.index_select(0,torch.tensor(keep,device=self.seen.device))
+
     def distribution(self, logits):
         """Use presence, never frequency. Keep raw tied vocabulary scores for the two readouts."""
         if self.seen is None:

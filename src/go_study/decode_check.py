@@ -12,14 +12,16 @@ from .records import Journal, now, read_json, write_json
 from .registry import LOCAL, LOGS, RESULTS, digest
 
 WIDTHS = (1,4,8,16)
+ALL_WIDTHS = tuple(range(1,17))
+EXPANDED = RESULTS/"checks"/"language-decode-compact.json"
 STEPS = 24
 FILE = RESULTS/"checks"/"language-decode.json"
 
 
-def decide(rows):
+def decide(rows,widths=WIDTHS):
     """Never relax equivalence or cherry-pick widths based on timing observations."""
     fail = {"enable":False,"speedup":None}
-    if tuple(r["width"] for r in rows)!=WIDTHS:
+    if widths not in (WIDTHS,ALL_WIDTHS) or tuple(r["width"] for r in rows)!=widths:
         return fail
     for r in rows:
         if (not r["exact"] or r["max_abs"]!=0 or r["samples"]!=2 or r["tokens"]!=2*STEPS
@@ -144,18 +146,18 @@ def main():
         raise ValueError("This revision was already measured")
     with Journal("decode-check",root=LOGS/"engineering") as log:
         result = {"revision":source["github"],"input":digest(az_greedy.FILE),"started":now(),
-                  "torch":str(torch.__version__),"gpu":torch.cuda.get_device_name(),"rows":[]}
+                  "design":"all-widths","torch":str(torch.__version__),"gpu":torch.cuda.get_device_name(),"rows":[]}
         try:
             player = LanguagePlayer(specification(),log)
             with torch.inference_mode():
-                for width in WIDTHS:
+                for width in ALL_WIDTHS:
                     result["rows"].append(benchmark(player,width,log))
                     torch.cuda.empty_cache()
         except (ValueError,RuntimeError,TypeError,AttributeError,IndexError) as error:
             result["failure"] = type(error).__name__+": "+str(error)
             raise
         finally:
-            result.update(decision=decide(result["rows"]),completed=now(),resources=log.meter.sample())
+            result.update(decision=decide(result["rows"],ALL_WIDTHS),completed=now(),resources=log.meter.sample())
             write_json(output,result)
             log.emit("decoder_check",**result)
 
