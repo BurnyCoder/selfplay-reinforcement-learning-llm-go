@@ -181,11 +181,12 @@ def match_checks(p,r):
     p.p("Keep each primary opening, Black to move, its legal moves and the weights fixed. Substitute "
         "the explanation for the next opening of the same length, wrapping within that length. "
         "Measure both outputs again before search. Total variation equals half the sum of absolute "
-        "differences in the move probabilities. A value shift is measured on the signed reward scale.",9.3)
-    p.table(["Export","Positions","New text","Top changed","Mean TV","Mean abs. shift"],
-            [(k,s["positions"],s["changed_text"],s["changed_top"],f"{s['mean_tv']:.5f}",
+        "differences in move probabilities. Value shifts use the signed reward scale. New text and "
+        "new tokens count pairs with different visible text or token sequences, ignoring end markers.",9.3)
+    p.table(["Export","Positions","New text","New tokens","Top changed","Mean TV","Mean abs. shift"],
+            [(k,s["positions"],s["changed_text"],s["changed_tokens"],s["changed_top"],f"{s['mean_tv']:.5f}",
               f"{s['mean_absolute_value_change']:.5f}") for k,s in ev["reason_effect"].items()],
-            [.15,.14,.15,.18,.16,.22],18,8.4)
+            [.11,.13,.12,.15,.16,.125,.205],18,8.0)
     d = ev["difference"]
     lo,hi = d["interval"]
     p.p(f"Change in point rate against uniform, final minus start, {100*d['change']:+.2f} percentage "

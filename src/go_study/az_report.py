@@ -280,8 +280,9 @@ def evaluation(ev):
     text.extend(["",details(ev["panels"]),"","[Definitions and scope](../../reviews/51-pass-decisions.md)",
                  "","## Reason replacement"])
     for k,r in ev["reason_effect"].items():
-        text.extend(["",(f"**{k}** · On {r['positions']} fixed Black positions, {r['changed_text']} donor reasons "
-                     f"differed. The top policy choice changed {r['changed_top']} times. Mean total variation "
+        text.extend(["",(f"**{k}** · On {r['positions']} fixed Black positions, {r['changed_text']} visible explanations "
+                     f"and {r['changed_tokens']} token sequences differed after removing the end marker. "
+                     f"The top policy choice changed {r['changed_top']} times. Mean total variation "
                      f"distance was {r['mean_tv']:.5f} and mean absolute value shift was "
                      f"{r['mean_absolute_value_change']:.5f}.")])
     if shared := ev.get("shared"):
