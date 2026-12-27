@@ -84,6 +84,9 @@ def main(argv=None):
     contrast = sub.add_parser("compare-search",help="Verify the matched Gumbel and PUCT opening counts")
     contrast.add_argument("run",type=run_id)
     contrast.add_argument("--folder",type=Path,help="Directory containing both public run folders")
+    history = sub.add_parser("history-masks",help="Measure the effect of earlier boards on legal self-play moves")
+    history.add_argument("run",type=run_id)
+    history.add_argument("--folder",type=Path,help="Verify against a public run folder without writing")
     visits = sub.add_parser("root-visits",help="Reconstruct the first PUCT traversal on frozen games")
     visits.add_argument("run",type=run_id)
     visits.add_argument("--folder",type=Path,help="Verify against an independent public data download")
@@ -195,6 +198,11 @@ def main(argv=None):
         if result!=saved["matched_search"]:
             raise ValueError("Mismatched first searches")
         print(json.dumps(result,indent=2))
+        return
+    if args.command=="history-masks":
+        from .history_audit import run
+
+        print(json.dumps(run(args.run,args.folder),indent=2))
         return
     if args.command=="root-visits":
         from .root_visits import run
