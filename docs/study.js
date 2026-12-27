@@ -714,6 +714,11 @@ function populate(){
     if(first)box.append(make("p",experiment.summary),make("p",experiment.timing));
     if(!complete)charts.push(["training","Losses, signed reward and search diversity"]);
     if(experiment.evaluation)charts.push(["match","Paired scores with opening intervals"]);
+    if(experiment.selfplay_comparison){
+      charts.push(["shared","What changed on the same self-play inputs?"]);
+      for(const line of data[experiment===data.az?"az_comparison":"numbers_comparison"])
+        box.append(make("p",line));
+    }
     if(first&&experiment.case){
       box.append(make("h4","Which point did White just occupy?"),make("p",experiment.case));
       charts.push(["first","White plays G3 and Black then recommends the same occupied point"]);

@@ -1,6 +1,7 @@
 """One record for the primary player, separate from the original study matrix."""
 from statistics import mean
 
+from . import az_compare
 from .az_passes import markdown as pass_table
 from .registry import DESIGN, RESULTS, digest
 from .verbal import CFG, DIGIT_RUN, NAME, settings
@@ -195,6 +196,7 @@ def plots(row,prefix):
 
     alt = {"training":"Losses, signed replay rewards and visited moves",
            "examples":"Board, network favorite and move played by search",
+           "shared":"Pass probabilities and mover values on identical self-play inputs",
            "match":"Paired wins, draws, losses and point rates with opening intervals"}
     return "\n\n".join(f"![{alt[name.split('-')[0]]} for {identity(row)}]({prefix}{name})" for name in images(row))
 
@@ -205,6 +207,8 @@ def brief(row,status=None):
     if row:
         run = identity(row)
         text += "\n\n"+plots(row,"docs/assets/")
+        if row.get("selfplay_comparison"):
+            text += "\n\n"+"\n\n".join(az_compare.notes(row))
         if "evaluation" in row:
             text += "\n\n"+pass_table(row["evaluation"]["panels"])
             text += f" [Details]({link(run)}#when-did-each-player-pass)"
@@ -223,6 +227,7 @@ def card(row,revision):
     """Publish the exact label space, release identity and examples with the LoRA exports."""
     run = identity(row)
     protocol = "numeric" if run==DIGIT_RUN else "language"
+    inputs = "\n\n".join(az_compare.notes(row)) if row.get("selfplay_comparison") else ""
     readout = ("Qwen writes one digit per move and one for the outcome. The legal move scores are "
                "normalized with softmax. Subtract four from the last digit and divide by four to obtain "
                "the value. The backward pass uses a biased straight-through gradient."
@@ -243,6 +248,8 @@ tags:
 # Qwen as the policy and value network for Go
 
 {note(row)}
+
+{inputs}
 
 {pass_table(row["evaluation"]["panels"]) if "evaluation" in row else ""}
 
@@ -393,6 +400,9 @@ def write(row,folder,status=None,opening=None,early=None,*,run=NAME,first=None):
             parts.append(rating_table(row["observed"]["blocks"]))
         if "tree_replay" in row:
             parts.append(searches(row))
+        if row.get("selfplay_comparison"):
+            parts.append(az_compare.report(row))
+            lesson += "\n\n"+"\n\n".join(az_compare.notes(row))
         for k in ("training","evaluation"):
             if k in row:
                 if k=="evaluation":
