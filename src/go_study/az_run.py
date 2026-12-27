@@ -267,9 +267,15 @@ def freeze(spec,space,*,verify_only=False):
             "losses":data["audit"]["replay"],"evaluated":"evaluation" in data}
 
 
-def dispatch(stage, folder=None, *, digits=False):
+def dispatch(stage, folder=None, *, digits=False, public=False):
     """Keep evaluation and publishing opt-in separate from fitting the first actor."""
     spec = specification(DIGIT_RUN if digits else NAME)
+    if public:
+        if stage!="verify" or folder is not None:
+            raise ValueError("Use --public with verify and without --folder")
+        from .az_public import verify
+
+        return verify(spec)
     space = Workspace.for_job(spec.job)
     if folder is not None:
         if stage!="verify":
