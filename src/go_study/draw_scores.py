@@ -146,14 +146,14 @@ def report(d):
         lines.append(f"| {b['block']} | {b['games']} | {b['moves']:,} | {b['black_passes']} / "
                      f"{b['white_passes']} | {b['draws']} | {b['no_removals']} | {b['no_empty']} | "
                      f"{b['neither']} | {mean} | {b['selected_draws']:,} / {b['selected']:,} |")
-    lines += ["","Passes include the final two and cover all games. The next four counts and mean concern "
-              "draws. Each selected move from a draw has value target zero. The last column counts "
-              "positions, so games with more moves can contribute more labels.","",
-              "[Counts and example histories](../../results/checks/pilot-draws.json) · "
-              "[Replay code](../../src/go_study/draw_scores.py)"]
+    lines += ["",("Passes include the final two and cover all games. The next four counts and mean concern "
+                   "draws. Each selected move from a draw has value target zero. The last column counts "
+                   "positions, so games with more moves can contribute more labels."),"",
+              ("[Counts and example histories](../../results/checks/pilot-draws.json) · "
+               "[Replay code](../../src/go_study/draw_scores.py)")]
     for key,ex in examples(d["blocks"]).items():
         label = "both conditions" if key=="both" else "at least one removal or awarded point"
         moves = " ".join(coordinate(ex["size"],m) for m in ex["moves"])
-        lines += ["",f"### Example game with {label}","",f"`{ex['id']}`. Black plays first. "
-                  "The moves alternate, including passes.","",moves]
+        lines += ["",f"### Example game with {label}","",(f"`{ex['id']}`. Black plays first. "
+                  f"The moves alternate, including passes. {moves}")]
     return "\n".join(lines)
