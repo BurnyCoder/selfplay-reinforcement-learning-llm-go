@@ -31,6 +31,11 @@ class Challenge:
         return "dev-match-"+self.key+("-repeat" if self.repeat else "")
 
     @property
+    def label(self):
+        title = {"base":"Base, first block","post-first":"Post, first block","post-final":"Post, final"}[self.key]
+        return title+(" (repeat)" if self.repeat else "")
+
+    @property
     def archive(self):
         return self.name+".jsonl.zst"
 
@@ -107,7 +112,7 @@ def completed(root=FOLDER):
         spec,weights,blocks,job,plan,checkpoint,archive = case.inputs()
         saved = compact(d,spec,weights,plan=plan,source=job.run_id)
         updates = sum(b["examples"] for b in blocks)//BATCH
-        records.append(dict(saved,key=case.key,repeat=case.repeat,checkpoint=checkpoint,
+        records.append(dict(saved,key=case.key,repeat=case.repeat,checkpoint=checkpoint,label=case.label,
                             archive=archive,blocks=len(blocks),updates=updates))
         remaining.remove(path)
     return records

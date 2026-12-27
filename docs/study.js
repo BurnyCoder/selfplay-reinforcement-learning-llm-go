@@ -327,7 +327,7 @@ function fixedBatch(){
     put("fitPrompt",p.prompt);
     put("fitOutput","Search target "+p.target+". Initial move "+p.initial_move+" with value "+
       sign(p.initial_value,3)+". Final move "+p.final_move+" with value "+sign(p.final_value,3)+
-      ". Observed outcome "+sign(p.outcome,0)+". Final KL "+num(s.final.position_kl[i],4)+" nats.");
+      ". Observed outcome "+sign(p.outcome,0)+". Final KL "+s.final.position_kl[i].toPrecision(4)+" nats.");
   };
   select.onchange();
   el("fitGraph").src="assets/fit.png";
@@ -366,8 +366,24 @@ function matchReplay(records){
 }
 
 /* Final board pairs share one opening. Scores always refer to the trained player. */
-function showDuel(d){
-  if(!d)return;
+function showDuel(original,more=[]){
+  if(!original)return;
+  // All results are paired within a checkpoint. Only the reserved repeat has a second set of openings.
+  const choices=[original,...more], picker=el("duelCase");
+  picker.replaceChildren();
+  for(const entry of choices)picker.add(new Option(entry.label||"Post, original test",entry.id));
+  picker.selectedIndex=choices.length-1;
+  el("duelChoice").hidden=!more.length;
+  picker.onchange=()=>{
+    const row=choices[picker.selectedIndex];
+    const folder=row.key?row.id:"head-to-head";
+    el("duelReport").href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/"+folder+"/experiment.md";
+    showPair(row);
+  };
+  picker.onchange();
+}
+
+function showPair(d){
   const opening=el("duelOpening"),mode=el("duelMode");
   opening.replaceChildren();
   d.openings.forEach((h,i)=>opening.add(new Option((i+1)+" · "+h.length+" moves",i)));
@@ -418,7 +434,7 @@ function populate(){
   }
   if(!data.runs.length) el("run").add(new Option("Awaiting Qwen",""));
   index=Math.max(0,Math.floor(data.example.states.length/2)-1);
-  controls();render();plot();table();searchReplay();valueReplay();restartReplay();fixedBatch();matchReplay(data.runs);showDuel(data.duel);
+  controls();render();plot();table();searchReplay();valueReplay();restartReplay();fixedBatch();matchReplay(data.runs);showDuel(data.duel,data.challenges);
 }
 
 /* Display stop and freshness separately from the last recorded move. A timestamp can

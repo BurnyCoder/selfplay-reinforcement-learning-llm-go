@@ -101,13 +101,26 @@ def write(d,folder):
     """Keep opening-level evidence and the overlap sensitivity next to the experiment."""
     from .reports import resources, save
 
-    lines = ["# Did the trained player beat its starting checkpoint?","",note(d),"",
-             "![Every paired game from the trained side](../../../docs/assets/head-to-head.png)","",
-             ("Each game uses the same two [post-trained pilot exports](../"+d["source"]+"/experiment.md). "
+    title = "Did the trained player beat its starting checkpoint?"
+    asset,design,scores = "head-to-head","16-head-to-head","checks/head-to-head"
+    method = "head-to-head"
+    archive = ""
+    if d.get("key"):
+        from .reports import HUB
+
+        asset,design,method = d["id"],"17-recovery-matches","follow-up-games"
+        scores = "challenges/"+asset
+        title = f"{d['label']} against its starting player"
+        archive = (f" [Complete game archive]({HUB}/resolve/main/runs/{d['source']}/{d['archive']}). "
+                   f"Training through this export used {d['updates']:,} optimizer updates.")
+    lines = ["# "+title,"",note(d),"",
+             f"![Every paired game from the trained side](../../../docs/assets/{asset}.png)","",
+             ("Each game uses the same two [checkpoint exports](../"+d["source"]+"/experiment.md). "
               f"Both players get {d['trials']} search traversals per turn or both play directly. "
               "Each opening is played twice per mode, swapping colors. One win earns a point and a draw earns half. "
-              "All columns score the final checkpoint. [Exploratory design](../../reviews/16-head-to-head.md) · "
-              "[Reproduction](../../../docs/audit.md#head-to-head) · [Raw scores](../../../results/checks/head-to-head.json)."),"",
+              f"All columns score the trained checkpoint. [Exploratory design](../../reviews/{design}.md) · "
+              f"[Reproduction](../../../docs/audit.md#{method}) · [Raw scores](../../../results/{scores}.json)."
+              +archive),"",
              "| Mode | Black points | White points | Total | Score | After overlap exclusion |",
              "|---|---:|---:|---:|---:|---:|"]
     for mode in MODES:
@@ -126,7 +139,7 @@ def write(d,folder):
         lines.append(f"| {i+1} | {moves} | "+" | ".join(outcomes)+" |")
     counts = pass_counts(d)
     lines += ["","## Passes after the opening","",
-              ("This descriptive check was added after seeing the results. It counts every pass, including "
+              ("This check was added after seeing the original pilot results. It counts every pass, including "
                "a forced pass and the passes ending each game, over all moves by that player after the "
                "opening. Longer games contribute more turns. The two checkpoints reach different boards. "
                "These fractions cannot establish what caused a loss."),"",
@@ -140,5 +153,5 @@ def write(d,folder):
     save(folder/"learnings.md","# What did the comparison show?\n\n"+note(d)+
          " Scores above half favor the trained player and those below half favor the starting player. "
          "Each mode uses the same openings. A difference could reflect an error specific to one opponent. "
-         "The [fixed opponents](../"+d["source"]+"/experiment.md#matched-evaluation) test a different question. "
+         "The [fixed opponents](../../preregistration.md#matches-and-leakage) test a different question. "
          "[All games and exclusions](experiment.md)")
