@@ -67,7 +67,7 @@ def test_scheduled_checkpoints_and_budgets_are_bound_to_source(tmp_path):
         spec = replace(spec,job=replace(spec.job,run_id=case.name))
         space = Workspace(tmp_path/case.key,tmp_path/case.key/"work")
         hashes = {"start":"a"*64,case.checkpoint:"b"*64}
-        args = dict(plan=case.plan(7),checkpoint=case.checkpoint)
+        args = {"plan":case.plan(7),"checkpoint":case.checkpoint}
         play_matches(spec,space,Quiet(),Scripted(),Scripted(),hashes,archive=case.archive,**args)
         games = list(read_lines(space.raw/case.archive))
         assert {g["checkpoint"] for g in games}=={case.checkpoint}
