@@ -312,6 +312,14 @@ function showProgress(row) {
     put("phaseDetail",row.loading?.stage||"Local development check");
     return;
   }
+  if(row.starting?.phase==="fit"){
+    const steps=Math.max(row.checkpoint?.updates||0,row.resumed?.updates||0,row.update?.step||0);
+    track(steps,cfg.updates);
+    put("operation","Fixed batch · "+steps+" / "+cfg.updates+" updates");
+    put("phaseDetail","Repeating the same "+cfg.batch+" positions to check learning. "+
+      (row.verified?"Diagnostic complete. No matches scored.":"Separate from study self-play."));
+    return;
+  }
   if(matches){
     const sample=row.matches;
     const label=row.move?.mode==="direct"?"Direct":"Search";

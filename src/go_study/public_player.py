@@ -29,7 +29,15 @@ def checkpoint(frozen,name,fetch=hf_hub_download):
     """The expected hash is from the project, independent of the file supplied by the Hub."""
     job = frozen["config"]["job"]
     exports = frozen["reload"]["exports"]
-    if name not in ("start","first","final") or name not in exports:
+    if name=="fixed":
+        from .fit_check import RESULT
+
+        diagnostic = read_json(RESULT) if RESULT.is_file() else {}
+        if (job["band"] or job["run_id"]!=diagnostic.get("source_run") or
+                exports.get("start")!=diagnostic.get("start_sha256")):
+            raise ValueError("No matching diagnostic weights for this player")
+        exports = {"fixed":diagnostic["fixed_sha256"]}
+    if name not in ("start","first","final","fixed") or name not in exports:
         raise ValueError("No matching checkpoint in the published evidence")
     path = Path(fetch(repo_id=repository(job),filename=f"{job['run_id']}/{name}.safetensors",
                       token=False,cache_dir=CACHE))

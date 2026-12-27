@@ -83,6 +83,26 @@ def summarize(rows, trace, final):
             "reference":assess(rows,trace[0]),"uniform":assess(rows,uniform),"final":endpoint}
 
 
+def check(d):
+    """Recompute all metrics and compare the last predictions to a fresh reload."""
+    for k in ("values","logits"):
+        a,b = (np.asarray(d[name][k]) for name in ("final","reload"))
+        if a.shape!=b.shape or not np.allclose(a,b,rtol=1e-5,atol=1e-5):
+            raise ValueError("Fixed-batch checkpoint failed the reload test")
+    # Permit round-off differences across CPU libraries. A decision and move choice must match exactly.
+    expected = summarize(d["rows"],d["trace"],d["final"])
+
+    def same(a,b):
+        if isinstance(a,dict):
+            return isinstance(b,dict) and set(a)==set(b) and all(same(v,b[k]) for k,v in a.items())
+        if isinstance(a,(bool,int)):
+            return type(a) is type(b) and a==b
+        return np.shape(a)==np.shape(b) and np.allclose(a,b,atol=1e-12,rtol=1e-12)
+
+    if not same(expected,d["summary"]):
+        raise ValueError("Fixed-batch summary differs from recorded predictions")
+
+
 def verify(folder=None):
     """Derive prompts and targets from the released games, then recompute every logged loss."""
     d = read_json(RESULT)
@@ -96,6 +116,7 @@ def verify(folder=None):
             or block["raw_sha256"]!=d["raw_sha256"] or block["selection_sha256"]!=d["selection_sha256"]):
         raise ValueError("The fixed-batch check must use the evaluated post-trained pilot initialization")
     fresh = balanced(examples(Path(folder) if folder else LOCAL/run,1,block))
-    if fresh!=d["rows"] or summarize(fresh,d["trace"],d["final"])!=d["summary"]:
+    if fresh!=d["rows"]:
         raise ValueError("Could not reproduce the fixed-batch result")
+    check(d)
     return d["summary"]

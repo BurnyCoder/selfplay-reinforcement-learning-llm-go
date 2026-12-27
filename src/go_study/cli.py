@@ -31,6 +31,10 @@ def main(argv=None):
     lock = sub.add_parser("lock",help="Freeze the measured study conditions once, before the first study job")
     lock.add_argument("--check",action="store_true",help="List outstanding development steps without writing")
     sub.add_parser("train",help="Train the next registered job after the protocol lock")
+    fit = sub.add_parser("fit-check",help="Check whether the pilot can memorize four fixed examples")
+    action = fit.add_mutually_exclusive_group()
+    action.add_argument("--train",action="store_true",help="Run or resume the development diagnostic on CUDA")
+    action.add_argument("--folder",type=Path,help="Verify against the released pilot game folder on CPU")
     pause = sub.add_parser("pause",help="Save and exit the named active training or evaluation worker")
     pause.add_argument("run",type=run_id)
     restart = sub.add_parser("resume",help="Resume interrupted training with the same configuration")
@@ -40,7 +44,7 @@ def main(argv=None):
     evaluate.add_argument("--backend",choices=["cuda","eigen"],default="cuda")
     play = sub.add_parser("play",help="Restore a public player and search a legal move history")
     play.add_argument("run",type=run_id)
-    play.add_argument("--checkpoint",choices=("start","first","final"),default="final")
+    play.add_argument("--checkpoint",choices=("start","first","final","fixed"),default="final")
     play.add_argument("--moves",nargs="*",default=[],metavar="POINT")
     replay = sub.add_parser("replay",help="Independently replay one saved game")
     replay.add_argument("file",type=Path)
@@ -63,6 +67,11 @@ def main(argv=None):
     release.add_argument("stage",choices=("preflight","trained","evaluated"))
     release.add_argument("run",type=run_id,nargs="?")
     args = parser.parse_args(argv)
+    if args.command=="fit-check" and not args.train:
+        from .fit_check import verify
+
+        print(json.dumps(verify(args.folder),indent=2))
+        return
     if args.command=="pause":
         from .records import request_pause
 
@@ -165,6 +174,10 @@ def main(argv=None):
             from .study_lock import create
 
             print(json.dumps(create(),indent=2))
+        elif args.command=="fit-check":
+            from .fit_run import train
+
+            train()
         elif args.command=="play":
             from .public_player import play as decide
 
