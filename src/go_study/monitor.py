@@ -1,6 +1,7 @@
 """Read-only loopback view of public docs plus one live, locally produced journal snapshot."""
 import mimetypes
 import os
+import re
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
@@ -10,6 +11,22 @@ from .records import encoded, read_json
 from .registry import LOGS, ROOT
 
 SITE = ROOT/"docs"
+
+
+def video_range(header,size):
+    """Serve one byte interval, counting both ends. Ignore malformed or multipart ranges.
+    https://www.rfc-editor.org/rfc/rfc9110.html#section-14.1.2
+    """
+    match = re.fullmatch(r"bytes=([0-9]{0,20})-([0-9]{0,20})",header,re.IGNORECASE)
+    if not match or match.groups()==("",""):
+        return None
+    first,last = match.groups()
+    if not first:
+        return max(0,size-int(last)),size
+    start = int(first)
+    if last and int(last)<start:
+        return None
+    return start,min(size,int(last)+1) if last else size
 
 
 def server(port,live):
@@ -49,7 +66,25 @@ def server(port,live):
             else:
                 self.send_error(404)
                 return
-            self.send_response(200)
+            # Seeking needs a partial response even when the browser initially requests bytes=0-.
+            # https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Range_requests
+            if key.endswith(".webm"):
+                size = len(body)
+                span = None if "If-Range" in self.headers else video_range(self.headers.get("Range",""),size)
+                if span is None:
+                    self.send_response(200)
+                elif span[0]>=size:
+                    self.send_response(416)
+                    self.send_header("Content-Range",f"bytes */{size}")
+                    body = b""
+                else:
+                    start,end = span
+                    self.send_response(206)
+                    self.send_header("Content-Range",f"bytes {start}-{end-1}/{size}")
+                    body = body[start:end]
+                self.send_header("Accept-Ranges","bytes")
+            else:
+                self.send_response(200)
             self.send_header("Content-Type",content)
             self.send_header("Cache-Control","no-store")
             self.send_header("Content-Length",str(len(body)))
