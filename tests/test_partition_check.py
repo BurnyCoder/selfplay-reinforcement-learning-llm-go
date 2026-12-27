@@ -43,3 +43,24 @@ def test_invalid_or_incomplete_timing_does_not_authorize_replay():
         result(raw)
     with pytest.raises(ValueError):
         choose_mode({"shared":evidence(),"exact":evidence()})
+
+def test_only_verified_candidate_activates_and_summary_keeps_failed_trials():
+    from go_study import az_greedy
+    from go_study.partition_report import describe, validated
+    from go_study.registry import digest
+
+    first,second = evidence(),evidence()
+    first["shrinking"][3].update(unequal_cache_tensors=1,exact=False)
+    for trial in (first,second):
+        trial["decision"] = result(trial)
+    raw = {"trials":{"shared":first,"exact":second},"mode":"exact","gpu":"test","torch":"test",
+           "resources":{},"revision":"abc","input":digest(az_greedy.FILE),"completed":"now"}
+    assert validated(raw)=="exact"
+    assert list(describe(raw)["modes"])==["shared","exact"]
+    assert not describe(raw)["modes"]["shared"]["enable"]
+    for key,value in (("input","changed"),("mode","shared"),("failure","error")):
+        with pytest.raises(ValueError):
+            validated({**raw,key:value})
+    second["decision"]["enable"] = False
+    with pytest.raises(ValueError):
+        validated(raw)
