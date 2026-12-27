@@ -20,6 +20,7 @@ def test_pending_release_has_no_invented_scores():
     data.update(snapshot="Dated snapshot",projection="Conditional cost")
     card = dataset_card(data,"revision").decode()
     assert study_text(data) in card
+    assert "beat its own starting checkpoint" in card and "equal search" in card
     assert "Dated snapshot" in card and "Conditional cost" in card
     assert sum(r["jobs"] for r in data["arms"])==180
     assert data["example"]["states"][0]["board"][0]=="........."
