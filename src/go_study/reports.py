@@ -257,6 +257,10 @@ def study_text(data,*,goal=True):
         from .duel_report import note
 
         text = "**Post-trained pilot** · "+note(data["duel"])+"\n\n"+text
+    if data.get("challenges"):
+        from .challenge_report import summary
+
+        text = summary(data["challenges"])+"\n\n"+text
     if data.get("projection"):
         text += "\n\n**Time estimate** · "+data["projection"]
     if goal:
@@ -478,6 +482,19 @@ def render_reports(data,history=()):
                    "[Reproduce the check](docs/audit.md#head-to-head)\n\n"
                    "![Game outcomes for the trained player by color and mode](docs/assets/head-to-head.png)\n\n"
                    +diagram)
+    if data.get("challenges"):
+        from .challenge_report import report as paired_games
+
+        records = data["challenges"]
+        details = paired_games(records,report)
+        latest = records[-1]
+        insights.insert(0,details)
+        extra_records.extend(f"[{r['label']} against its own start]({r['id']}/experiment.md)." for r in records)
+        diagram = (details.replace("](experiments/","](reports/experiments/")+
+                   f"\n\n[Explore the game pairs]({SITE}#headToHead) · "
+                   "[Schedule and decision rule](reports/reviews/17-recovery-matches.md)\n\n"
+                   f"![{latest['label']} against its starting weights](docs/assets/{latest['id']}.png)\n\n"
+                   +diagram)
     update(ROOT/"README.md","diagnostics",diagram)
     active = history[-1]["id"] if (history and data.get("snapshot") and history[-1]["state"]=="in progress") else None
     sections = (main,run,*insights,timing_table(data["runs"]),pilot_table(data,active),
@@ -598,6 +615,13 @@ def build():
         data["duel"] = check_pairs(read_json(duel),spec,weights)
         data["as_of"] = max(data["as_of"],data["duel"]["at"])
         if history and history[-1]["id"]==data["duel"]["id"]:
+            data.pop("snapshot",None)
+    from .challenges import completed
+
+    if pairs:=completed():
+        data["challenges"] = pairs
+        data["as_of"] = max(data["as_of"],pairs[-1]["at"])
+        if history and history[-1]["id"]==pairs[-1]["id"]:
             data.pop("snapshot",None)
     data["projection"] = projection(data)
     write_json(RESULTS/"study.json",data)

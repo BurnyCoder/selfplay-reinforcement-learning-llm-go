@@ -124,6 +124,22 @@ uv run --no-sync go-study head-to-head --folder ".runtime/head/runs/$run"
 
 To generate or resume the separate check on the original training machine after the evaluated release, use `uv run --no-sync go-study head-to-head --play`. To pause safely, use `uv run --no-sync go-study pause dev-pair-post-A-02`. After completion, `go-study head-to-head` defaults to local read-only verification and cannot overwrite the comparison. The raw archive belongs to the source pilot. No supplementary game counts toward the [registered endpoints](../reports/preregistration.md).
 
+## Follow-up games
+
+[Planned pairs and order](../reports/runs.md#head-to-head-priority) · [Decision and holdout](../reports/reviews/17-recovery-matches.md) · [Selection and replay](../src/go_study/challenges.py). These comparisons use the [same two-player match loop](../src/go_study/head_to_head.py) as the original head-to-head check. Every trained player faces **its own** untrained Go initialization, including the identical language release. Only the trained weights change within a comparison. Scores in the follow-up table always belong to that trained checkpoint.
+
+After a result is published, run this from a checkout of the matching public revision. The example uses Base. The export directory contains the game records used to check training overlap in addition to the match archive. The verifier only reads data.
+
+```powershell
+$run = "dev-control-base-A-03"
+hf download BurnyCoder/qwen-go-selfplay --repo-type dataset --include "runs/$run/*" --local-dir .runtime/head
+uv run --no-sync go-study challenge base --folder ".runtime/head/runs/$run"
+```
+
+For the post-trained pilot substitute `dev-pilot-post-A-02` for the source directory and use `post-first` or `post-final`. Only training data seen through the selected export count toward leakage. A reserved replication appends `-repeat` to its qualifying key. Each [comparison record](../results/study.json) includes the export hashes, complete moves, opening families, scores, samples of device use and the hash of the raw game file. Each game record includes both players' actual decisions. An opening or checkpoint substitution fails verification. Public game replays check saved moves and budgets. They cannot recompute hidden state activations from saved decisions.
+
+On the training machine after verified publication of the model, `uv run --no-sync go-study challenge base --play` plays or resumes the next allowed comparison. For a safe pause use `uv run --no-sync go-study pause dev-match-base`. Substitute the corresponding key for later cases. The evidence lives in `results/challenges/dev-match-KEY.json`, the raw archive in the source run's folder. Run `uv run --no-sync go-study status` followed by `uv run --no-sync go-study report --screenshots`, review the results and publish the source player again under its existing release stage. Each completed comparison has its own report, figure and game archive. Keep the ordinary fixed-opponent evaluation independent.
+
 ## Paired matches
 
 The [match review](../reports/reviews/12-paired-examples.md) fixes the example by schedule. The [paired verifier](../src/go_study/paired_play.py) recomputes the signed results, official scores and opening comparisons from the [evaluation archive](../src/go_study/evidence.py). For every evaluated run it reconstructs [passes and game lengths](../reports/reviews/15-early-passes.md) after the assigned opening. It checks which moves had alternatives, with separate totals by color and opponent. Its extra terminal replay covers only the main post-trained development pilot. It scores the first winning second pass for the learner. A win already taken, a win delayed and a game without such a choice all add zero points. The resulting hypothetical totals have no role in the registered test.
