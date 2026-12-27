@@ -147,6 +147,20 @@ def measure(folder):
     return {"run_id":PILOT.run_id,"sha256":digest(trace),"blocks":blocks,"timing":timing}
 
 
+def check(d,values):
+    """Tie the trace to the independently verified outcome sample and reject impossible totals."""
+    if (d["run_id"]!=PILOT.run_id or values["run_id"]!=d["run_id"] or len(d["blocks"])!=PREFIX
+            or len(values["blocks"])<PREFIX):
+        raise ValueError("Wrong pilot prefix")
+    for i,(b,v) in enumerate(zip(d["blocks"],values["blocks"][:PREFIX],strict=True),1):
+        row = Counter(b)
+        if (b["block"]!=v["block"] or b["block"]!=i or b["sha256"]!=v["sha256"]
+                or not 0<=row["disjoint"]<=row["top_changed"]<=row["changed"]<=row["repeat"]<row["inputs"]
+                or not 0<=row["same_changed"]<=row["same_size"]<=row["repeat"]
+                or not 0<=row["whole_repeats"]<row["calls"]<=row["inputs"]):
+            raise ValueError("Inconsistent actor batch totals")
+
+
 def run(folder=None):
     """Only the producer can extract a trace. A supplied folder is always read-only."""
     base = folder or LOCAL/PILOT.run_id
