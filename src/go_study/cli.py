@@ -79,6 +79,8 @@ def main(argv=None):
     verbal.add_argument("--generate",action="store_true",help="Generate the initial archive once on the verified GPU")
     examples = sub.add_parser("decisions",help="Verify two training-time move choices and their alternatives")
     examples.add_argument("--folder",type=Path,help="Verify from the public pilot files without writing")
+    uniform = sub.add_parser("uniform-audit",help="Recount actual random games and explain a terminal pass")
+    uniform.add_argument("--folder",type=Path,help="Verify using the public pilot match archive")
     passes = sub.add_parser("training-passes",help="Reconstruct pass targets in the selected pilot sample")
     passes.add_argument("--folder",type=Path,help="Verify against a public pilot directory without writing")
     draws = sub.add_parser("pilot-draws",help="Decompose scores in the published pilot sample")
@@ -181,6 +183,11 @@ def main(argv=None):
         return
     if args.command=="decisions":
         from .decision_examples import run
+
+        print(json.dumps(run(args.folder),indent=2))
+        return
+    if args.command=="uniform-audit":
+        from .uniform_audit import run
 
         print(json.dumps(run(args.folder),indent=2))
         return
