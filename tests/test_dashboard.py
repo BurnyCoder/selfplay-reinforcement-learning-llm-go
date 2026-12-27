@@ -141,6 +141,23 @@ def test_fit_status_uses_its_own_budget_and_never_claims_matches(tmp_path):
         expect(page.locator("#lastBatch")).to_be_hidden()
 
 
+def test_live_paired_opening_is_playing_before_any_batch_finishes(tmp_path):
+    """The displayed opponent move still tells us which color the trained pilot plays."""
+    row = observation()
+    row["starting"]["phase"] = "evaluation"
+    row["run_id"] += "-evaluation"
+    row["move"].update(mode="puct",checkpoint="final",opponent="start",role="start",turn=-1)
+    file = tmp_path/"pair.json"
+    write_json(file,row)
+    with viewer(file) as page:
+        expect(page.locator("#operation")).to_contain_text("First batch")
+        expect(page.locator("#phaseDetail")).to_contain_text("trained Black")
+        expect(page.locator("#lastBatch")).to_be_hidden()
+        row["move"].update(turn=1,ply=6)
+        write_json(file,row)
+        expect(page.locator("#phaseDetail")).to_contain_text("trained White",timeout=6000)
+
+
 def test_local_match_reports_only_the_actual_batch(tmp_path):
     """A direct prediction should not look like a search or imply a completed opponent panel."""
     row = observation()
