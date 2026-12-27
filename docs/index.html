@@ -42,6 +42,10 @@
     <p>Monte Carlo tree search (MCTS) uses both predictions, tries 16 continuations and plays one move.
       Small LoRA adapters inside Qwen learn from visit counts and the final game result. The updated
       player generates fresh games. There are no new Go output layers or rewards for persuasive wording.</p>
+    <p>During self-play, search explores with root noise and samples from visits for the first
+      30 turns. Momentum SGD updates LoRA on positions sampled from completed games. Matches
+      use no noise and play a most visited move on every turn.
+      <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/30-alphazero.md">Compare with AlphaZero ↗</a></p>
     <img class="diagram" src="assets/language-az.png" alt="Board to Qwen to one reason. Policy and value branches feed tree search. LoRA learns from root visits and signed results.">
     <p><strong>First we train the probability version.</strong> In a second experiment, Qwen will
       write numeric scores for every move and a numeric value. Search will parse those numbers.
@@ -73,6 +77,7 @@
       <div class="bar"><span class="kicker" id="context">Saved game</span><button hidden id="follow">Show live</button></div>
       <h2 id="move" aria-live="polite">Reading the board…</h2>
       <p id="description"></p>
+      <p id="liveReason" hidden></p>
       <div class="tabs" role="group" aria-label="Decision view">
         <button class="view" data-mode="visits" aria-pressed="true">Visits</button>
         <button class="view" data-mode="policy" aria-pressed="false">Policy</button>

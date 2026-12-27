@@ -98,6 +98,13 @@ function render(){
       match && f.role!=="player"?"The ring marks the opponent’s move. This is a fixed evaluation game.":
       f.mode==="direct"?"The ring marks a direct model move. The player chose from legal moves without search.":
       "The ring marks the next move. Compare the search visits with the policy before search.");
+  const text=f.text;
+  el("liveReason").hidden=!text;
+  if(text){
+    const reason=text.reason.trim()+(text.stop==="limit"?" … [token limit]":"");
+    const result=text.wdl?" · Win / draw / loss "+text.wdl.map(x=>num(100*x,1)+"%").join(" / "):"";
+    put("liveReason","Qwen before search · “"+reason+"”"+result+" · Search chose "+text.move.trim()+" ("+f.action+").");
+  }
   const simulations=f.visits?.reduce((a,b)=>a+b,0);
   put("budget",simulations??"—");
   put("value",Number.isFinite(f.value)?sign(f.value,3):"—");
@@ -640,11 +647,13 @@ function showProgress(row) {
   const block=Math.min(cfg.blocks,Math.max(1,row.checkpoint?.block||0,row.resumed?.block||0,
     row.move?.block||0,row.update?.block||0,(row.block?.block||0)+1));
   const updates=Math.max(row.checkpoint?.updates||0,row.resumed?.updates||0,row.update?.step||0);
-  const target=cfg.volume && data.batch_size ? cfg.blocks*cfg.volume/data.batch_size : 0;
+  const variable=cfg.job?.output==="language";
+  const target=!variable && cfg.volume && data.batch_size ? cfg.blocks*cfg.volume/data.batch_size : 0;
   put("operation","Block "+block+" / "+cfg.blocks+" · "+count(updates)+(target?" / "+count(target):"")+" updates");
   track(updates,target);
   const collected=row.collected?.block===block?row.collected.positions:0;
-  const positions=cfg.volume?count(collected)+" positions from finished batches · "+count(cfg.volume)+" selected per block":"Timing group";
+  const positions=variable?count(collected)+" positions from finished batches · minimum "+count(cfg.volume)+" per block":
+    cfg.volume?count(collected)+" positions from finished batches · "+count(cfg.volume)+" selected per block":"Timing group";
   const active=row.move?.block===block?row.move.active:0;
   const step=row.update?.block===block || row.checkpoint?.phase==="learn";
   const doing=row.complete?"Updates complete":step?"Fitting policy and value":active===1?"1 game active":active?active+" games active":"Preparing games";

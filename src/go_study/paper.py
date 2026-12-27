@@ -229,10 +229,10 @@ def manuscript(data,path,assets):
         "point form a single token with a leading space. At the outcome cue, normalize over win, draw "
         "and loss. Let w and l be the win and loss probabilities from the mover’s perspective [34][35].",9.6)
     p.formula("v = w − l          π(a) = N(a) / ∑ N(b)          loss = −∑ π(a) log p(a) + (v − z)²")
-    p.p("Use raw PUCT mean returns and negate the child value at each edge [12]. Sample a move from "
-        "visits during training. In evaluation use a most visited move. LoRA gradients pass through the "
-        "decoder processing the recorded reason. Its discrete selection has no separate gradient or "
-        "truth label. Scalar supervision does not calibrate all three outcome probabilities [1][7][34].",9.6)
+    p.p("PUCT backs up mean returns, negating them at each edge. Use root noise in self-play and sample "
+        "from visits for 30 plies, then maximize visits. Matches always maximize visits without noise. "
+        "Replay complete games with momentum SGD and L2 on LoRA. Gradients flow through the recorded "
+        "reason but do not supervise the words or calibrate all three probabilities [1][7][34].",9.6)
     p.head("Which part does search play?",12)
     p.table(["System","Policy and value","Source of Go training","Choice"],
             [("Qwen language [34]","Shared vocabulary","Self-play, LoRA","MCTS"),
