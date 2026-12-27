@@ -12,10 +12,10 @@ ROOT_MEANS = ("root_value","favored","backed_up","opposite","network_error","sea
 
 def terminal_edge(state,decision):
     """Each visit to a second pass must return the actual score sign, even if not chosen."""
-    if state.moves[-1:]==(state.pass_move,) and decision["visits"][-1]:
-        # A second pass changes the turn and ends the game, leaving area unchanged.
-        if decision["q"][-1]!=state.turn*state.play(state.pass_move).winner:
-            raise ValueError("Backed-up terminal result has the wrong sign")
+    # A second pass changes the turn and ends the game, leaving area unchanged.
+    if (state.moves[-1:]==(state.pass_move,) and decision["visits"][-1]
+            and decision["q"][-1]!=state.turn*state.play(state.pass_move).winner):
+        raise ValueError("Backed-up terminal result has the wrong sign")
 
 
 def root_stats(d,z):
@@ -43,12 +43,12 @@ def table(rows):
         out.append(f"| {row['block']} | {row['positions']:,} | {row['root_value']:+.3f} | {row['favored']:.1%} | "
                    f"{row['backed_up']:+.3f} | {row['opposite']:.1%} | {row['network_error']:.4f} | "
                    f"{row['search_error']:.4f} | {row['zero_error']:.4f} |")
-    out.extend(["", "Each turn counts once, so a long game contributes more turns. Value is the network’s "
+    out.extend(["", ("Each turn counts once, so a long game contributes more turns. Value is the network’s "
                 "prediction for the mover. Search return is the average edge return weighted by visits. "
                 "Opposite signs means their product is strictly negative. Mean squared error (MSE) compares "
                 "each prediction to the mover’s final result, win +1, draw 0 or loss −1. The zero column "
                 "always predicts a draw. These are exploratory checks of self-play. Each game’s choices help "
-                "determine the target. Differences between blocks can reflect changes in positions or opponents.",
-                "", "[Definitions and timing](../../reviews/37-first-search.md) · "
-                "[Recompute](../../../src/go_study/az_diagnostics.py)"])
+                "determine the target. Differences between blocks can reflect changes in positions or opponents."),
+                "", ("[Definitions and timing](../../reviews/37-first-search.md) · "
+                "[Recompute](../../../src/go_study/az_diagnostics.py)")])
     return "\n".join(out)
