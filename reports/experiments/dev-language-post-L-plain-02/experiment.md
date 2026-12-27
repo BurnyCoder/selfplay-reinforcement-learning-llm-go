@@ -2,7 +2,7 @@
 
 [Protocol](../../language-protocol.md) · [Implementation check](../../reviews/30-alphazero.md) · [Settings](../../../protocol/language.toml)
 
-Primary language experiment · 2026-12-27 21:16:58 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates, 6/16 games entering move 53 in the current batch · in progress. At the 17:19:24 UTC save for this block, 10/16 games had ended, with 492 moves and 7,872 simulations across all started games. After an interruption the second block resumed with all 4 updates and 492 saved moves intact. Of 12 decisions replayed after that save, 11 had identical histories. The generated text changed on 0 of those positions, visits changed on 3 and the played move changed on 1. Only the resumed games supply targets. Across 5 recorded training intervals through 2026-12-27 21:16:58 UTC, the meter covered 5.20 hours. Estimated whole-GPU energy was 289.77 Wh and sampled peak VRAM was 8,063 MiB. These readings include other GPU use and exclude CPU power and gaps between processes.
+Primary language experiment · 2026-12-27 21:20:50 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates, 6/16 games entering move 54 in the current batch · in progress. At the 21:20:01 UTC save for this block, 10/16 games had ended, with 528 moves and 8,448 simulations across all started games. After Windows restarted, the second block resumed with all 4 updates and 492 saved moves intact. Of 12 decisions replayed after that save, 11 had identical histories. The generated text changed on 0 of those positions, visits changed on 3 and the played move changed on 1. Only the resumed games supply targets. Across 5 recorded training intervals through 2026-12-27 21:20:50 UTC, the meter covered 5.27 hours. Estimated whole-GPU energy was 293.46 Wh and sampled peak VRAM was 8,063 MiB. These readings include other GPU use and exclude CPU power and gaps between processes.
 
 Use the released post-trained decoder and a fresh adapter. Every self-play decision for both colors uses search. AdamW updates LoRA. The [design](../../language-protocol.md) fixes the update schedule, signs, batch floor, opening separation, decision rule and comparison with uniform legal play.
 
@@ -136,9 +136,9 @@ At 13:26:47 UTC, 214 played positions had a median explanation of 192 tokens exc
 
 ## Resuming the second block
 
-After an interruption the second block resumed with all 4 updates and 492 saved moves intact. Of 12 decisions replayed after that save, 11 had identical histories. The generated text changed on 0 of those positions, visits changed on 3 and the played move changed on 1. Only the resumed games supply targets.
+After Windows restarted, the second block resumed with all 4 updates and 492 saved moves intact. Of 12 decisions replayed after that save, 11 had identical histories. The generated text changed on 0 of those positions, visits changed on 3 and the played move changed on 1. Only the resumed games supply targets.
 
-The last event was at 17:24:20 UTC. The next worker restored the snapshot at 21:10:43 UTC. The compressed records and console agreed over 17,641 events when read in full. Game index 9 at ply 49 changed from F8 to H6. Subsequent states of that game do not test repeatability on the same input. The cause of the interruption is unknown.
+The last event was at 17:24:20 UTC. The next worker restored the snapshot at 21:10:43 UTC. The compressed records and console agreed over 17,641 events when read in full. Game index 9 at ply 49 changed from F8 to H6. Subsequent states of that game do not test repeatability on the same input. The operator reported an OS restart. Windows recorded the next boot at 20:57:42 UTC.
 
 [Paired searches](../../../results/checks/language-resume.json) · [Review](../../reviews/56-language-resume.md)
 
