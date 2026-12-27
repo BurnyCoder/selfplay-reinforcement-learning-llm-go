@@ -253,6 +253,10 @@ def figures(data,folder):
     brief(data,False).save(folder/"share.png")
     brief(data,True).save(folder/"poster.png")
     replay_figure(data,folder)
+    if data.get("recovery"):
+        from .recovery import plot
+
+        plot(data["recovery"]).save(folder/"recovery.png")
     if data["runs"]:
         from .diagnostics import chart
         from .search_report import chart as search_chart

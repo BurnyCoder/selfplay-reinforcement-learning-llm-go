@@ -161,6 +161,13 @@ def raw_files(run):
     if digest(folder/"updates.jsonl.zst")!=record["audit"]["replay"]["sha256"]:
         raise ValueError("Update trace changed since verification")
     include.add("updates.jsonl.zst")
+    comparison = RESULTS/"checks"/"pilot-recovery.json"
+    if comparison.exists() and read_json(comparison)["run_id"]==run:
+        from .recovery import DISCARDED, verify
+
+        # A checked, reduced trace of uncommitted updates stays separate from the retained data.
+        verify(folder)
+        include.add(DISCARDED)
     # Only the reduced, replayed opening trace is public. Do not copy the journal.
     summary = RESULTS/"search"/f"{run}.json"
     if summary.exists() and (observed:=read_json(summary)).get("early"):
@@ -209,7 +216,9 @@ The first training run uses post-trained Qwen3.5-0.8B on 9×9 with {data['simula
 
 The [project mirror](tree/main/project) includes source, tests, environments, protocol, review reports, public site, paper and compact evidence. Each released run adds complete zstd-compressed trajectories under `runs/RUN_ID/blocks`. Every line represents one game with move IDs, legal actions, root visits, targets, final margin and outcome. Selection files fix optimizer order. Each `updates.jsonl.zst` contains the actual inputs, logits and value predictions used for each optimizer step. [Verify the training losses]({GIT}/blob/{revision}/docs/audit.md) without a GPU. Post-trained A development releases with an opening diagnostic include `opening-search.jsonl.zst`. These are the saved network responses needed to [replay search and isolate the second choice]({GIT}/blob/{revision}/docs/audit.md#replay-a-search-without-loading-qwen) without rerunning Qwen. Separate match files follow evaluation. See [the record format and replay instructions]({GIT}/blob/{revision}/docs/reproduce.md).
 
-Study claims concern the fixed opponent panel, not human ranks or unaided knowledge of Go rules. Never mix the development or scripted records into the registered test. Earlier exposure to Go is unknown. Original weights and third-party engines are retrieved separately, subject to their own terms.
+The [development restart]({GIT}/blob/{revision}/reports/reviews/08-recovery.md) compares a failed checkpoint attempt to the retained replay. Its separate `discarded-updates.jsonl.zst` accompanies the pilot release. Exclude these discarded predictions from the training budget and scores.
+
+Study claims concern the fixed opponent panel. They do not measure human rank or unaided knowledge of Go rules. Never mix the development or scripted records into the registered test. Earlier exposure to Go is unknown. Original weights and third-party engines are retrieved separately, subject to their own terms.
 
 [GitHub source]({GIT}/tree/{revision}) · [Paper]({GIT}/blob/{revision}/reports/paper.pdf) · [Preregistration]({GIT}/tree/preregistration-v1) · [Model collection]({COLLECTION})
 """.encode()

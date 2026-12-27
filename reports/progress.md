@@ -7,13 +7,15 @@
 
 Latest record **dev-timing9-post-A-01**. It completed 48 games and 82 optimizer updates in 43.7 minutes of recorded block time. The timing rule selects 9×9 and 3,072 positions per block. This measures throughput only.
 
-**Last operational snapshot** · 2026-12-27 00:10:18 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 1/16 blocks saved, 60/768 optimizer updates, 3,840/49,152 training positions processed, 4,386 collected for a 3,072-position sample in this block · in progress.
+**Last operational snapshot** · 2026-12-27 00:30:25 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 2/16 blocks saved, 96/768 optimizer updates, 6,144/49,152 training positions processed, 1,061 collected for a 3,072-position sample in this block · in progress. At 33.0 min per self-play block over 1 completed block, projected remaining training time was 7.61 h. Game lengths vary. Evaluation and publication take additional time.
 
 Repeating each measured 9×9 group until a block covers 3,072 positions gives 6.87–8.53 h per model and 1,237–1,536 h if every remaining assignment ran at these speeds. These are scenarios, not a confidence interval. They charge a whole final group including surplus updates. Actual game lengths and update costs may vary. Evaluation, releases and downtime are additional. Recheck after each completed block.
 
 Sampled peaks for dev-timing9-post-A-01 on the local GPU process interval include GPU % 100, VRAM MiB 4653.2, CPU % 100.0, system RAM GiB 22.465, process GiB 2.557, GPU W 60.522. Estimated whole-GPU energy 33.7434 Wh. Electricity cost unknown without a tariff. These readings include other GPU use and exclude CPU energy. No cloud job was billed.
 
 In the last block of dev-timing9-post-A-01, 160/160 opening decisions with alternatives put all 16 visits on the first move explored. The second traversal repeated that move 160/160 times with the recorded value term and 19/160 times with that term set to zero. Removing it prevented 141 repeats and introduced 0. This exploratory replay measures search behavior. It cannot establish a change in playing strength. [Positions and paired counts](experiments/dev-timing9-post-A-01/search.md).
+
+A checkpoint write failed in block 2 of dev-pilot-post-A-02. We repeated 48 updates on the same positions in the same order. The highest-scoring legal move differed on 96 of 3,072 positions (3.125%). Only the resumed updates feed the next player. This measures sensitivity during training. [Restart analysis and time cost](reviews/08-recovery.md).
 <!-- end status -->
 
 [Live run instructions](../docs/reproduce.md) · [Frozen evidence](../results/study.json) · [Experiment history](experiments/experiments.md)
@@ -47,6 +49,7 @@ These are dated observations of the worker. They exclude scores, targets and gam
 <!-- begin history -->
 | Observation (UTC) | Elapsed min | GPU % | GPU W | GPU Wh | VRAM MiB | Peak MiB | CPU % | RAM GiB |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2026-12-27 00:30:25 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 2/16 blocks saved, 96/768 optimizer updates, 1,061 collected for a 3,072-position sample in this block · in progress. | 13.0 | 96 | 59.035 | 9.3064 | 4175.1 | 4175.1 | 36.3 | 19.341 |
 | 2026-12-27 00:10:18 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 1/16 blocks saved, 60/768 optimizer updates, 4,386 collected for a 3,072-position sample in this block · in progress. | 56.8 | 13 | 37.814 | 44.5043 | 4085.1 | 4085.1 | 34.7 | 19.388 |
 | 2026-12-26 23:55:25 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 1/16 blocks saved, 48/768 optimizer updates, 1,457 collected for a 3,072-position sample in this block · in progress. | 41.9 | 20 | 36.602 | 34.7231 | 4085.1 | 4085.1 | 26.4 | 19.477 |
 | 2026-12-26 23:50:30 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 1/16 blocks saved, 48 optimizer updates, 1,457 collected for a 3,072-position sample in this block · in progress. | 37.0 | 97 | 58.393 | 30.268 | 4085.1 | 4085.1 | 33.7 | 19.398 |

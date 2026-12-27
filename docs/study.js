@@ -232,6 +232,29 @@ function searchReplay(){
   el("searchReplay").hidden=false;
 }
 
+/* Development-only replay. Counts never enter the match tables or the active worker's progress bar. */
+function restartReplay(){
+  const d=data.recovery;
+  if(!d)return;
+  const slider=el("retryStep");
+  put("retryTotals","A save failed during the post-trained pilot. Repeating "+d.updates+
+    " updates from the last checkpoint used the same boards in the same order. The top legal choice changed on "+
+    d.changed_moves.toLocaleString("en")+" of "+d.examples.toLocaleString("en")+" positions ("+
+    num(100*d.changed_moves/d.examples,3)+"%). Only the recovered attempt continued.");
+  slider.min=d.steps[0].step;
+  slider.max=d.steps.at(-1).step;
+  slider.value=slider.min;
+  slider.oninput=()=>{
+    const r=d.steps[Number(slider.value)-Number(slider.min)];
+    put("retryMeasure","Update "+r.step+" · "+r.changed_moves+" different legal choices in "+
+      data.batch_size+" positions. Largest absolute differences in logits "+num(r.logit,5)+
+      " and value "+num(r.value,5)+". Batch loss difference "+num(r.loss,5)+
+      ". Gradient norm difference "+Number(r.grad_norm.toPrecision(4))+".");
+  };
+  slider.oninput();
+  el("restart").hidden=false;
+}
+
 function populate(){
   const c=data.counts,d=data.assessment.decisions["base-A"];
   put("completed",c.evaluated);put("denominator","/ "+c.jobs);
@@ -257,7 +280,7 @@ function populate(){
   }
   if(!data.runs.length) el("run").add(new Option("Awaiting Qwen",""));
   index=Math.max(0,Math.floor(data.example.states.length/2)-1);
-  controls();render();plot();table();searchReplay();
+  controls();render();plot();table();searchReplay();restartReplay();
 }
 
 /* Display stop and freshness separately from the last recorded move. A timestamp can
