@@ -37,16 +37,15 @@ def live_row(path):
     https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-createfilew
     https://docs.python.org/3.12/library/os.html#os.replace
     """
-    for delay in (0,0.01,0.02,0.04,0.08):
-        if delay:
-            time.sleep(delay)
+    for attempt in range(5):
         try:
-            if not delay and not path.exists():
+            if not attempt and not path.exists():
                 return {}  # No local journal has been started yet.
             return read_json(path)
         except (PermissionError,FileNotFoundError):
-            if delay==0.08:
+            if attempt==4:
                 raise
+            time.sleep(0.01 * 2**attempt)
 
 
 def server(port,live):
