@@ -4,7 +4,7 @@ With search on both sides, trained Qwen lost all 32 games to its starting checkp
 
 ![Every paired game from the trained side](../../../docs/assets/head-to-head.png)
 
-Each game uses the same two [post-trained pilot exports](../dev-pilot-post-A-02/experiment.md). Both players get 16 search traversals per turn or both play directly. Each opening is played twice per mode, swapping colors. One win earns a point and a draw earns half. All columns score the final checkpoint. [Exploratory design](../../reviews/16-head-to-head.md) · [Reproduction](../../../docs/audit.md#head-to-head) · [Raw scores](../../../results/checks/head-to-head.json).
+Each game uses the same two [checkpoint exports](../dev-pilot-post-A-02/experiment.md). Both players get 16 search traversals per turn or both play directly. Each opening is played twice per mode, swapping colors. One win earns a point and a draw earns half. All columns score the trained checkpoint. [Exploratory design](../../reviews/16-head-to-head.md) · [Reproduction](../../../docs/audit.md#head-to-head) · [Raw scores](../../../results/checks/head-to-head.json).
 
 | Mode | Black points | White points | Total | Score | After overlap exclusion |
 |---|---:|---:|---:|---:|---:|
@@ -34,7 +34,7 @@ Each game uses the same two [post-trained pilot exports](../dev-pilot-post-A-02/
 
 ## Passes after the opening
 
-This descriptive check was added after seeing the results. It counts every pass, including a forced pass and the passes ending each game, over all moves by that player after the opening. Longer games contribute more turns. The two checkpoints reach different boards. These fractions cannot establish what caused a loss.
+This check was added after seeing the original pilot results. It counts every pass, including a forced pass and the passes ending each game, over all moves by that player after the opening. Longer games contribute more turns. The two checkpoints reach different boards. These fractions cannot establish what caused a loss.
 
 | Mode | Checkpoint | Black passes / turns | White passes / turns |
 |---|---|---:|---:|
