@@ -392,7 +392,9 @@ def render_reports(data,history=()):
     opening = data.get("language_opening")
     from . import az_first
 
-    az_report.write(az,report/az_report.NAME,status,opening,data.get("early_passes"),first=data.get("az_first"))
+    late = data.get("late_passes")
+    az_report.write(az,report/az_report.NAME,status,opening,data.get("early_passes"),
+                    first=data.get("az_first"),late=late)
     extra_records = [(f"[Primary language experiment]({az_report.NAME}/experiment.md) · "
                      f"[Lessons]({az_report.NAME}/learnings.md)")]
     entry = az_report.brief(az,status)
@@ -418,6 +420,11 @@ def render_reports(data,history=()):
                   "[Schedule and safeguards](reports/reviews/39-continuous-search.md).")
     elif pause:=data.get("first_pause"):
         entry += f"\n\n{pause} [Saved games and lengths](results/checks/{az_report.PAUSE.name})."
+    if late:
+        from . import az_late
+
+        entry += "\n\n"+az_late.markdown(late)
+        entry += "\n\n![One avoided loss and one missed win after an opponent passed](docs/assets/late-passes.png)"
     if early:=data.get("early_passes"):
         from .az_early import markdown as paired_passes
 
@@ -570,6 +577,8 @@ def render_reports(data,history=()):
         insights.append(prior["summary"]+f" [Initial test]({GIT}/blob/main/reports/experiments/{prior['id']}/experiment.md)")
     if early:=data.get("early_passes"):
         insights.append(early["summary"]+f" [Paired explanations]({az_report.LINK})")
+    if item:=data.get("late_passes"):
+        insights.append(item["summary"]+f" [Decision replay]({GIT}/blob/main/reports/reviews/54-late-passes.md)")
     if flow:=data.get("flow"):
         insights.append(flow["summary"]+f" [Report]({GIT}/blob/main/reports/experiments/{flow['id']}/experiment.md)")
     if runtime:=data.get("partition"):
@@ -970,7 +979,12 @@ def build():
     if decode_report.EXPANDED.exists():
         data["compact_decode"] = decode_report.describe(read_json(decode_report.EXPANDED))
         data["as_of"] = max(data["as_of"],data["compact_decode"]["completed"])
-    from . import az_depth, az_first, az_width
+    from . import az_depth, az_first, az_late, az_width
+
+    if az_late.PATH.exists():
+        archive = read_json(az_late.PATH)
+        data["late_passes"] = az_late.surface(archive)
+        data["as_of"] = max(data["as_of"],*(x["at"] for x in archive["cases"]))
 
     for run,key in az_report.PLAYERS.items():
         if az_first.path(run).exists():
