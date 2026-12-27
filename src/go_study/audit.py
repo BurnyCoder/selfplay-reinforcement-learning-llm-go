@@ -93,8 +93,16 @@ def examples(folder,b,summary):
     order = read_json(selected)
     required = set(order)
     found = {}
-    config = None
-    for g in read_lines(games):
+    config = read_json(folder/"config.json") if (folder/"config.json").exists() else None
+    language = config and config.get("job",{}).get("search")=="alphazero"
+    replay = read_lines(games)
+    if language:
+        from .az_replay import draw, pool
+
+        replay = pool(folder,b)
+        if draw(replay,len(order),config["job"]["seed"],b)!=order:
+            raise ValueError("Wrong sample from the replay buffer")
+    for g in replay:
         state = State(g["size"])
         for ply,(action,d) in enumerate(zip(g["moves"],g["decisions"],strict=True)):
             key = f"{g['id']}/{ply}"
@@ -122,7 +130,8 @@ def examples(folder,b,summary):
             state = state.play(action)
         if not state.done or state.winner!=g["winner"]:
             raise ValueError("Wrong result during independent loss reconstruction")
-    if len(order)!=len(required) or set(found)!=required or len(order)!=summary["examples"]:
+    if ((len(order)!=len(required) and not language) or set(found)!=required
+            or len(order)!=summary["examples"]):
         raise ValueError("Invalid training subset")
     return [found[key] for key in order]
 

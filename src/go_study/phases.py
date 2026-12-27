@@ -191,7 +191,10 @@ def train(spec,resume=False):
                 from .verbal import CFG
 
                 info.update(language=CFG,outcome_ids=player.codec.outcomes,
-                            search={k:DESIGN["search"][k] for k in ("noise_fraction","concentration")})
+                            search={k:CFG[k] for k in ("noise_fraction","dirichlet_alpha","pb_init",
+                                                      "pb_base","sampling_moves","trials")},
+                            training={"optimizer":"SGD",**{k:CFG[k] for k in ("momentum","learning_rate","weight_decay")},
+                                      **{k:DESIGN["training"][k] for k in ("rank","alpha","batch","targets","dropout")}})
             write_json(space.raw/"model.json",info)
         if not spec.volume:
             warmup(spec,player,log)

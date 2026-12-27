@@ -12,6 +12,7 @@ import numpy as np
 
 from .go import State
 from .registry import DESIGN
+from .verbal import CFG as AZ
 
 CFG = DESIGN["search"]
 
@@ -83,15 +84,18 @@ class Node:
         low, high = min(self.mean, safe.min()), max(self.mean, safe.max())
         return np.where(self.visits, (self.q - low) / max(high-low, 1e-8), 0.)
 
-    def puct(self, prior, rng, *, raw=False):
-        """The node starts with one network prediction, separate from edge traversals."""
-        t = 1 + self.count
-        # OpenSpiel PUCT leaves unvisited returns at zero. Retain the old Mctx path
-        # for the original protocol. See reports/language-protocol.md for both sources.
-        if raw:
-            from .verbal import CFG as language
+    def az_scores(self, prior, root):
+        """Silver et al. Science supplementary methods p.17. See reports/reviews/30-alphazero.md."""
+        # The initial expansion of a child counted one simulation. A new root has none.
+        n = self.count + int(not root)
+        c = AZ["pb_init"] + math.log1p((n+1)/AZ["pb_base"])
+        return self.q + c*prior*math.sqrt(n)/(self.visits+1)
 
-            return tied_max(self.q + language["c_puct"] * math.sqrt(t) * prior / (1 + self.visits), rng)
+    def puct(self, prior, rng, *, raw=False, root=False):
+        """Choose the prior leader on the initially tied, zero-visit AlphaZero root."""
+        if raw:
+            return tied_max(prior if root and not self.count else self.az_scores(prior,root), rng)
+        t = 1 + self.count
         c = CFG["pb_init"] + math.log1p((t+1) / CFG["pb_base"])
         return tied_max(self.scaled() + c * math.sqrt(t) * prior / (1 + self.visits), rng)
 
@@ -138,8 +142,9 @@ class Tree:
         n = len(root.actions)
         self.prior = root.prior
         if kind in ("puct", "alphazero") and train:
-            fraction = CFG["noise_fraction"]
-            eta = self.rng.dirichlet(np.full(n, CFG["concentration"] / n))
+            fraction = (AZ if kind=="alphazero" else CFG)["noise_fraction"]
+            alpha = AZ["dirichlet_alpha"] if kind=="alphazero" else CFG["concentration"]/n
+            eta = self.rng.dirichlet(np.full(n, alpha))
             self.prior = (1 - fraction)*root.prior + fraction*eta
         if kind == "gumbel":
             self.gumbels = self.rng.gumbel(size=n)
@@ -157,7 +162,7 @@ class Tree:
         while True:
             if self.kind in ("puct", "alphazero"):
                 i = node.puct(self.prior if node is self.root else node.prior, self.rng,
-                              raw=self.kind=="alphazero")
+                              raw=self.kind=="alphazero", root=node is self.root)
             elif node is self.root:
                 i = self.candidate(self.schedule[node.count])
             else:
@@ -182,7 +187,9 @@ class Tree:
                 raise RuntimeError("Search traversal budget mismatch")
             if self.kind in ("puct", "alphazero"):
                 target = r.visits / self.trials
-                move = self.rng.choice(len(target), p=target) if self.train else tied_max(r.visits, self.rng)
+                # The cutoff changes how an action is played. It never makes the visit target one-hot.
+                sample = self.train and (self.kind!="alphazero" or len(r.state.moves)<AZ["sampling_moves"])
+                move = self.rng.choice(len(target), p=target) if sample else tied_max(r.visits,self.rng)
             else:
                 target = r.improved()
                 move = self.candidate(r.visits.max())

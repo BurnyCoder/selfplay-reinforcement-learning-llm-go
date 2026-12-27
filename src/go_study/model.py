@@ -186,7 +186,9 @@ class Player(nn.Module):
             head = getattr(self, name)
             if head is not None:
                 aggregate[name+"_grad"] = head.weight.grad.norm()
-        aggregate["grad_norm"] = nn.utils.clip_grad_norm_(list(params.values()), TRAIN["grad_norm"],
+        # The primary AlphaZero optimizer checks finite gradients without clipping them.
+        limit = float("inf") if self.job.output=="language" else TRAIN["grad_norm"]
+        aggregate["grad_norm"] = nn.utils.clip_grad_norm_(list(params.values()), limit,
                                                          error_if_nonfinite=True)
         optimizer.step()
         if self.graphs is not None:

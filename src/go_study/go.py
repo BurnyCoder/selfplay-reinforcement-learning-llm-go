@@ -3,7 +3,7 @@
 Bit zero is A1, rows grow northwards and the last action passes. Two Python
 integers hold the stones. History compares entire boards, never hash values alone.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cache, cached_property
 from operator import index
 
@@ -87,6 +87,8 @@ class State:
     white: int = 0
     moves: tuple[int, ...] = ()
     seen: frozenset[tuple[int, int]] = frozenset({(0, 0)})
+    # A reversible eight-position text input for the primary player. Superko still uses all boards.
+    recent: tuple[tuple[int, int], ...] = field(default=(), compare=False, repr=False)
 
     def __post_init__(self):
         if self.size not in KOMI:
@@ -150,7 +152,7 @@ class State:
             raise ValueError(f"Illegal action {a} at ply {len(self.moves)}")
         stones = self.placements[a]
         history = self.seen if a == self.pass_move else self.seen | {stones}
-        return State(self.size, *stones, self.moves+(a,), history)
+        return State(self.size, *stones, self.moves+(a,), history, (self.stones,)+self.recent[:6])
 
     @cached_property
     def margin(self):

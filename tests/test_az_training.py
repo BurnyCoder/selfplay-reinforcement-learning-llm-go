@@ -62,7 +62,9 @@ def test_train_both_colors_with_search_and_restore(tmp_path):
     for b in (1,2):
         games = list(read_lines(space.games(b)))
         ids = read_json(space.selected(b))
-        assert len(samples(games,ids,"pure"))==len(ids)
+        from go_study.az_replay import pool
+
+        assert len(samples(pool(space.raw,b),ids,"pure"))==len(ids)
         for g in games:
             s = State(9)
             assert g["actor_block"]==b-1
