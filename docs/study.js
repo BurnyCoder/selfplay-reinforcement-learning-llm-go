@@ -604,10 +604,12 @@ function showMatches(m,d){
   const t=d.trial,picker=el("randomChoice");
   picker.replaceChildren(new Option("Pass · played","0"));
   t.choices.forEach((p,i)=>picker.add(new Option(p.action+" · legal capture",String(i+1))));
-  draw(t,"randomOriginal",false);
+  // This trace records one total visit count, so pass only the stones to the SVG renderer.
+  const actual={board:t.board};
+  draw(actual,"randomOriginal",false);
   picker.onchange=()=>{
     const r=t.choices[picker.selectedIndex-1];
-    draw(r||t,"randomBoard",false);
+    draw(r||actual,"randomBoard",false);
     put("randomTitle",r?"After "+r.action+" · hypothetical":"After Black passes · observed");
     put("randomScore",r?
       "Black captures "+r.captures+". Current Black area margin "+sign(r.margin,0)+". White would play next. The eventual winner is unknown.":
