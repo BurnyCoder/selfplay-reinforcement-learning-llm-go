@@ -476,7 +476,7 @@ def manuscript(data,path,assets):
         p.p("Every visited second pass had the correct terminal return. Opportunities repeat within games. "
             "They depend on the states each actor reached, including its response to earlier passes [20][30].",
             8.7,color=MUTED)
-        p.head("Replacing only the earliest winning decision",12)
+        p.head("Taking the first winning second pass",12)
         p.p(f"In {f['none']} games neither side had a winning second pass. In {f['taken']} the mover took "
             f"the first such win, and in {f['delayed']} the mover won later. In the remaining games we can "
             "verify the changed result by scoring the unchanged prefix plus one pass. This post hoc "

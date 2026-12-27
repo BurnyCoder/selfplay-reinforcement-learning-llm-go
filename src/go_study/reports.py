@@ -309,7 +309,7 @@ def render_reports(data,history=()):
     run = run_table(data)
     comparison = arm_table(data)
     report = REPORTS/"experiments"
-    fixed_index = ""
+    extra_records = []
     update(ROOT/"README.md","status",main)
     update(ROOT/"README.md","scores",comparison)
     diagram = ""
@@ -337,11 +337,18 @@ def render_reports(data,history=()):
                     f"![Opening choices with and without the backed-up value](docs/assets/search-{rid}.png)")
     if data.get("values"):
         from .value_report import note as value_note
+        from .value_report import pending
         from .value_report import report as value_report
 
         d = data["values"]
         rid = d["run_id"]
         save(report/rid/"values.md",value_report(d))
+        if not any(r["id"]==rid for r in data["runs"]):
+            text,lessons = pending(d)
+            save(report/rid/"experiment.md",text)
+            save(report/rid/"learnings.md",lessons)
+            extra_records.append(f"[Development pilot in progress]({rid}/experiment.md) · "
+                                 f"[Outcome predictions and second passes]({rid}/values.md).")
         message = value_note(d)
         insights.append(message+f" [Outcome and pass analysis](experiments/{rid}/values.md).")
         diagram += ("\n\n### Did the player notice when it could end the game and win?\n\n"+message+
@@ -364,7 +371,7 @@ def render_reports(data,history=()):
 
         fit_write(data["fit"],report/"fixed-batch")
         message = fit_note(data["fit"])
-        fixed_index = message+" [Positions and learning notes](fixed-batch/experiment.md)."
+        extra_records.append(message+" [Positions and learning notes](fixed-batch/experiment.md).")
         insights.append(message+" [Fixed-batch diagnostic](experiments/fixed-batch/experiment.md).")
         diagram += ("\n\n### Can Qwen memorize a small sample?\n\n"+message+
                     " [Inputs and outputs](reports/experiments/fixed-batch/experiment.md) · "
@@ -405,7 +412,7 @@ Mean changes are percentage points on the fixed tactical and classical MCTS pane
 
 A game is a full alternating trajectory through two passes. An update fits one effective batch of positions. Points measure wins plus half the draws. A percentage point (pp) is the difference of two scores measured in percent. Search shows how the model plays with a lookahead budget. Direct play tests the learned policy alone. There is no unique ground-truth move. See the [glossary](../../docs/glossary.md), [training schedule](../runs.md), [thresholds](../preregistration.md) and [lessons](learnings.md).
 
-{run_table(data,True)}{(chr(10)*2+fixed_index) if fixed_index else ""}
+{run_table(data,True)}{''.join(chr(10)*2+row for row in extra_records)}
 
 ## Model families and completion
 

@@ -52,10 +52,30 @@ def note(d):
     return (f"In {lower} of {len(rows)} pilot blocks, search predicted self-play outcomes with lower "
             f"mean squared error than the network alone. A second pass would have won immediately in "
             f"{w['opportunities']:,} positions. Search visited pass in {w['visited']:,} and the player "
-            f"chose it in {w['played']:,}. Taking the first guaranteed win for either side would have "
+            f"chose it in {w['played']:,}. Taking the first winning second pass for either side would have "
             f"changed {f['draw']+f['loss']:,} of {t['games']:,} results. The player with that opportunity "
             f"later drew {f['draw']:,} games and lost {f['loss']:,}. This replay measures decisions in "
             "the recorded games. Playing strength requires separate matches.")
+
+
+def pending(d):
+    """Describe only the verified blocks until a complete training release becomes available."""
+    n = len(d["blocks"])
+    text = f"""# {d['run_id']} · Development pilot
+
+The [interim analysis](values.md) covers {n} saved blocks of search-guided self-play with post-trained Qwen and LoRA. This is a development seed. It contributes no study runs. The full training and paired match records are pending.
+
+[Status and resource samples](../../progress.md) · [Settings and run order](../../runs.md) · [Model and reward](../../preregistration.md#learning-and-search) · [Learning notes](learnings.md)
+"""
+    lessons = f"""# What the saved games show
+
+{note(d)}
+
+[Errors, positions and denominators](values.md) · [Restart and numerical limits](../../reviews/08-recovery.md) · [Exploratory analysis plan](../../reviews/10-development-values.md)
+
+A search can assign the right reward to a winning terminal edge and still fail to try it. To measure that distinction, check both the number of winning passes available and the number visited. To test playing strength independently, the pilot must still face the paired development opponents.
+"""
+    return text,lessons
 
 
 def report(d):
