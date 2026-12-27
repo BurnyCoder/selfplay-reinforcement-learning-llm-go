@@ -1057,6 +1057,10 @@ def build():
             restart = read_json(az_restart.FILE)
             interrupted = (restart["last_measure"],)
             data["restart"] = az_restart.note(restart)
+            if az_restart.FOLLOWUP.exists():
+                followup = read_json(az_restart.FOLLOWUP)
+                interrupted += (followup["last_measure"],)
+                data["restart"] += " "+az_restart.followup(followup)
             data[tag] += " "+data["restart"]
         if cumulative:=process_totals(history,run,interrupted=interrupted):
             data[key+"_meter"] = cumulative

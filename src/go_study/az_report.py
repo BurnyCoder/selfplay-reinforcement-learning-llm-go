@@ -407,6 +407,9 @@ def write(row,folder,status=None,opening=None,early=None,*,run=NAME,first=None,l
                           ("[Paired searches](../../../results/checks/language-resume.json) · "
                            "[Review](../../reviews/56-language-resume.md)")])
             lesson += "\n\n"+az_restart.note(resume)
+            if az_restart.FOLLOWUP.exists():
+                parts.append(az_restart.followup(read_json(az_restart.FOLLOWUP))+
+                             " [Later worker](../../../results/checks/language-replay.json)")
         if az_depth.PREFIX.exists():
             parts.append(az_depth.prefix_note(read_json(az_depth.PREFIX))+
                          " [Early searches](../../../results/checks/language-search-prefix.json) · "

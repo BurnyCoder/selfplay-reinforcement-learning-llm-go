@@ -268,9 +268,11 @@ def freeze(spec,space,*,verify_only=False):
     if run==NAME:
         from . import az_late, az_restart
 
-        if az_restart.FILE.is_file():
-            az_restart.verify_prefix(read_json(az_restart.FILE),list(read_lines(raw/"blocks"/"02.jsonl.zst")))
-        az_late.reconcile(read_json(az_late.PATH),read_lines(raw/"blocks"/"02.jsonl.zst"))
+        second = list(read_lines(raw/"blocks"/"02.jsonl.zst"))
+        for archive in (az_restart.FILE,az_restart.FOLLOWUP):
+            if archive.is_file():
+                az_restart.verify_prefix(read_json(archive),second)
+        az_late.reconcile(read_json(az_late.PATH),second)
     if (raw/"evaluation.json").exists():
         data["evaluation"] = read_json(raw/"evaluation.json")
         verify_evaluation(spec,raw,codec,data["evaluation"],check["exports"])

@@ -11,6 +11,7 @@ from .registry import RESULTS
 from .verbal import CFG, NAME
 
 FILE = RESULTS/"checks"/"language-resume.json"
+FOLLOWUP = RESULTS/"checks"/"language-replay.json"
 
 
 def fingerprint(data):
@@ -74,6 +75,15 @@ def note(raw):
             f"that save, {r['matched']} had identical histories. The generated text changed on "
             f"{r['text_changes']} of those positions, visits changed on {r['visit_changes']} and "
             f"the played move changed on {r['action_changes']}. Only the resumed games supply targets.")
+
+
+def followup(raw):
+    """Report the next interruption separately from the prior operating-system restart."""
+    r = recovery(raw)
+    return (f"A later worker resumed from {raw['covered']['decisions']} saved moves, with "
+            f"{raw['updates']} updates intact. On {r['matched']} identical histories, "
+            f"{r['text_changes']} answers, {r['visit_changes']} visit distributions and "
+            f"{r['action_changes']} played moves changed.")
 
 
 def detail(raw):
