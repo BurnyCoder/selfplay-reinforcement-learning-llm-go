@@ -19,7 +19,7 @@ from .registry import digest, stable_seed
 from .rollout import game_id, record
 from .search import choose, softmax
 from .training import BATCH, Workspace
-from .verbal import CFG, DIGIT_RUN, NAME, settings
+from .verbal import CFG, DIGIT_RUN, NAME, TERMINAL_RUN, settings
 
 
 def example(state,d,move,winner):
@@ -54,8 +54,9 @@ def inspect_training(spec, raw, codec, stats):
     for block,info in zip(range(1,spec.blocks+1),stats["blocks"],strict=True):
         counts,phrases = Counter(),Counter()
         games = list(read_lines(raw/"blocks"/f"{block:02d}.jsonl.zst"))
+        original = specification().job if spec.job.run_id==TERMINAL_RUN and block==1 else spec.job
         for index,g in enumerate(games):
-            if (g["id"]!=game_id(spec.job,block,index) or g["actor_block"]!=block-1 or
+            if (g["id"]!=game_id(original,block,index) or g["actor_block"]!=block-1 or
                     g["margin"]!=verify_replay(spec.size,g["moves"]) or g["source"]!="pure"
                     or g["size"]!=spec.size or g["search"]!="alphazero"):
                 raise ValueError("Invalid training origin or score")
@@ -239,13 +240,20 @@ def freeze(spec,space,*,verify_only=False):
             or model["outcome_ids"]!=codec.outcomes or not check["matched"] or stats["run_id"]!=run
             or len(set(check["exports"].values()))!=3 or not all(".lora_" in k for k in model["trainable"])):
         raise ValueError("Different player, tokenizer or weights")
-    if run==DIGIT_RUN:
+    if run in (DIGIT_RUN,TERMINAL_RUN):
         match_start(check["exports"]["start"])
     from . import az_compare
     from .az_trace import audit_search
 
     data["observed"] = inspect_training(spec,raw,codec,stats)
     data["tree_replay"] = audit_search(raw,spec,codec,rebuild=not verify_only)
+    if run in (NAME,TERMINAL_RUN):
+        from . import az_shared
+        from .az_trace import TRAIN
+
+        data["shared_prefix_sha256"] = az_shared.search_digest(raw/TRAIN)
+        if run==TERMINAL_RUN:
+            data["terminal_replay"] = az_shared.verify_replay(raw,data["tree_replay"],data["shared_prefix_sha256"])
     data["selfplay_comparison"] = az_compare.training(raw)
     if verify_only:
         reference = read_json(path)

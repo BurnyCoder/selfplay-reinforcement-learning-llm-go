@@ -79,7 +79,7 @@ def select_games(games, count, seed, block):
     return ids[:count]
 
 
-def samples(games, ids, source):
+def samples(games, ids, source, *, terminal=False):
     """Rebuild inputs independently of the model stream and preserve the exact selected order."""
     selected = set(ids)
     # The source may be a one-pass compressed iterator. Validate while consuming it exactly once.
@@ -113,7 +113,16 @@ def samples(games, ids, source):
                     from .az_model import request
 
                     prompt = request(d)
-                rows[key] = {"id": key, "prompt": prompt, "legal": s.legal, "target": d["target"],
+                label = d["target"]
+                if terminal:
+                    from .az_terminal import proof
+
+                    if source!="pure" or g["search"]!="alphazero":
+                        raise ValueError("Terminal targets require searched self-play")
+                    label = proof(s,d["visits"]).target
+                    if label is None:
+                        raise ValueError("Excluded pass position in replay")
+                rows[key] = {"id": key, "prompt": prompt, "legal": s.legal, "target": label,
                              "outcome": s.turn*g["winner"]}
             s = s.play(move)
     if set(rows) != selected:

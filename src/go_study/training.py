@@ -118,7 +118,7 @@ class Runner:
             write_json(self.space.raw/"config.json", asdict(self.spec))
             self.player.export(self.space.weights("start"))
             self.save()
-        if self.job.arm=="N":
+        if self.job.arm in ("N","S"):
             from .az_report import match_start
 
             match_start(digest(self.space.weights("start")))
@@ -143,7 +143,19 @@ class Runner:
             if self.job.search=="alphazero" and hasattr(self.player,"enable_recovery"):
                 self.player.enable_recovery(self.space.work/"selfplay-replies")
             games = c["games"]
+            shared = self.job.arm=="S" and block==1
+            if shared:
+                from . import az_shared
+
+                if games or c["active"]:
+                    raise ValueError("Unexpected additional first-block games")
+                games = list(read_lines(az_shared.donor(az_shared.FIRST)))
+                if sum(len(g["moves"]) for g in games)<spec.volume:
+                    raise ValueError("Incomplete shared self-play block")
             count = sum(len(g["moves"]) for g in games)
+            if shared:
+                self.log.emit("collected",block=block,games=len(games),positions=count,goal=spec.volume,
+                              shared=True)
             while not games or count < spec.volume:
                 if not c["active"]:
                     c["active"] = new_games(spec, block, len(games))
@@ -157,7 +169,7 @@ class Runner:
             if self.job.search=="alphazero":
                 from .az_replay import draw, pool
 
-                ids = draw(pool(self.space.raw,block,games),volume,self.job.seed,block)
+                ids = draw(pool(self.space.raw,block,games),volume,self.job.seed,block,self.job.run_id)
             else:
                 ids = select_games(games, volume, self.job.seed, block)
         if self.job.search=="alphazero":
@@ -165,7 +177,18 @@ class Runner:
                 raise ValueError("Language player requires its own complete games")
         elif spec.volume and len(ids) != spec.volume:
             raise RuntimeError("Selection does not match registered volume")
-        write_lines(self.space.games(block), games)
+        if self.job.arm=="S" and block==1:
+            import shutil
+
+            from . import az_shared
+            from .records import atomic
+
+            # Copy the exact compressed history, with original game IDs and no re-encoding.
+            with atomic(self.space.games(block)) as tmp:
+                shutil.copyfile(az_shared.donor(az_shared.FIRST),tmp)
+                az_shared.verify_game_block(tmp)
+        else:
+            write_lines(self.space.games(block), games)
         write_json(self.space.selected(block), ids)
         c.update(phase="learn", games=[], active=[], offset=0,
                  raw_hash=digest(self.space.games(block)), selection_hash=digest(self.space.selected(block)))
@@ -185,9 +208,9 @@ class Runner:
             from .az_replay import draw, pool
 
             replay = pool(self.space.raw,b,games)
-            if ids!=draw(replay,len(ids),self.job.seed,b):
+            if ids!=draw(replay,len(ids),self.job.seed,b,self.job.run_id):
                 raise ValueError("Replay draw changed")
-        rows = samples(replay, ids, source)
+        rows = samples(replay, ids, source, terminal=self.job.arm=="S")
         for start in range(c["offset"], len(rows), BATCH):
             metrics = self.player.update(rows[start:start+BATCH], self.optimizer, spec.micro)
             c["offset"] += BATCH

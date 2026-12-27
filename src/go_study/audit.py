@@ -99,9 +99,11 @@ def examples(folder,b,summary):
     replay = read_lines(games)
     if language:
         from .az_replay import draw, pool
+        from .verbal import TERMINAL_RUN
 
         replay = pool(folder,b)
-        if draw(replay,len(order),config["job"]["seed"],b)!=order:
+        run = config["job"].get("run_id")
+        if draw(replay,len(order),config["job"]["seed"],b,run)!=order:
             raise ValueError("Wrong sample from the replay buffer")
     for g in replay:
         state = State(g["size"])
@@ -122,6 +124,10 @@ def examples(folder,b,summary):
                 if d["source"]=="pure" and g["search"] in ("puct","alphazero"):
                     visits = np.asarray(d["visits"])
                     target = visits/visits.sum()
+                    if language and run==TERMINAL_RUN:
+                        from .az_terminal import audit_policy
+
+                        target = audit_policy(state,d["visits"])
                 outcome = (-1 if ply%2 else 1)*g["winner"]
                 prompt = state.prompt
                 if g["search"]=="alphazero":
