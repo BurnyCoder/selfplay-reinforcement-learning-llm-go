@@ -43,7 +43,7 @@ def test_sampling_is_local_to_the_prompt_and_never_ends_by_length():
 
 
 def test_unfinished_greedy_replies_never_become_decisions():
-    from go_study.az_interrupted import greedy
+    from go_study.az_greedy import greedy
     from go_study.records import read_json
 
     raw = read_json(RESULTS/"checks"/"language-greedy.json")

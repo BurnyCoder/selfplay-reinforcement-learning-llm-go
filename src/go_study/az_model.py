@@ -11,6 +11,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
+from .az_sampling import Sampler
 from .az_tokens import Codec, point, scores
 from .calibration import development
 from .model import Player, load_decoder
@@ -114,6 +115,7 @@ class LanguagePlayer(Player):
         and Qwen3_5TextModel.forward. Cached decoding extends the mask one column at a time.
         """
         pad, ends = self.codec.tok.pad_token_id, self.codec.ends
+        sampler = Sampler(rows,self.job.seed)
         width = max(map(len,rows))
         x = torch.tensor([[pad]*(width-len(row))+row for row in rows],device=self.device)
         mask = torch.tensor([[0]*(width-len(row))+[1]*len(row) for row in rows],device=self.device)
@@ -127,7 +129,8 @@ class LanguagePlayer(Player):
                 raise RuntimeError("Qwen exhausted its context before EOS. No partial reason accepted.")
             out = self.text(input_ids=x,attention_mask=mask,position_ids=positions,cache=cache,use_cache=True)
             cache = out.cache
-            token = F.linear(out.last_hidden_state[:,-1],self.text.embed_tokens.weight).argmax(-1)
+            # Only the explanation is sampled. Both AlphaZero readouts use the raw scores.
+            token = sampler.draw(F.linear(out.last_hidden_state[:,-1],self.text.embed_tokens.weight))
             for history,t in zip(result,token.tolist(),strict=True):
                 if not history or history[-1] not in ends:
                     history.append(t)
