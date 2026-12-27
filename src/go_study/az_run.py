@@ -1,0 +1,234 @@
+"""Train, freeze and evaluate the primary AlphaZero language player in separate release stages."""
+from collections import Counter
+from dataclasses import asdict
+from statistics import mean
+
+import numpy as np
+import torch
+
+from . import audit
+from .az_match import ORDER, difference, matches, played, qualify
+from .az_model import LanguagePlayer, request, specification, verify_decision
+from .az_tokens import Codec
+from .go import State, coordinate, verify_replay
+from .phases import require_release, train
+from .records import Journal, now, read_json, read_lines, write_json
+from .registry import RESULTS, digest, stable_seed
+from .rollout import game_id, record
+from .search import choose, softmax
+from .training import BATCH, Workspace
+from .verbal import CFG, NAME
+
+RESULT = RESULTS/"language"/(NAME+".json")
+
+
+def example(state,d,move,winner):
+    """Report the pre-search preference and the single actual move separately."""
+    text = d["text"]
+    return {"board":list(state.rows),"turn":state.turn,"prompt":text.get("prompt"),"reason":text["reason"],
+            "tokens":text.get("tokens"),"stop":text["stop"],"token":text["move"],"action":coordinate(9,move),
+            "move":move,"favorite":coordinate(9,int(np.argmax(d["policy"]))),"reward":state.turn*winner,
+            **{k:d[k] for k in ("visits","policy","value")},"wdl":text["wdl"]}
+
+
+def language_probe(player,spec,states):
+    """A fresh batch in both processes checks text, numeric outputs and complete visit counts."""
+    player.memo.clear()
+    seeds = [stable_seed(spec.job.seed,"reload",i) for i in range(len(states))]
+    choices = choose(states,player.predict,seeds,"alphazero",train=False,trials=spec.trials)
+    for s,c in zip(states,choices,strict=True):
+        verify_decision(player.codec,s,record(c,s),c.move,spec.trials,evaluation=True)
+    return {"prompts":[c.text["prompt"] for c in choices],"reasons":[c.text["reason"] for c in choices],
+            "tokens":[c.text["tokens"] for c in choices],"logits":[c.text["logits"] for c in choices],
+            "wdl":[c.text["wdl"] for c in choices],"values":[c.value for c in choices],
+            "policy":[c.probabilities.tolist() for c in choices],
+            "search_moves":[c.move for c in choices],"visits":[c.visits.tolist() for c in choices]}
+
+
+def inspect_training(spec, raw, codec, stats):
+    """Independently verify all training decisions, including positions never sampled for learning."""
+    rows,examples = [],{}
+    for block,info in zip(range(1,spec.blocks+1),stats["blocks"],strict=True):
+        counts,phrases = Counter(),Counter()
+        games = list(read_lines(raw/"blocks"/f"{block:02d}.jsonl.zst"))
+        for index,g in enumerate(games):
+            if (g["id"]!=game_id(spec.job,block,index) or g["actor_block"]!=block-1 or
+                    g["margin"]!=verify_replay(spec.size,g["moves"]) or g["source"]!="pure"
+                    or g["size"]!=spec.size or g["search"]!="alphazero"):
+                raise ValueError("Invalid training origin or score")
+            s = State(spec.size)
+            for ply,(m,d) in enumerate(zip(g["moves"],g["decisions"],strict=True)):
+                verify_decision(codec,s,d,m,spec.trials,evaluation=ply>=CFG["sampling_moves"])
+                p = np.asarray(d["policy"])
+                counts.update(positions=1,truncated=int(d["text"]["stop"]=="limit"),visits=sum(d["visits"]),
+                              passes=int(m==s.pass_move),pass_probability=p[-1],evaluations=d["evaluations"],
+                              distinct=int(np.count_nonzero(d["visits"])),entropy=-float((p[p>0]*np.log(p[p>0])).sum()))
+                phrases[d["text"]["reason"]] += 1
+                # First nonempty-board example per outcome in the final block. No quality filter.
+                label = str(s.turn*g["winner"])
+                if block==spec.blocks and ply and label not in examples:
+                    examples[label] = dict(example(s,d,m,g["winner"]),game=g["id"],ply=ply+1)
+                s = s.play(m)
+            if s.winner!=g["winner"]:
+                raise ValueError("Wrong result")
+            counts[("black" if s.winner>0 else "white" if s.winner<0 else "draw")] += 1
+        n = counts["positions"]
+        if (len(games)!=info["games"] or n!=info["positions"] or n<spec.volume or
+                counts["evaluations"]!=info["evaluations"] or info["examples"]!=n//BATCH*BATCH
+                or len(games)%spec.parallel or sum(len(g["moves"]) for g in games[:-spec.parallel])>=spec.volume):
+            raise ValueError("Wrong block size or training exposure")
+        rows.append({"block":block,"games":len(games),"positions":n,"examples":info["examples"],
+                     "distinct_reasons":len(phrases),"most_common":phrases.most_common(1)[0][0],
+                     "most_common_count":max(phrases.values()),"truncated":counts["truncated"],
+                     **{k:counts[k] for k in ("black","white","draw","passes","visits","evaluations")},
+                     **{k:float(counts[k]/n) for k in ("distinct","pass_probability","entropy")}})
+    return {"blocks":rows,"examples":examples}
+
+
+def reason_effect(rows):
+    """Descriptive output sensitivity, never a reward or a match result."""
+    if not rows or any(not 0<=r["tv"]<=1+1e-8 or not 0<=r["dv"]<=2 for r in rows):
+        raise ValueError("Invalid reason comparison")
+    return {"positions":len(rows),"changed_text":sum(r["original"]!=r["donor"] for r in rows),
+            "mean_tv":mean(r["tv"] for r in rows),"mean_absolute_value_change":mean(r["dv"] for r in rows),
+            "changed_top":sum(r["different_move"] for r in rows)}
+
+
+def contrast(pairs):
+    """Hold board, side and legality fixed. TV is half the L1 distance between the legal policies."""
+    effects = []
+    for r in pairs:
+        mask = np.array(r["legal"])
+        a,b = (softmax(np.asarray(x)[mask]) for x in r["logits"])
+        effects.append({"original":r["tokens"][0],"donor":r["tokens"][1],
+                        "tv":float(np.abs(a-b).sum()/2),"dv":abs(r["values"][0]-r["values"][1]),
+                        "different_move":bool(a.argmax()!=b.argmax())})
+    return reason_effect(effects)
+
+
+def interventions(raw,checkpoint):
+    """Take each opening's Black root for this export and cycle reasons within the same depth."""
+    color = 1 if checkpoint=="final" else -1
+    games = [g for g in read_lines(raw/"primary.jsonl.zst") if g["color"]==color]
+    width = CFG["pairs_per_length"]
+    for i,g in enumerate(games):
+        source = games[i-i%width+(i+1)%width]
+        a,b = (request(game["decisions"][0]) for game in (g,source))
+        yield {"opening":i,"prompt":a["prompt"],"tokens":[a["tokens"],b["tokens"]],
+               "legal":g["decisions"][0]["legal"]}
+
+
+@torch.inference_mode()
+def replace_reasons(player,raw,checkpoint,log):
+    """A matched width within each pair prevents padding changes from driving same-text controls."""
+    rows = []
+    for item in interventions(raw,checkpoint):
+        prompts = [{"prompt":item["prompt"],"tokens":r} for r in item["tokens"]]
+        logits,v = player(*player.inputs(prompts))
+        row = dict(item,logits=logits.tolist(),values=v.tolist(),wdl=player.latest_wdl.tolist())
+        log.emit("intervention",checkpoint=checkpoint,**row)
+        rows.append(row)
+    write_json(raw/(checkpoint+"-reasons.json"),rows)
+    return contrast(rows)
+
+
+def play_evaluation(spec,space):
+    """Evaluation begins only with the verified training release of this same run."""
+    revision = require_release("trained-"+NAME)["github"]
+    saved = read_json(RESULT)
+    if saved.get("evaluation") or (space.raw/"evaluation.json").exists():
+        raise ValueError("Evaluation already exists")
+    weights = {k:saved["reload"]["exports"][k] for k in ("start","final")}
+    with Journal(NAME+"-evaluation") as log:
+        log.emit("starting",phase="evaluation",settings=asdict(spec),revision=revision,weights=weights)
+        players = {}
+        for checkpoint,sha in weights.items():
+            if digest(space.weights(checkpoint))!=sha:
+                raise ValueError("Unpublished export")
+            player = LanguagePlayer(spec,log)
+            player.reload(space.weights(checkpoint))
+            players[checkpoint] = player.requires_grad_(False)
+        panels = matches(spec,space,log,players,weights)
+        effects = {k:replace_reasons(p,space.raw,k,log) for k,p in players.items()}
+        result = {"panels":panels,"weights":weights,"completed_at":now(),"revision":revision,
+                  "difference":difference(panels),"reason_effect":effects,"resources":log.meter.sample()}
+        write_json(space.raw/"evaluation.json",result)
+        log.emit("complete",scores={k:v["scores"] for k,v in panels.items()},reason_effect=effects)
+
+
+def verify_evaluation(spec,raw,codec,evaluation,exports):
+    """Rebuild the decision from raw moves and require the reserve exactly when eligible."""
+    if evaluation["weights"]!={k:exports[k] for k in ("start","final")}:
+        raise ValueError("Unmatched exports")
+    panels = {}
+    for key in ORDER:
+        if key=="repeat" and not qualify(panels["primary"]["scores"]):
+            if (raw/"repeat.jsonl.zst").exists():
+                raise ValueError("Reserve used after a failed screen")
+            continue
+        panels[key] = played(spec,raw,key,codec)
+    if evaluation["panels"]!=panels or evaluation["difference"]!=difference(panels):
+        raise ValueError("Changed language match result")
+    for checkpoint in ("start","final"):
+        rows = read_json(raw/(checkpoint+"-reasons.json"))
+        for item,expected in zip(rows,interventions(raw,checkpoint),strict=True):
+            if any(item[k]!=v for k,v in expected.items()):
+                raise ValueError("Wrong reason pair")
+        if contrast(rows)!=evaluation["reason_effect"][checkpoint]:
+            raise ValueError("Changed reason intervention")
+
+
+def freeze(spec,space,*,verify_only=False):
+    """Build portable evidence from raw games. Public verification never reads private snapshots."""
+    raw = space.raw
+    data = {k:read_json(raw/(k+".json")) for k in ("config","model","training","reload")}
+    codec = Codec()
+    model,stats,check = (data[k] for k in ("model","training","reload"))
+    if (data["config"]!=asdict(spec) or model["language"]!=CFG or model["tokens"]!=codec.mapping()
+            or model["outcome_ids"]!=codec.outcomes or not check["matched"] or stats["run_id"]!=NAME
+            or len(set(check["exports"].values()))!=3 or not all(".lora_" in k for k in model["trainable"])):
+        raise ValueError("Different player, tokenizer or weights")
+    data["observed"] = inspect_training(spec,raw,codec,stats)
+    if verify_only:
+        reference = read_json(RESULT)
+        data["audit"] = {**reference["audit"],"replay":audit.verify_updates(raw,stats)}
+    else:
+        if any(digest(space.weights(k))!=v for k,v in check["exports"].items()):
+            raise ValueError("Export changed after reload")
+        data["audit"] = audit.audit(space,data)
+    if (raw/"evaluation.json").exists():
+        data["evaluation"] = read_json(raw/"evaluation.json")
+        verify_evaluation(spec,raw,codec,data["evaluation"],check["exports"])
+    names = ["config.json","model.json","training.json","reload.json","updates.jsonl.zst"]
+    for b in range(1,spec.blocks+1):
+        names.extend([f"blocks/{b:02d}.jsonl.zst",f"blocks/{b:02d}.selection.json",f"timing-{b:02d}.json"])
+    if "evaluation" in data:
+        names.extend(["evaluation.json","start-reasons.json","final-reasons.json"])
+        names.extend(key+".jsonl.zst" for key in data["evaluation"]["panels"])
+    data["files"] = {name:digest(raw/name) for name in names}
+    if verify_only:
+        if data!=reference:
+            raise ValueError("Public evidence mismatch")
+    else:
+        if RESULT.exists() and any(data.get(k)!=v for k,v in read_json(RESULT).items() if k!="files"):
+            raise ValueError("Cannot change an earlier release")
+        write_json(RESULT,data)
+    return {"run":NAME,"updates":stats["updates"],"blocks":data["observed"]["blocks"],
+            "losses":data["audit"]["replay"],"evaluated":"evaluation" in data}
+
+
+def dispatch(stage, folder=None):
+    """Keep evaluation and publishing opt-in separate from fitting the first actor."""
+    spec = specification()
+    space = Workspace.for_job(spec.job)
+    if folder is not None:
+        if stage!="verify":
+            raise ValueError("An external raw data folder is only for verification")
+        space = Workspace(folder,None)
+    if stage=="verify" or stage=="freeze":
+        return freeze(spec,space,verify_only=stage=="verify")
+    if stage=="evaluate":
+        return play_evaluation(spec,space)
+    if stage not in ("train","resume"):
+        raise ValueError("Unknown language phase")
+    return train(spec,resume=stage=="resume")
