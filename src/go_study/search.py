@@ -81,9 +81,15 @@ class Node:
         low, high = min(self.mean, safe.min()), max(self.mean, safe.max())
         return np.where(self.visits, (self.q - low) / max(high-low, 1e-8), 0.)
 
-    def puct(self, prior, rng):
+    def puct(self, prior, rng, *, raw=False):
         """The node starts with one network prediction, separate from edge traversals."""
         t = 1 + self.count
+        # OpenSpiel PUCT leaves unvisited returns at zero. Retain the old Mctx path
+        # for the original protocol. See reports/language-protocol.md for both sources.
+        if raw:
+            from .verbal import CFG as language
+
+            return tied_max(self.q + language["c_puct"] * math.sqrt(t) * prior / (1 + self.visits), rng)
         c = CFG["pb_init"] + math.log1p((t+1) / CFG["pb_base"])
         return tied_max(self.scaled() + c * math.sqrt(t) * prior / (1 + self.visits), rng)
 
@@ -129,7 +135,7 @@ class Tree:
         self.evaluations = 1
         n = len(root.actions)
         self.prior = root.prior
-        if kind == "puct" and train:
+        if kind in ("puct", "alphazero") and train:
             fraction = CFG["noise_fraction"]
             eta = self.rng.dirichlet(np.full(n, CFG["concentration"] / n))
             self.prior = (1 - fraction)*root.prior + fraction*eta
@@ -147,8 +153,9 @@ class Tree:
         node = self.root
         path = []
         while True:
-            if self.kind == "puct":
-                i = node.puct(self.prior if node is self.root else node.prior, self.rng)
+            if self.kind in ("puct", "alphazero"):
+                i = node.puct(self.prior if node is self.root else node.prior, self.rng,
+                              raw=self.kind=="alphazero")
             elif node is self.root:
                 i = self.candidate(self.schedule[node.count])
             else:
@@ -171,7 +178,7 @@ class Tree:
         else:
             if r.count != self.trials or r.visits.sum() != self.trials:
                 raise RuntimeError("Search traversal budget mismatch")
-            if self.kind == "puct":
+            if self.kind in ("puct", "alphazero"):
                 target = r.visits / self.trials
                 move = self.rng.choice(len(target), p=target) if self.train else tied_max(r.visits, self.rng)
             else:
@@ -198,7 +205,7 @@ def choose(states: list[State], predict, seeds, kind="puct", train=False, trials
     """Batch across games, never across sequential trials in one game."""
     if not states:
         return []
-    if kind not in {"direct", "puct", "gumbel"}:
+    if kind not in {"direct", "puct", "gumbel", "alphazero"}:
         raise ValueError(kind)
     trials = CFG["simulations"] if trials is None else trials
     if trials < 1:
