@@ -3,7 +3,8 @@ from copy import deepcopy
 
 import pytest
 
-from go_study.az_progress import process_totals, recovery, verify_retained
+from go_study.az_progress import process_totals
+from go_study.az_restart import recovery, verify_retained
 from go_study.verbal import NAME
 
 
@@ -11,8 +12,8 @@ def item(index,ply,move):
     """Minimal replay evidence with one visited edge and its return."""
     visits = [0]*82
     visits[move] = 16
-    return dict(index=index,ply=ply,move=move,visits=visits,policy=[x/16 for x in visits],
-                q=[0.]*82,value=0.,reason_sha256="b"*64)
+    return {"index":index,"ply":ply,"move":move,"visits":visits,"policy":[x/16 for x in visits],
+            "q":[0.]*82,"value":0.,"reason_sha256":"b"*64}
 
 
 def test_changes_use_only_identical_histories_and_keep_first_divergence():
@@ -43,11 +44,11 @@ def test_compare_every_recovered_move_to_released_games():
 
     d = item(0,1,7)
     d["reason_sha256"] = sha256(encoded([52,1]).encode()).hexdigest()
-    game = {"index":0,"moves":[7],"decisions":[dict(d,text={"tokens":[52,1]})]}
+    game = {"index":0,"moves":[7],"decisions":[dict(deepcopy(d),text={"tokens":[52,1]})]}
     verify_retained([d],[game])
     game["decisions"][0]["q"][7] = .25
     with pytest.raises(ValueError):
-        verify_retained([deepcopy(item(0,1,7))],[game])
+        verify_retained([d],[game])
 
 
 def test_meter_counts_last_confirmed_observation_prior_to_restart_once():

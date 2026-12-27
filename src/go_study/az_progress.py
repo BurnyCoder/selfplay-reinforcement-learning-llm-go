@@ -58,12 +58,12 @@ def render(counts,brief):
                  "finish before updates, even after reaching the position minimum.")
     return text
 
-def process_totals(history,run):
-    """Sum a cumulative GPU meter only at distinct pause boundaries and the last observation."""
+def process_totals(history,run,*,interrupted=()):
+    """Count distinct pauses, verified pre-interruption samples and the last reading once."""
     rows = [r for r in history if r["id"]==run and r["phase"]=="training"]
     if not rows or any(r["state"]=="stopped with error" for r in rows):
         return None
-    samples = [r for r in rows[:-1] if r["state"]=="paused"]+[rows[-1]]
+    samples = [r for r in rows[:-1] if r["state"]=="paused" or r["at"] in interrupted]+[rows[-1]]
     if len(samples)<2:
         return None
     ends = [datetime.fromisoformat(r["at"]) for r in samples]
