@@ -283,6 +283,9 @@ def dataset_card(data,revision):
         if not any(r["id"]==run for r in data["runs"]):
             analysis += (" These are completed blocks of an ongoing pilot. The weights, update trace and "
                          "evaluation games for this pilot are pending.")
+    if late:=data.get("late_passes"):
+        analysis += (f"\n\n{late['summary']} [Two searches and full answers]({SITE}#latePasses) · "
+                     f"[Independent checks]({GIT}/blob/{revision}/reports/reviews/54-late-passes.md).")
     if games:=data.get("early_passes"):
         analysis += (f"\n\n{games['summary']} [Both players’ English answers and boards]({SITE}#passExamples) · "
                      f"[Raw positions and visits]({GIT}/blob/{revision}/results/checks/language-schedule.json).")
