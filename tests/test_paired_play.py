@@ -90,6 +90,27 @@ def test_pilot_replay_guards_counts_and_preserves_every_original_game(recorded):
         check(notes,ev["identity"]["spec"],ev,ev["identity"]["weights"])
 
 
+def test_show_all_opponents_and_hold_separate_pass_counts(recorded):
+    from go_study.match_report import figure, report
+
+    _,space,ev = recorded
+    notes = {}
+    for g in read_lines(space.raw/"matches.jsonl.zst"):
+        g["run_id"] = PILOT.run_id
+        note_game(notes,g)
+    row = {"id":"dev-scripted-test","kind":"development","evaluation":ev,"paired":notes}
+    display = report(row)
+    assert notes["prompt"] in display
+    assert display.index("Search | start")<display.index("Direct | start")
+    for mode in ("Search","Direct"):
+        for stage in ("start","final"):
+            for name in ev["identity"]["settings"]:
+                assert display.count(f"| {mode} | {stage} | {name} |")==1
+    assert "hypothetical" in display
+    image = figure(row)
+    assert image.width==1440 and image.height>900
+
+
 def test_ignore_an_opponents_earlier_winning_pass_and_rescore_qwen_only():
     # White declines an immediate win. Several turns later Black actually wins.
     moves = [49,0,1,49,7,49,49]
