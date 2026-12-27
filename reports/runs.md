@@ -9,6 +9,8 @@
 
 Latest record **dev-pilot-post-A-02**. It completed 1,728 games and 768 optimizer updates in 334.4 minutes of recorded block time. Match evaluation is pending. This is development evidence only.
 
+**Last operational snapshot** · 2026-12-27 05:21:22 UTC · dev-pilot-post-A-02 · 9×9 PUCT evaluation, 16/192 games recorded · in progress.
+
 | Run | Type | Board | Games | Updates | Minutes | Search | Direct |
 |---|---|---:|---:|---:|---:|---|---|
 | dev-timing9-post-A-01 | timing | 9×9 | 48 | 82 | 43.7 | Timing only | Timing only |
@@ -46,7 +48,7 @@ Each row restarts Qwen. The numbers are planned budgets. The pilot measures the 
 
 | Development ID | Weights and move interface | Blocks | Fitted positions | Updates | Matches | Status |
 |---|---|---:|---:|---:|---:|---|
-| dev-pilot-post-A-02 | LoRA, Go heads | 16 | 49,152 | 768 | 192 | [Training complete](experiments/dev-pilot-post-A-02/experiment.md) |
+| dev-pilot-post-A-02 | LoRA, Go heads | 16 | 49,152 | 768 | 192 | Evaluation in progress |
 | dev-control-base-A-03 | LoRA, Go heads | 1 | 3,072 | 48 | 192 | Planned |
 | dev-control-post-H-03 | Frozen text model, Go heads | 1 | 128 | 2 | 192 | Planned |
 | dev-control-post-B-03 | LoRA, move tokens and value head | 1 | 128 | 2 | 192 | Planned |

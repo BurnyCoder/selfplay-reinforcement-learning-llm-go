@@ -5,6 +5,7 @@ separately. See reports/reviews/12-paired-examples.md for the sampling rule.
 """
 from .analysis import SETTINGS
 from .ledger import MODES
+from .root_visits import DEPTH
 from .visuals import CREAM, GREEN, INK, MINT, MUTED, PAPER, RUST, Sheet, board
 
 LABELS = {"tactical":"Tactical","uct":"UCT","uniform":"Uniform","eye":"Eye",
@@ -39,6 +40,23 @@ def report(row):
         visits = "—" if d["visits"] is None else d["visits"]
         lines.append(f"| {MODES[d['mode']]} | {d['checkpoint']} | {d['action']} | {d['probability']:.3%} | "
                      f"{visits} | {d['value']:+.4f} | {d['margin']:+d} | {d['actual_points']:g} |")
+    lines += ["","## How often did Qwen pass?","",
+              ("Each fraction counts passes over Qwen turns with a legal placement. B and W indicate "
+               f"Qwen's color. Early covers the first {DEPTH} individual moves by either side after "
+               "the assigned opening. All includes that window. A dash means no eligible turns. "
+               "Forced counts passes with no legal placement across both colors. Mean moves counts "
+               "all turns by both players after the opening, including passes. Longer games can "
+               "supply more decisions. [Definition and interpretation](../../reviews/15-early-passes.md)."),"",
+              "| Opponent | Mode | Weights | Games | Mean moves | Early B | Early W | All B | All W | Forced |",
+              "|---|---|---|---:|---:|---:|---:|---:|---:|---:|"]
+    for group in notes["behavior"]:
+        ratios = []
+        for num,den in (("early_passes","early"),("passes","choices")):
+            for d in (group["black"],group["white"]):
+                ratios.append(f"{d[num]}/{d[den]}" if d[den] else "—")
+        lines.append(f"| {LABELS[group['opponent']]} | {MODES[group['mode']]} | {group['checkpoint']} | "
+                     f"{group['games']} | {group['plies']/group['games']:.2f} | "
+                     +" | ".join(ratios)+f" | {group['forced']} |")
     if "passes" in notes:
         lines += ["","## Could a second pass secure an immediate win?","",note(notes),"",
                   ("Each game enters one category. None means no winning second pass for the learner. "

@@ -104,7 +104,7 @@ The [actor replay](../reports/reviews/13-batch-timing.md) compares repeated boar
 
 ## Paired matches
 
-The [match review](../reports/reviews/12-paired-examples.md) fixes the example by schedule. The [paired verifier](../src/go_study/paired_play.py) recomputes the signed results, official scores and opening comparisons from the [evaluation archive](../src/go_study/evidence.py). Its extra pass replay covers only the main post-trained development pilot. It scores the first winning second pass for the learner. A win already taken, a win delayed and a game without such a choice all add zero points. The resulting hypothetical totals have no role in the registered test.
+The [match review](../reports/reviews/12-paired-examples.md) fixes the example by schedule. The [paired verifier](../src/go_study/paired_play.py) recomputes the signed results, official scores and opening comparisons from the [evaluation archive](../src/go_study/evidence.py). For every evaluated run it reconstructs [passes and game lengths](../reports/reviews/15-early-passes.md) after the assigned opening. It checks which moves had alternatives, with separate totals by color and opponent. Its extra terminal replay covers only the main post-trained development pilot. It scores the first winning second pass for the learner. A win already taken, a win delayed and a game without such a choice all add zero points. The resulting hypothetical totals have no role in the registered test.
 
 After an evaluated release, the following commands select the most recent evaluated player and check its public records on CPU. Use an empty target directory and the revision matching your checkout when reproducing an older release.
 

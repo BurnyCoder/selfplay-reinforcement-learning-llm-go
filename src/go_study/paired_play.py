@@ -10,6 +10,7 @@ from .evaluation import stages
 from .go import coordinate, replay
 from .katago import Engine
 from .registry import Job
+from .root_visits import DEPTH
 from .value_check import PILOT, first_win
 
 ENDINGS = ("none","taken","delayed","draw","loss")
@@ -31,8 +32,58 @@ def replay_pilot(notes,g):
                         "pass_margin":margin,"outcome":outcome,"actual_points":g["points"]})
 
 
+def note_behavior(notes,g):
+    """Count passes with a choice, after the fixed opening. See reports/reviews/15-early-passes.md."""
+    groups = notes.setdefault("behavior",[])
+    key = {k:g[k] for k in ("mode","checkpoint","opponent")}
+    if not groups or any(groups[-1][k]!=v for k,v in key.items()):
+        colors = {k:dict.fromkeys(("choices","passes","early","early_passes"),0)
+                  for k in ("black","white")}
+        groups.append({**key,**colors,"games":0,"plies":0,"forced":0})
+    row = groups[-1]
+    row["games"] += 1
+    row["plies"] += len(g["decisions"])
+    counts = row["black" if g["color"]==1 else "white"]
+    # audit_match already checked role, full legal set, moves and terminal state.
+    continuation = g["moves"][len(g["opening"]):]
+    for i,(move,d) in enumerate(zip(continuation,g["decisions"],strict=True)):
+        if d["role"]!="player":
+            continue
+        if len(d["legal"])==1:
+            row["forced"] += 1
+            continue
+        passed = int(move==g["size"]**2)
+        counts["choices"] += 1
+        counts["passes"] += passed
+        if i<DEPTH:
+            counts["early"] += 1
+            counts["early_passes"] += passed
+
+
+def check_behavior(notes,ev,pairs):
+    """Respect the shorter first-block panel and both colors' available turns."""
+    expected = [(m,c,b) for m,c in pairs for b in (SETTINGS[:2] if c=="first" else SETTINGS)]
+    groups = notes["behavior"]
+    if [(r["mode"],r["checkpoint"],r["opponent"]) for r in groups]!=expected:
+        raise ValueError("Missing or repeated match group")
+    for (mode,checkpoint,bot),r in zip(expected,groups,strict=True):
+        games = ev["scores"][mode][checkpoint]["opponents"][bot]["n"]
+        turns = r["forced"]+r["black"]["choices"]+r["white"]["choices"]
+        # The learner can play at most one more or one fewer move than its opponent per game.
+        if (r["games"]!=games or r["plies"]<2*games or abs(2*turns-r["plies"])>games
+                or any(type(r[k]) is not int or r[k]<0 for k in ("games","plies","forced"))):
+            raise ValueError("Invalid match duration or forced pass count")
+        for d in (r["black"],r["white"]):
+            if (any(type(v) is not int or v<0 for v in d.values())
+                    or d["early"]>min(d["choices"],games//2*(DEPTH//2))
+                    or d["early_passes"]>min(d["early"],d["passes"])
+                    or d["passes"]-d["early_passes"]>d["choices"]-d["early"]):
+                raise ValueError("Invalid match pass denominator")
+
+
 def note_game(notes,g):
     """Consume one game after the independent match audit. Only the learner's first move is shown."""
+    note_behavior(notes,g)
     if g["run_id"]==PILOT.run_id:
         replay_pilot(notes,g)
     if g["opponent"]!=SETTINGS[0] or g["opening_id"]!=0 or g["color"]!=1:
@@ -78,6 +129,7 @@ def check(notes,config,ev,exports):
                 or (d["mode"]=="puct" and (type(visits) is not int or not 1<=visits<=config["trials"]))
                 or (d["mode"]=="direct" and visits is not None)):
             raise ValueError("Invalid first decision")
+    check_behavior(notes,ev,pairs)
     if job==PILOT:
         check_endings(notes,ev,pairs)
     elif "passes" in notes or "changes" in notes:
