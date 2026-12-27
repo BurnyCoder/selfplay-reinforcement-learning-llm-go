@@ -41,11 +41,16 @@ def summarize(rows, original, retained, offset, batch=BATCH):
         if len(part)!=batch or a["step"]!=i or b["step"]!=i:
             raise ValueError("Unmatched update in recovery replay")
         steps.append(differences(part, a, b))
-    return {"updates": len(steps), "examples": len(rows),
+    return {"examples":len(rows), "steps":steps, **aggregate(steps)}
+
+
+def aggregate(steps):
+    """Use actual paired absolute gaps. An update here compares only the recorded fields."""
+    return {"updates": len(steps),
             "changed_moves": sum(s["changed_moves"] for s in steps),
             "identical_outputs": sum(s["logit"]==s["value"]==0 for s in steps),
             "identical_updates": sum(all(s[k]==0 for k in GAPS) for s in steps),
-            "peak": {k: max(s[k] for s in steps) for k in GAPS}, "steps": steps}
+            "peak": {k: max(s[k] for s in steps) for k in GAPS}}
 
 
 def segment(path, block, interrupted):
@@ -138,3 +143,43 @@ def verify(folder):
     if any(v!=data[k] for k,v in paired.items()):
         raise ValueError("Recovered updates differ from archived measurements")
     return paired
+
+
+def check(data, batch=BATCH):
+    """Refuse inconsistent steps, counts or nonfinite observations in the compact evidence."""
+    cursor = data["resume_step"]
+    steps = data["steps"]
+    if (not steps or len(steps)*batch!=data["examples"] or
+            any(s["step"]!=i or not 0<=s["changed_moves"]<=batch or
+                any(s[k]<0 or not np.isfinite(s[k]) for k in GAPS)
+                for i,s in enumerate(steps, cursor+1)) or
+            any(data[k]!=v for k,v in aggregate(steps).items())):
+        raise ValueError("Invalid recovery summary")
+
+
+def note(data):
+    """Keep the repeated step out of playing-strength comparisons."""
+    return (f"A checkpoint write failed in block {data['block']} of {data['run_id']}. "
+            f"We repeated {data['updates']} updates on the same positions in the same order. "
+            f"The highest-scoring legal move differed on {data['changed_moves']:,} of "
+            f"{data['examples']:,} positions ({100*data['changed_moves']/data['examples']:.3f}%). "
+            "Only the resumed updates feed the next player. This measures sensitivity during training.")
+
+
+def plot(data):
+    """Show the recorded step numbers and the change in legally available decisions."""
+    from .diagnostics import panel
+    from .visuals import CREAM, GREEN, INK, MINT, PAPER, RUST, Sheet
+
+    s = Sheet(1440,535,CREAM)
+    s.rect(0,0,1440,118,INK)
+    s.label(48,49,"DEVELOPMENT   /   CHECKPOINT RECOVERY",20,MINT,True)
+    s.label(48,93,"How closely did the repeated updates agree?",34,PAPER,True,1100)
+    s.label(1230,76,f"Block {data['block']}",26,PAPER,True,160)
+    metrics = {"metrics":data["steps"]}
+    panel(s,45,143,metrics,"logit","Largest absolute logit difference","logits",GREEN,data["resume_step"]+1)
+    panel(s,737,143,metrics,"changed_moves","Different top legal moves","positions",RUST,data["resume_step"]+1)
+    s.label(48,484,f"{data['run_id']}   /   both attempts used the same boards, labels and order.",22,INK,True,1340)
+    s.label(48,514,"The logit comparison includes every move score. The top-move comparison masks illegal moves.",
+            20,INK,width=1340)
+    return s.raster()
