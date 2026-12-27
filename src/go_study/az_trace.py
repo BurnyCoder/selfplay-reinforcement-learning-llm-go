@@ -134,7 +134,7 @@ def audit_search(raw,spec,codec,*,panels=None,rebuild=False):
                     raise ValueError(f"No recorded search for {pointer}")
                 yield json.loads(zstd.decompress(source.pop(pointer)))
         write_lines(path,selected())
-    rows = defaultdict(Counter)
+    rows,seen = defaultdict(Counter),defaultdict(dict)
     prefix = (read_json(az_depth.PREFIX)["prefix"] if train and spec.job.run_id==NAME
               and az_depth.PREFIX.is_file() else [])
     for (key,group),saved in zip(schedule(raw,spec,panels),read_lines(path),strict=True):
@@ -142,6 +142,7 @@ def audit_search(raw,spec,codec,*,panels=None,rebuild=False):
         if prefix and az_depth.record_group(saved["key"],group,stats)!=prefix.pop(0):
             raise ValueError("A published search changed after restart")
         rows[key].update(stats)
+        az_depth.tally(seen[key],group[0][2].get("role","player"),saved["answers"])
     if prefix:
         raise ValueError("Missing searches from the early actor")
-    return {k:dict(v) for k,v in rows.items()}
+    return {k:{**v,**az_depth.response_counts(seen[k])} for k,v in rows.items()}

@@ -52,6 +52,43 @@ def prefix_note(raw):
             "These exploratory measurements describe the starting player.")
 
 
+def tally(seen,role,rows):
+    """Match caching by actor and exact prompt. Hash IDs so a large panel need not retain every token."""
+    from hashlib import sha256
+
+    for r in rows:
+        key = role,r["prompt"]
+        signature = len(r["tokens"])-1,sha256(np.asarray(r["tokens"],dtype="<u4").tobytes()).digest()
+        if seen.setdefault(key,signature)!=signature:
+            raise ValueError("A frozen actor gave the same prompt different answers")
+
+
+def response_counts(seen):
+    """Count unique model inputs within a single block or match panel."""
+    from statistics import median
+
+    lengths = [length for length,_ in seen.values()]
+    return {"inputs":len(lengths),"length_sum":sum(lengths),"median_length":median(lengths),
+            "maximum_length":max(lengths)}
+
+
+def language_volume(row):
+    """Each training block has one fixed actor. The two matched opponents have separate caches."""
+    lines = ["### Explanation lengths at roots and leaves","",
+             "| Panel | Distinct actor inputs | Tokens | Median | Longest |",
+             "|---|---:|---:|---:|---:|"]
+    for field in ("tree_replay","evaluation_trees"):
+        for label,s in row.get(field,{}).items():
+            name = "Block "+label if field=="tree_replay" else label
+            lines.append(f"| {name} | {s['inputs']:,} | {s['length_sum']:,} | "
+                         f"{s['median_length']:,g} | {s['maximum_length']:,} |")
+    lines.extend(["",("Count each distinct player and prompt once within the row. This counts complete English "
+                 "responses at internal search positions as well as played turns. It excludes the terminal token, "
+                 "cues, policy and value outputs. A cache hit can fulfill several requests. Different panels may "
+                 "reuse a prompt. Total token counts need not equal GPU work.")])
+    return "\n".join(lines)
+
+
 def report(row):
     """Separate simulations from decoder queries, which can include a cached response."""
     out = ["### Independent replay of the tree searches","",
@@ -73,4 +110,4 @@ def report(row):
                 "received the maximum number of visits. The final column requires every visit to go to a "
                 "different move. The head-to-head counts include both checkpoints. The random opponent never "
                 "searches. [Protocol and limitations](../../reviews/48-search-replay.md).")])
-    return "\n".join(out)
+    return "\n".join(out)+"\n\n"+language_volume(row)
