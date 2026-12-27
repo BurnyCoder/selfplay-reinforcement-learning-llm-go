@@ -13,7 +13,7 @@
 
 Latest record **dev-timing9-post-A-01**. It completed 48 games and 82 optimizer updates in 43.7 minutes of recorded block time. The timing rule selects 9×9 and 3,072 positions per block. This measures throughput only.
 
-**Last operational snapshot** · 2026-12-27 02:31:56 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 8/16 blocks saved, 384/768 optimizer updates, 24,576/49,152 training positions processed · in progress. At 22.8 min per self-play block over 7 completed blocks, projected remaining training time was 3.02 h. Game lengths vary. Evaluation and publication take additional time.
+**Last operational snapshot** · 2026-12-27 03:45:19 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 12/16 blocks saved, 576/768 optimizer updates, 36,864/49,152 training positions processed, 392 collected for a 3,072-position sample in this block · in progress. At 21.0 min per self-play block over 11 completed blocks, projected remaining training time was 1.37 h. Game lengths vary. Evaluation and publication take additional time.
 <!-- end status -->
 
 [Interactive study](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/) · [Paper](reports/paper.pdf) · [Summary](reports/summary.md) · [Hugging Face collection](https://huggingface.co/collections/BurnyCoder/learning-go-through-self-play-and-mcts-with-qwen-6b302d537f2cb348ec982765) · [Public evidence](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay) · [Glossary](docs/glossary.md)
@@ -37,13 +37,13 @@ In the last block of dev-timing9-post-A-01, 160/160 opening decisions with alter
 
 ### Did the player notice when it could end the game and win?
 
-Search predicted self-play outcomes with lower mean squared error than the network alone in 8 of 8 blocks over full games and 5 of 8 in the opening. A second pass would have won immediately in 744 positions. Search visited pass in 287 and the player chose it in 278. Taking the first winning second pass for either side would have changed 69 of 656 results. The player with that opportunity later drew 36 games and lost 33. This replay measures decisions in the recorded games. Playing strength requires separate matches. [All blocks and examples](reports/experiments/dev-pilot-post-A-02/values.md) · [Inspect the position](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#valueReplay)
+Search predicted self-play outcomes with lower mean squared error than the network alone in 12 of 12 blocks over full games and 7 of 12 in the opening. A second pass would have won immediately in 983 positions. Search visited pass in 500 and the player chose it in 486. Taking the first winning second pass for either side would have changed 69 of 1,168 results. The player with that opportunity later drew 36 games and lost 33. This replay measures decisions in the recorded games. Playing strength requires separate matches. [All blocks and examples](reports/experiments/dev-pilot-post-A-02/values.md) · [Inspect the position](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#valueReplay)
 
 ![Mean squared outcome errors on self-play moves and openings](docs/assets/values.png)
 
 ### Why did these games tie?
 
-Across all reported blocks, 196 of 280 drawn games ended without a stone removed or a point of empty territory awarded. The separate prediction for blocks 8–16 is **pending** (40 qualifying draws among 42 observed in that window). [Score breakdown](reports/reviews/14-drawn-games.md) · [Examples](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#drawReplay)
+Across all reported blocks, 400 of 487 drawn games ended without a stone removed or a point of empty territory awarded. The separate prediction for blocks 8–16 is **pending** (244 qualifying draws among 249 observed in that window). [Score breakdown](reports/reviews/14-drawn-games.md) · [Examples](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#drawReplay)
 
 ![First examples of two ways the final score tied](docs/assets/draws.png)
 

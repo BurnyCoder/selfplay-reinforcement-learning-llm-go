@@ -7,7 +7,7 @@
 
 Latest record **dev-timing9-post-A-01**. It completed 48 games and 82 optimizer updates in 43.7 minutes of recorded block time. The timing rule selects 9×9 and 3,072 positions per block. This measures throughput only.
 
-**Last operational snapshot** · 2026-12-27 02:31:56 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 8/16 blocks saved, 384/768 optimizer updates, 24,576/49,152 training positions processed · in progress. At 22.8 min per self-play block over 7 completed blocks, projected remaining training time was 3.02 h. Game lengths vary. Evaluation and publication take additional time.
+**Last operational snapshot** · 2026-12-27 03:45:19 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 12/16 blocks saved, 576/768 optimizer updates, 36,864/49,152 training positions processed, 392 collected for a 3,072-position sample in this block · in progress. At 21.0 min per self-play block over 11 completed blocks, projected remaining training time was 1.37 h. Game lengths vary. Evaluation and publication take additional time.
 
 Repeating each measured 9×9 group until a block covers 3,072 positions gives 6.87–8.53 h per model and 1,237–1,536 h if every remaining assignment ran at these speeds. These are scenarios, not a confidence interval. They charge a whole final group including surplus updates. Actual game lengths and update costs may vary. Evaluation, releases and downtime are additional. Recheck after each completed block.
 
@@ -15,9 +15,9 @@ Sampled peaks for dev-timing9-post-A-01 on the local GPU process interval includ
 
 In the last block of dev-timing9-post-A-01, 160/160 opening decisions with alternatives put all 16 visits on the first move explored. The second traversal repeated that move 160/160 times with the recorded value term and 19/160 times with that term set to zero. Removing it prevented 141 repeats and introduced 0. This exploratory replay measures search behavior. It cannot establish a change in playing strength. [Positions and paired counts](experiments/dev-timing9-post-A-01/search.md).
 
-Search predicted self-play outcomes with lower mean squared error than the network alone in 8 of 8 blocks over full games and 5 of 8 in the opening. A second pass would have won immediately in 744 positions. Search visited pass in 287 and the player chose it in 278. Taking the first winning second pass for either side would have changed 69 of 656 results. The player with that opportunity later drew 36 games and lost 33. This replay measures decisions in the recorded games. Playing strength requires separate matches. [Outcome and pass analysis](experiments/dev-pilot-post-A-02/values.md).
+Search predicted self-play outcomes with lower mean squared error than the network alone in 12 of 12 blocks over full games and 7 of 12 in the opening. A second pass would have won immediately in 983 positions. Search visited pass in 500 and the player chose it in 486. Taking the first winning second pass for either side would have changed 69 of 1,168 results. The player with that opportunity later drew 36 games and lost 33. This replay measures decisions in the recorded games. Playing strength requires separate matches. [Outcome and pass analysis](experiments/dev-pilot-post-A-02/values.md).
 
-Across all reported blocks, 196 of 280 drawn games ended without a stone removed or a point of empty territory awarded. The separate prediction for blocks 8–16 is **pending** (40 qualifying draws among 42 observed in that window). [What determined the tied scores](reviews/14-drawn-games.md).
+Across all reported blocks, 400 of 487 drawn games ended without a stone removed or a point of empty territory awarded. The separate prediction for blocks 8–16 is **pending** (244 qualifying draws among 249 observed in that window). [What determined the tied scores](reviews/14-drawn-games.md).
 
 In the first 4 pilot blocks, 16,746 of 50,956 repeat predictions differed from the first reading of the same prompt under fixed weights. In 119 cases the two readings shared no highest-scoring legal move. Comparing each prompt with its first reading at the same batch size gave 0 differences in 31,458 repeats. These are network scores inside search. The actual player samples from visit counts. [Batch size and legal moves](reviews/13-batch-timing.md).
 
@@ -59,6 +59,7 @@ These are dated observations of the worker. They exclude scores, targets and gam
 <!-- begin history -->
 | Observation (UTC) | Elapsed min | GPU % | GPU W | GPU Wh | VRAM MiB | Peak MiB | CPU % | RAM GiB |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2026-12-27 03:45:19 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 12/16 blocks saved, 576/768 optimizer updates, 392 collected for a 3,072-position sample in this block · in progress. | 207.9 | 94 | 59.153 | 168.1402 | 4175.1 | 4186.0 | 31.8 | 19.586 |
 | 2026-12-27 02:31:56 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 8/16 blocks saved, 384/768 optimizer updates · in progress. | 134.5 | 95 | 58.665 | 107.8127 | 4175.1 | 4175.1 | 31.0 | 19.49 |
 | 2026-12-27 01:52:46 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 6/16 blocks saved, 288/768 optimizer updates · in progress. | 95.4 | 72 | 58.655 | 75.4482 | 4175.1 | 4175.1 | 43.5 | 19.48 |
 | 2026-12-27 01:10:52 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 4/16 blocks saved, 192/768 optimizer updates · in progress. | 53.5 | 75 | 58.925 | 41.4919 | 4175.1 | 4175.1 | 26.2 | 19.513 |
