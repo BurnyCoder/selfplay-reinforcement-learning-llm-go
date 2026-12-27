@@ -7,13 +7,15 @@ LABEL = {"puct":"Search","direct":"Direct"}
 OUTCOME = {0:"L",.5:"D",1:"W"}
 
 
-def compact(d,spec,weights):
+def compact(d,spec,weights,*,plan=None,source=PILOT.run_id):
     """Check all assignments, independently regenerate boards and recompute each score."""
-    if (d["id"]!=NAME or d["source"]!=PILOT.run_id or d["weights"]!=weights
+    name = NAME if plan is None else spec.job.run_id
+    if (d["id"]!=name or d["source"]!=source or d["weights"]!=weights
             or d["size"]!=spec.size or d["trials"]!=spec.trials):
         raise ValueError("Wrong pilot or weights")
     rows = []
-    plan = batches(spec.size)
+    if plan is None:
+        plan = batches(spec.size)
     openings = [row["opening"] for row in plan[0][1]]
     assignments = ((mode,g) for mode,group in plan for g in group)
     for (mode,g),r in zip(assignments,d["games"],strict=True):

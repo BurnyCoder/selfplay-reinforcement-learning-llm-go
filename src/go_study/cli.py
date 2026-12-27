@@ -35,6 +35,11 @@ def main(argv=None):
     match = duel.add_mutually_exclusive_group()
     match.add_argument("--play",action="store_true",help="Run or resume the development matches on CUDA")
     match.add_argument("--folder",type=Path,help="Verify against a downloaded pilot archive on CPU")
+    challenge = sub.add_parser("challenge",help="Compare a trained Qwen checkpoint to its own start")
+    challenge.add_argument("key",type=run_id,help="base, post-first, post-final, or the qualifying repeat")
+    operation = challenge.add_mutually_exclusive_group()
+    operation.add_argument("--play",action="store_true",help="Play or resume the next verified pair on CUDA")
+    operation.add_argument("--folder",type=Path,help="Verify using a public source run folder on CPU")
     fit = sub.add_parser("fit-check",help="Check whether the pilot can memorize four fixed examples")
     action = fit.add_mutually_exclusive_group()
     action.add_argument("--train",action="store_true",help="Run or resume the development diagnostic on CUDA")
@@ -84,6 +89,11 @@ def main(argv=None):
         from .head_to_head import verify
 
         print(json.dumps(verify(args.folder),indent=2))
+        return
+    if args.command=="challenge" and not args.play:
+        from .challenges import verify
+
+        print(json.dumps(verify(args.key,args.folder),indent=2))
         return
     if args.command=="fit-check" and not args.train:
         from .fit_check import verify
@@ -221,6 +231,10 @@ def main(argv=None):
             from .head_to_head import run as compare_checkpoints
 
             compare_checkpoints()
+        elif args.command=="challenge":
+            from .challenges import play as challenge_player
+
+            challenge_player(args.key)
         elif args.command=="fit-check":
             from .fit_run import train
 
