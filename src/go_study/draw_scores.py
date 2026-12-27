@@ -157,3 +157,47 @@ def report(d):
         lines += ["",f"### Example game with {label}","",(f"`{ex['id']}`. Black plays first. "
                   f"The moves alternate, including passes. {moves}")]
     return "\n".join(lines)
+
+
+def figure(d):
+    """Show the first terminal board of each kind with both players' actual arithmetic."""
+    from .visuals import CREAM, GREEN, INK, MINT, MUTED, PAPER, Sheet, board
+
+    s = Sheet(height=610)
+    s.rect(0,0,1440,112,INK)
+    s.label(42,40,"DEVELOPMENT    /    SELF-PLAY DRAWS",20,MINT,True)
+    s.label(42,84,"How did the two sides finish level?",34,PAPER,True)
+    s.label(932,75,"First saved game in each category",23,CREAM,False,464)
+    found = examples(d["blocks"])
+    for start,key,label in [(36,"both","Extra stones offset komi"),(732,"other","Removals or empty territory")]:
+        s.rect(start,138,672,416,PAPER,14)
+        s.label(start+20,177,label,25,INK,True,423)
+        if key not in found:
+            s.label(start+20,234,"No example recorded.",23,MUTED)
+            continue
+        ex = found[key]
+        n = ex["size"]
+        end = replay(n,ex["moves"])
+        s.label(start+458,176,ex["id"].split("/",1)[1],19,GREEN,True,190)
+        board(s,start+19,200,326,{"board":end.rows})
+        stones = [v.bit_count() for v in end.stones]
+        total = [stones[i]+ex["empty"][i]+i*KOMI[n] for i in range(2)]
+        if total[0]!=total[1] or not components(ex|{"winner":0}).items()<=ex.items():
+            raise ValueError("Invalid drawn position")
+        x = start+375
+        s.label(x+182,225,"Black",19,MUTED,True,center=True)
+        s.label(x+256,225,"White",19,MUTED,True,center=True)
+        rows = [("Placed",ex["placed"]),("Removed",ex["removed"]),("Stones left",stones),
+                ("Empty pts",ex["empty"]),("Komi",[0,KOMI[n]]),("Total",total)]
+        for j,(name,values) in enumerate(rows):
+            y = 262+40*j
+            if j in (2,5):
+                s.line(x,y-27,x+288,y-27,"#b8cfc6",1.3)
+            color = GREEN if j==5 else INK
+            s.label(x,y,name,20,color,j in (2,5))
+            for col,num in enumerate(values):
+                s.label(x+182+74*col,y,str(num),22,color,j in (2,5),center=True)
+        s.label(x,512,f"{ex['unclaimed']} unclaimed points",19,MUTED)
+    s.label(44,591,"Final board after two passes. Total = stones left + awarded empty points + komi. "
+            "Unclaimed points score for neither side.",21,INK,False,1350)
+    return s.raster()

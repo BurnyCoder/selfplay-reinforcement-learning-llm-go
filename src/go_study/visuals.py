@@ -257,6 +257,10 @@ def figures(data,folder):
         from .value_report import figure as value_plot
 
         value_plot(data["values"]).save(folder/"values.png")
+    if data.get("draws"):
+        from .draw_scores import figure as draw_plot
+
+        draw_plot(data["draws"]).save(folder/"draws.png")
     if data.get("recovery"):
         from .recovery import plot
 
