@@ -21,6 +21,16 @@ def test_pending_release_has_no_invented_scores():
     json.dumps(data,allow_nan=False)
 
 
+def test_partial_pilot_does_not_count_as_a_trained_model():
+    from go_study.value_report import pending
+
+    d = read_json(RESULTS/"checks"/"pilot-values.json")
+    text,lessons = pending(d)
+    assert d["run_id"] in text and "pending" in text
+    assert "values.md" in lessons
+    assert "self-play" in text and "study" in text
+
+
 def test_replace_limited_to_markers():
     text = "keep\n<!-- begin counts -->\nold\n<!-- end counts -->\ntoo"
     new = replace_section(text,"counts","new")

@@ -19,7 +19,7 @@ let data, index = 0, mode = "visits", heat = false, timer, live, following = fal
 let currentFrame, lastMoveTime, lastStamp, localState="Snapshot";
 
 /* The board uses SVG coordinates in display order, while point zero is A1 at bottom left. */
-function draw(frame) {
+function draw(frame,target="board",showHeat=heat) {
   const n = frame.board.length, step = 400/(n-1);
   const x = i => 49+step*i, y = j => 44+step*j;
   const svg = [`<svg viewBox="0 0 495 495" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${n} by ${n} Go board">
@@ -42,13 +42,14 @@ function draw(frame) {
     if(stone!==".") {
       svg.push(`<circle cx="${cx+1}" cy="${cy+2.7}" r="${r}" fill="#573713" opacity=".45"/>
         <circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#${stone==="X"?"black":"white"})"><title>${point(a,n)} · ${stone==="X"?"Black":"White"}</title></circle>`);
-    } else if(heat && counts[a]) {
+    } else if(showHeat && counts[a]) {
       svg.push(`<circle cx="${cx}" cy="${cy}" r="${r*.9}" fill="#075a45" fill-opacity="${.55+.45*counts[a]/max}"/>
         <text x="${cx}" y="${cy+6}" fill="white" font-size="17" font-weight="bold" text-anchor="middle">${Number(counts[a])}</text>`);
     }
-    if(a===frame.move) svg.push(`<circle cx="${cx}" cy="${cy}" r="${r*.88}" fill="${heat?"none":"#62edb9"}" stroke="#053e32" stroke-width="4"/>`);
+    if(a===frame.move) svg.push(`<circle cx="${cx}" cy="${cy}" r="${r*.88}" fill="${showHeat?"none":"#62edb9"}" stroke="#053e32" stroke-width="4"/>`);
   }));
-  el("board").innerHTML=svg.join("")+"</svg>";
+  // Distinct paint servers keep the live board and the saved example independent.
+  el(target).innerHTML=(svg.join("")+"</svg>").replace(/(id="|url\(#)(wood|black|white|grain)/g,"$1"+target+"-$2");
 }
 
 function describe() {
@@ -233,6 +234,38 @@ function searchReplay(){
 }
 
 /* Development-only replay. Counts never enter the match tables or the active worker's progress bar. */
+function valueReplay(){
+  const d=data.values;
+  if(!d)return;
+  const selector=el("valueBlock");
+  for(const b of d.blocks)selector.add(new Option(String(b.block),String(b.block)));
+  selector.onchange=()=>{
+    const b=d.blocks[selector.selectedIndex],p=b.passes,w=p.win,f=p.first,e=p.example;
+    put("valueError","Mean squared error over "+b.games+" games with "+b.draws+" draws. Qwen "+
+      num(b.all.network,4)+", search "+num(b.all.search,4)+", always zero "+num(b.zero,4)+
+      ", color in hindsight "+num(b.color,4)+". Lower is better. Each game counts equally.");
+    put("passTotals","Pass would win in "+w.opportunities+" positions. Search tried it in "+w.visited+
+      " and the player took it in "+w.played+". Ending at the first such opportunity for either color "+
+      "would have changed "+(f.draw+f.loss)+" game results.");
+    el("passCase").hidden=!e;
+    if(!e)return;
+    const board=e.prompt.trim().split("\n").slice(1,-1).map(row=>row.replaceAll(" ",""));
+    const move=cols.indexOf(e.actual[0])+(Number(e.actual.slice(1))-1)*board.length;
+    draw({board,move},"passBoard",false);
+    put("valuePrompt",e.prompt);
+    put("valueChoice",e.id+" · Move "+e.ply+". "+(e.turn===1?"Black":"White")+" chose "+e.actual+" ("+
+      e.actual_visits+" of "+d.trials+" visits). Pass had "+e.pass_visits+" visits and "+
+      num(100*e.pass_prior,2)+"% of the network probability. Black minus White after komi would have been "+
+      sign(e.pass_margin,0)+" with a pass. The actual final margin was "+sign(e.margin,0)+".");
+  };
+  selector.selectedIndex=d.blocks.length-1;
+  selector.onchange();
+  el("valueGraph").src="assets/values.png";
+  el("valueDetails").href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/"+
+    encodeURIComponent(d.run_id)+"/values.md";
+  el("valueReplay").hidden=false;
+}
+
 function restartReplay(){
   const d=data.recovery;
   if(!d)return;
@@ -300,7 +333,7 @@ function populate(){
   }
   if(!data.runs.length) el("run").add(new Option("Awaiting Qwen",""));
   index=Math.max(0,Math.floor(data.example.states.length/2)-1);
-  controls();render();plot();table();searchReplay();restartReplay();fixedBatch();
+  controls();render();plot();table();searchReplay();valueReplay();restartReplay();fixedBatch();
 }
 
 /* Display stop and freshness separately from the last recorded move. A timestamp can

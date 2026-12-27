@@ -62,6 +62,7 @@ REFS = [
     ("Exploratory search intervention, assumptions and equations.",BASE+"reports/reviews/05-search-diagnostics.md"),
     ("Development restart, discarded work and paired replay analysis.",BASE+"reports/reviews/08-recovery.md"),
     ("Fixed-batch criteria, sampling rule and interpretation.",BASE+"reports/reviews/07-fixed-batch.md"),
+    ("Outcome predictions and terminal pass counterfactuals.",BASE+"reports/reviews/10-development-values.md"),
 ]
 
 
@@ -449,6 +450,38 @@ def manuscript(data,path,assets):
             "legal argmax choices. Full visit targets and text boards accompany the archive [20][24]. "
             "We intentionally balanced player color and result. This check uses a fresh optimizer on the "
             "initial weights. No later player starts from its output [29].",8.7,color=MUTED)
+    if data.get("values"):
+        from .value_report import KINDS, totals
+        from .value_report import note as value_note
+
+        d = data["values"]
+        t = totals(d)
+        f = t["first"]
+        p.page("Appendix   /   Pilot outcome estimates")
+        p.head("When can the player end the game with a win?")
+        p.p(value_note(d)+" [20][30]",9.6)
+        p.figure(assets/"values.png",615/1440)
+        p.p("Mean squared error relative to the signed outcome, averaged within games and then over "
+            "games in each block. The opening subset reduces the weight of later positions. Colors and "
+            "draw rates can vary between blocks. The hindsight reference uses the average Black result "
+            "for the current block, reversing sign for White [1][20][30].",8.7,color=MUTED)
+        p.head("Search and immediate decisions",12)
+        p.p(f"The raw root prediction v counts once. Each of the {d['trials']} simulations contributes "
+            "one return signed for the player to move. The final root mean therefore equals the sum of "
+            "v and the visit-weighted edge returns divided by one plus the traversal count [9][30]. "
+            "After a pass, the rules already determine what another pass would score [8].",9.6)
+        p.table(["Pass result","Available","Visited","Played","Forced"],
+                [(k.title(),*(t[k][name] for name in ("opportunities","visited","played","forced")))
+                 for k in KINDS],[.28,.19,.18,.18,.17],17,8.5)
+        p.p("Every visited second pass had the correct terminal return. Opportunities repeat within games. "
+            "They depend on the states each actor reached, including its response to earlier passes [20][30].",
+            8.7,color=MUTED)
+        p.head("Taking the first winning second pass",12)
+        p.p(f"In {f['none']} games neither side had a winning second pass. In {f['taken']} the mover took "
+            f"the first such win, and in {f['delayed']} the mover won later. In the remaining games we can "
+            "verify the changed result by scoring the unchanged prefix plus one pass. This post hoc "
+            "intervention does not estimate what the model would learn with the rule enabled. The registered "
+            "players and scores are unchanged [8][16][20][30].",9.6)
     p.page("Appendix   /   Sources")
     p.head("Reproducibility and references")
     p.p("Click the citations or entries to open each source. Exact checkpoint IDs, source code, licenses and "
@@ -461,7 +494,7 @@ def manuscript(data,path,assets):
         p.text(p.left,p.y,text,size,"Body",GREEN)
         p.c.linkURL(url,(p.left,p.height-p.y-3,p.left+p.w,p.height-p.y+9),relative=0,thickness=0)
         # Leave space for the disclosure and page number as the evidence bibliography grows.
-        p.y += 4
+        p.y += 3.5
     p.y += 15
     p.head("Research transparency",11)
     p.p("The preregistration predates model inference. The execution-order amendment preserves the direct "

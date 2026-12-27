@@ -21,6 +21,8 @@ The [block records](dev-timing9-post-A-01/experiment.md#training-blocks) show th
 <!-- begin runs -->
 In the last block of dev-timing9-post-A-01, 160/160 opening decisions with alternatives put all 16 visits on the first move explored. The second traversal repeated that move 160/160 times with the recorded value term and 19/160 times with that term set to zero. Removing it prevented 141 repeats and introduced 0. This exploratory replay measures search behavior. It cannot establish a change in playing strength. [Positions and paired counts](dev-timing9-post-A-01/search.md).
 
+In 4 of 4 pilot blocks, search predicted self-play outcomes with lower mean squared error than the network alone. A second pass would have won immediately in 439 positions. Search visited pass in 99 and the player chose it in 98. Taking the first winning second pass for either side would have changed 63 of 192 results. The player with that opportunity later drew 32 games and lost 31. This replay measures decisions in the recorded games. Playing strength requires separate matches. [Outcome and pass analysis](dev-pilot-post-A-02/values.md).
+
 A checkpoint write failed in block 2 of dev-pilot-post-A-02. We repeated 48 updates on the same positions in the same order. The highest-scoring legal move differed on 96 of 3,072 positions (3.125%). Only the resumed updates feed the next player. This measures sensitivity during training. [Restart analysis and time cost](../reviews/08-recovery.md).
 
 - [dev-timing9-post-A-01](dev-timing9-post-A-01/learnings.md) · timing

@@ -76,6 +76,18 @@ At release the auditor compares the [safetensors](https://huggingface.co/docs/sa
 
 These checks do not prove that the action targets are optimal, that the gradient direction improves playing strength or that an observed improvement will generalize. The [predeclared hypothesis](../reports/preregistration.md) depends on the matched evaluation and replication across independent training seeds.
 
+## Outcome predictions and second passes
+
+The [pilot comparison](../reports/reviews/10-development-values.md) uses all saved self-play games in each completed block, including positions outside the optimizer sample. It uses pre-update values and the actual final results. The [checker](../src/go_study/value_check.py) also scores the first opportunity for either color to end the game with an immediate win. Replaying a different final move does not update the model or the match scores.
+
+The maintainer can run `uv run --no-sync go-study pilot-values` after any completed block and again before freezing the trained pilot. It checks the retained prefix before adding later blocks. `uv run --no-sync go-study report --screenshots` rebuilds the [comparison](../reports/experiments/dev-pilot-post-A-02/values.md), diagrams and paper from the compact evidence. The [public pilot folder](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay/tree/main/runs/dev-pilot-post-A-02) contains the completed game files, timing records, configuration and selection lists that accompany this comparison. The active block stays local. Download the matching release into a fresh directory to check the published prefix. Check out the commit linked from that release's dataset card if you are reproducing an earlier analysis.
+
+```powershell
+$run = (Get-Content -Raw results/checks/pilot-values.json | ConvertFrom-Json).run_id
+uv run --no-sync hf download BurnyCoder/qwen-go-selfplay --repo-type dataset --include "runs/$run/*" --local-dir .runtime/public
+uv run --no-sync go-study pilot-values --folder ".runtime/public/runs/$run"
+```
+
 ## Fixed-batch diagnostic
 
 The [development protocol](../reports/reviews/07-fixed-batch.md) selects the first eligible observation for each combination of color and signed outcome in the post-trained pilot's initial training permutation. This exercises the real adapter and both heads on visit targets from self-play. It deliberately reuses examples. It has no evaluation matches, does not alter the pilot's final weights and never enters a registered score.

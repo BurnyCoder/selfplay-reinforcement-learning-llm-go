@@ -13,7 +13,7 @@
 
 Latest record **dev-timing9-post-A-01**. It completed 48 games and 82 optimizer updates in 43.7 minutes of recorded block time. The timing rule selects 9×9 and 3,072 positions per block. This measures throughput only.
 
-**Last operational snapshot** · 2026-12-27 00:42:29 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 2/16 blocks saved, 96/768 optimizer updates, 6,144/49,152 training positions processed, 2,284 collected for a 3,072-position sample in this block · in progress. At 33.0 min per self-play block over 1 completed block, projected remaining training time was 7.41 h. Game lengths vary. Evaluation and publication take additional time.
+**Last operational snapshot** · 2026-12-27 01:10:52 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 4/16 blocks saved, 192/768 optimizer updates, 12,288/49,152 training positions processed · in progress. At 26.3 min per self-play block over 3 completed blocks, projected remaining training time was 5.25 h. Game lengths vary. Evaluation and publication take additional time.
 <!-- end status -->
 
 [Interactive study](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/) · [Paper](reports/paper.pdf) · [Summary](reports/summary.md) · [Hugging Face collection](https://huggingface.co/collections/BurnyCoder/learning-go-through-self-play-and-mcts-with-qwen-6b302d537f2cb348ec982765) · [Public evidence](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay) · [Glossary](docs/glossary.md)
@@ -34,6 +34,12 @@ Replaying 5,248 positions reproduced the policy and value losses for 82 updates.
 In the last block of dev-timing9-post-A-01, 160/160 opening decisions with alternatives put all 16 visits on the first move explored. The second traversal repeated that move 160/160 times with the recorded value term and 19/160 times with that term set to zero. Removing it prevented 141 repeats and introduced 0. This exploratory replay measures search behavior. It cannot establish a change in playing strength. [All blocks and denominators](reports/experiments/dev-timing9-post-A-01/search.md) · [Replay the comparison](docs/audit.md#replay-a-search-without-loading-qwen)
 
 ![Opening choices with and without the backed-up value](docs/assets/search-dev-timing9-post-A-01.png)
+
+### Did the player notice when it could end the game and win?
+
+In 4 of 4 pilot blocks, search predicted self-play outcomes with lower mean squared error than the network alone. A second pass would have won immediately in 439 positions. Search visited pass in 99 and the player chose it in 98. Taking the first winning second pass for either side would have changed 63 of 192 results. The player with that opportunity later drew 32 games and lost 31. This replay measures decisions in the recorded games. Playing strength requires separate matches. [All blocks and examples](reports/experiments/dev-pilot-post-A-02/values.md) · [Inspect the position](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#valueReplay)
+
+![Mean squared outcome errors on self-play moves and openings](docs/assets/values.png)
 
 ### Did the restarted training reproduce the original updates?
 

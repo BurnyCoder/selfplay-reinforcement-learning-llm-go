@@ -230,7 +230,7 @@ def study_text(data):
     return text
 
 
-def experiment(row):
+def experiment(row,has_values=False):
     """Retain a complete per-run trail with numeric settings and direct links to primary evidence."""
     rid,kind = row["id"],row["kind"]
     path = REPORTS/"experiments"/rid
@@ -245,6 +245,8 @@ def experiment(row):
         learned += f" Searched play {scores(row,'puct')}. Direct play {scores(row,'direct')}."
     elif kind!="timing":
         learned += " Paired matches are pending."
+    if has_values:
+        learned += " [Outcome predictions, ending decisions and examples](values.md)."
     if row["metrics"]:
         a,b = row["metrics"][0],row["metrics"][-1]
         learned += (f" First and last minibatch losses were {a['loss']:.4f} and {b['loss']:.4f}. "
@@ -307,7 +309,7 @@ def render_reports(data,history=()):
     run = run_table(data)
     comparison = arm_table(data)
     report = REPORTS/"experiments"
-    fixed_index = ""
+    extra_records = []
     update(ROOT/"README.md","status",main)
     update(ROOT/"README.md","scores",comparison)
     diagram = ""
@@ -333,6 +335,26 @@ def render_reports(data,history=()):
                     +f" [All blocks and denominators](reports/experiments/{rid}/search.md) · "
                     f"[Replay the comparison](docs/audit.md#replay-a-search-without-loading-qwen)\n\n"
                     f"![Opening choices with and without the backed-up value](docs/assets/search-{rid}.png)")
+    if data.get("values"):
+        from .value_report import note as value_note
+        from .value_report import pending
+        from .value_report import report as value_report
+
+        d = data["values"]
+        rid = d["run_id"]
+        save(report/rid/"values.md",value_report(d))
+        if not any(r["id"]==rid for r in data["runs"]):
+            text,lessons = pending(d)
+            save(report/rid/"experiment.md",text)
+            save(report/rid/"learnings.md",lessons)
+            extra_records.append(f"[Development pilot in progress]({rid}/experiment.md) · "
+                                 f"[Outcome predictions and second passes]({rid}/values.md).")
+        message = value_note(d)
+        insights.append(message+f" [Outcome and pass analysis](experiments/{rid}/values.md).")
+        diagram += ("\n\n### Did the player notice when it could end the game and win?\n\n"+message+
+                    f" [All blocks and examples](reports/experiments/{rid}/values.md) · "
+                    f"[Inspect the position]({SITE}#valueReplay)\n\n"
+                    "![Mean squared outcome errors on self-play moves and openings](docs/assets/values.png)")
     if data.get("recovery"):
         from .recovery import report as recovery_report
 
@@ -349,7 +371,7 @@ def render_reports(data,history=()):
 
         fit_write(data["fit"],report/"fixed-batch")
         message = fit_note(data["fit"])
-        fixed_index = message+" [Positions and learning notes](fixed-batch/experiment.md)."
+        extra_records.append(message+" [Positions and learning notes](fixed-batch/experiment.md).")
         insights.append(message+" [Fixed-batch diagnostic](experiments/fixed-batch/experiment.md).")
         diagram += ("\n\n### Can Qwen memorize a small sample?\n\n"+message+
                     " [Inputs and outputs](reports/experiments/fixed-batch/experiment.md) · "
@@ -390,7 +412,7 @@ Mean changes are percentage points on the fixed tactical and classical MCTS pane
 
 A game is a full alternating trajectory through two passes. An update fits one effective batch of positions. Points measure wins plus half the draws. A percentage point (pp) is the difference of two scores measured in percent. Search shows how the model plays with a lookahead budget. Direct play tests the learned policy alone. There is no unique ground-truth move. See the [glossary](../../docs/glossary.md), [training schedule](../runs.md), [thresholds](../preregistration.md) and [lessons](learnings.md).
 
-{run_table(data,True)}{(chr(10)*2+fixed_index) if fixed_index else ""}
+{run_table(data,True)}{''.join(chr(10)*2+row for row in extra_records)}
 
 ## Model families and completion
 
@@ -399,7 +421,7 @@ A game is a full alternating trajectory through two passes. An update fits one e
 The initial protocol schedules {c['evaluation_games']:,} study games before reuse. Model-free tests or pilot matches never fill these rows. [Data record](../../results/study.json)
 """)
     for row in data["runs"]:
-        experiment(row)
+        experiment(row,row["id"]==data.get("values",{}).get("run_id"))
     links = "\n".join(f"- [{r['id']}]({r['id']}/learnings.md) · {r['kind']}" for r in data["runs"])
     lessons = [i.replace("](experiments/","](").replace("](reviews/","](../reviews/") for i in insights]
     update(report/"learnings.md","runs","\n\n".join([*lessons,links]) or "No model observations yet.")
@@ -410,6 +432,12 @@ def build():
     records = sorted((read_json(x) for x in (RESULTS/"runs").glob("*.json")),
                      key=lambda r:r.get("evaluation",r["training"])["completed_at"])
     data = collect(records)
+    values = RESULTS/"checks"/"pilot-values.json"
+    if values.exists():
+        from .value_report import check as check_values
+
+        data["values"] = read_json(values)
+        check_values(data["values"],next((r for r in data["runs"] if r["id"]==data["values"]["run_id"]),None))
     if SUMMARY.exists():
         data["recovery"] = read_json(SUMMARY)
         check_recovery(data["recovery"])
