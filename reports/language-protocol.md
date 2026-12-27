@@ -51,3 +51,7 @@ Start from the same post-trained release and fresh adapters. Preserve the same s
 ## Runtime amendment during the first block
 
 Before any optimizer update we proposed [reusing exact-size decoder captures and letting independent games request their next leaf while others finish](reviews/39-continuous-search.md). Preserve collected moves, complete replies, search effort and the reward definition. Use the same accepted runtime for both checkpoints in evaluation. Changes to live batch composition can change floating-point rounding and future responses even with the same per-prompt sampler. Report the boundary. This is a feasibility change after observing slow generation. No held-out result or strength comparison entered the decision.
+
+## Memory amendment before the first update
+
+The [input lengths from the initial collection](../results/checks/language-accumulation.json) exposed substantial padding when one replayed explanation was much longer than its neighbor. [The amendment](reviews/44-long-replay.md) lets both language players divide a training microbatch into single positions when needed. It preserves the full explanations, the order and weights of the sampled positions, the effective batch size and the timing of the optimizer step. Grouping can affect floating-point results. No evaluation game informed this change.

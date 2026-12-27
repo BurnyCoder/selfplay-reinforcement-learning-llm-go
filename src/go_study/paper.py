@@ -303,6 +303,9 @@ def manuscript(data,path,assets):
             "Neither this attempt nor the greedy run establishes a win rate [42][43].",9.6)
         if compact:=data.get("compact_decode"):
             p.p(compact["summary"]+" [43]",9.2)
+        if widths:=data.get("input_widths"):
+            p.p("The subsequent run also showed why long answers may need separate training calls. "
+                +widths+" [34]",9)
         if partition:=data.get("partition"):
             p.page("Primary experiment   /   Inference cost")
             p.head("When answers end at different times",16)

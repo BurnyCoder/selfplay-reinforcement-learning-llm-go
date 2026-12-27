@@ -297,6 +297,15 @@ def write(row,folder,status=None,opening=None,early=None,*,run=NAME):
         parts.append(schedule_note(record)+f" [Boundary](../../../results/checks/{SCHEDULE.name}) · "
                      "[Schedule review](../../reviews/39-continuous-search.md)")
         parts.append("Process through the second pause. "+resources(record))
+    if run==NAME:
+        from . import az_width
+        from .records import read_json
+
+        if az_width.FILE.exists():
+            parts.append("## Long explanations and training memory")
+            parts.append(az_width.summary(read_json(az_width.FILE))+
+                         " [Input lengths](../../../results/checks/language-accumulation.json) · "
+                         "[Gradient check](../../reviews/44-long-replay.md)")
     if early:
         from .az_early import markdown as paired_passes
 
