@@ -298,9 +298,29 @@ def manuscript(data,path,assets):
         if compact:=data.get("compact_decode"):
             p.p(compact["summary"]+" [43]",9.2)
         if partition:=data.get("partition"):
-            p.p(partition["summary"]+" [45]",9.2)
-        if schedule:=data.get("scheduling"):
-            p.p(schedule+" [46]",9.1)
+            p.page("Primary experiment   /   Inference cost")
+            p.head("When answers end at different times",16)
+            if schedule:=data.get("scheduling"):
+                p.p(schedule+" [46]",9.8)
+            p.p("Each live game can request only its current leaf. Once the network answers, the tree "
+                "must update the visited path before choosing another leaf. Waiting for all games at "
+                "every step can leave a single unfinished reply using the device [46].",9.6)
+            p.head("Measuring the cost of a single decoder step",12)
+            p.p(partition["summary"]+" [45]",9.6)
+            padded = partition["modes"]["shared"]["times"]
+            exact = partition["modes"]["exact"]["times"]
+            rows = [(n,f"{prior:.2f}",f"{fixed[2]:.2f}",f"{current:.2f}","Yes" if same and change else "No")
+                    for (n,prior,current,same,change),fixed in zip(exact,padded,strict=True)]
+            p.table(["Active replies","Prior (ms)","Padded (ms)","Exact size (ms)","Exact size matched"],
+                    rows,[.18,.16,.17,.22,.27],height=16)
+            p.p("Prior time is measured in the exact-size trial. Padding time comes from its own trial. "
+                "A match requires equality at that width in fixed and changing batches. Timing excludes "
+                "capture, reordering and sampling. Padding was rejected and these times do not estimate "
+                "a training speedup [45].",9)
+            p.p("When one answer ends, another game may be ready for a new question. A separate GPU "
+                "test evaluates reusing captures and joining histories. Different groups of real prompts "
+                "can produce different rounding and thus different future tokens. The planned strength "
+                "test uses the same scheduling rule for both players [46].",9.1)
     if opening:=data.get("language_opening"):
         p.page("Primary experiment   /   First full search")
         p.head("From an English plan to one move",16)
