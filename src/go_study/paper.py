@@ -711,13 +711,13 @@ def manuscript(data,path,assets):
         "data paths are in the linked protocol, review and release records. All tables and figures are built "
         "from the same checked-in evidence [19][20][22].",9)
     for i,(label,url) in enumerate(REFS,1):
-        p.y += 10.96
+        p.y += 10.8
         text = f"[{i}]  {label}"
         size = min(8.7,8.7*p.w/stringWidth(text,"Body",8.7))
         p.text(p.left,p.y,text,size,"Body",GREEN)
         p.c.linkURL(url,(p.left,p.height-p.y-3,p.left+p.w,p.height-p.y+9),relative=0,thickness=0)
         # Reserve the bottom of the page for both disclosure paragraphs.
-        p.y += 2.4
+        p.y += 2.1
     p.y += 15
     p.head("Research transparency",11)
     p.p("The preregistration predates model inference. The execution-order amendment preserves the direct "
