@@ -343,7 +343,9 @@ def render_reports(data,history=()):
                          f"With search, {scores(last,'puct')}. Direct play, {scores(last,'direct')}. "
                          "These are percentages of available points against the tactical bot and UCT. "
                          "The image shows every opponent and the same opening position for the two endpoints. "
-                         f"[Inspect the decisions]({SITE}#pairedMoves) · [Verify the matches](docs/audit.md#paired-matches).\n\n"
+                         f"[Inspect the decisions]({SITE}#pairedMoves) · "
+                         f"[Passes and game lengths](reports/experiments/{rid}/experiment.md#how-often-did-qwen-pass) · "
+                         "[Verify the matches](docs/audit.md#paired-matches).\n\n"
                          f"![Before and after scores and the first move on the same board](docs/assets/match-{rid}.png)")
         pilot = next((r["paired"] for r in matches if r["paired"].get("passes")),None)
         if pilot and pilot is last["paired"]:

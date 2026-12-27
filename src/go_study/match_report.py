@@ -49,14 +49,14 @@ def report(row):
                "supply more decisions. [Definition and interpretation](../../reviews/15-early-passes.md)."),"",
               "| Opponent | Mode | Weights | Games | Mean moves | Early B | Early W | All B | All W | Forced |",
               "|---|---|---|---:|---:|---:|---:|---:|---:|---:|"]
-    for row in notes["behavior"]:
+    for group in notes["behavior"]:
         ratios = []
         for num,den in (("early_passes","early"),("passes","choices")):
-            for d in (row["black"],row["white"]):
+            for d in (group["black"],group["white"]):
                 ratios.append(f"{d[num]}/{d[den]}" if d[den] else "—")
-        lines.append(f"| {LABELS[row['opponent']]} | {MODES[row['mode']]} | {row['checkpoint']} | "
-                     f"{row['games']} | {row['plies']/row['games']:.2f} | "
-                     +" | ".join(ratios)+f" | {row['forced']} |")
+        lines.append(f"| {LABELS[group['opponent']]} | {MODES[group['mode']]} | {group['checkpoint']} | "
+                     f"{group['games']} | {group['plies']/group['games']:.2f} | "
+                     +" | ".join(ratios)+f" | {group['forced']} |")
     if "passes" in notes:
         lines += ["","## Could a second pass secure an immediate win?","",note(notes),"",
                   ("Each game enters one category. None means no winning second pass for the learner. "
