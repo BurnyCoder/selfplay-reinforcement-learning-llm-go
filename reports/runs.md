@@ -33,7 +33,8 @@ The [language probe](reviews/27-language-probe.md) compares the starting, first-
 | Order | Player and data | Budget and comparison |
 |---|---|---|
 | Stopped | [Original language run](experiments/dev-language-post-L-02/experiment.md) | Paused before any optimizer step. Exclude all game prefixes. |
-| First | `dev-language-post-L-eos-02`, post-trained Qwen with fresh LoRA, own 9×9 games only | Two blocks, 16 search traversals every turn. Reuse updated weights in block two. |
+| Stopped | [Greedy with no limit](experiments/dev-language-post-L-eos-02/experiment.md) | Repetition during the first search. Preserve complete answers and unfinished branches. No moves or optimizer updates. |
+| First | `dev-language-post-L-sample-02`, post-trained Qwen using [the recommended sampling settings](https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/2fc06364715b967f1860aea9cf38778875588b17/README.md) with fresh LoRA, own 9×9 games only | Two blocks, 16 search traversals every turn. Reuse updated weights in block two. |
 | Second | Final language player vs its identical starting interface | Equal 16-traversal search, 32 games. A majority triggers 32 more on reserved openings. |
 | Third | Both language exports separately vs uniform legal play | 16 games per export, paired by opening and color. |
 | Diagnostic | Change the reason at the same board and weights | Check whether policy and value change. No match-strength claim. |
@@ -49,7 +50,7 @@ The first run uses the local GPU. There is no cloud rental. Measure time, energy
 <!-- begin status -->
 **Primary experiment** · Qwen fills the role of AlphaZero’s network. After a complete English explanation, Qwen’s own vocabulary gives a legal policy and a value for the mover. MCTS selects one move. AdamW updates only LoRA from root visits and game outcomes. First use the probabilities of Qwen tokens, then test a second player that writes numeric scores and a value in tokens. Can it beat uniform random play before Go training? Can reinforcement learning make it beat its own starting checkpoint with equal search on both sides? Test both colors and repeat the first searched majority on new openings. [Language experiment](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/runs.md#one-reason-and-one-move) · [Head-to-head schedule](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/runs.md#head-to-head-priority)
 
-**Primary language experiment · training and matched results pending.** [Evidence](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-language-post-L-eos-02/experiment.md)
+**Primary language experiment · training and matched results pending.** [Evidence](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-language-post-L-sample-02/experiment.md)
 
 **Latest head-to-head** · Base, first block against its own start. Wins/draws/losses with search 11/0/21 (34.38% of points), without search 1/0/31 (3.12%). No searched majority for a trained player in the completed follow-ups.
 
@@ -77,7 +78,9 @@ Wins, draws and losses refer to the trained player. A draw earns half a point. E
 |---|---:|---:|---:|---:|---:|
 | [Base, first block](experiments/dev-match-base/experiment.md) | 48 | 11/0/21 | 11/32 | 1/0/31 | 1/32 |
 
-[Primary language player](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-language-post-L-eos-02/experiment.md) · Primary language experiment · training and matched results pending.
+[Primary language player](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-language-post-L-sample-02/experiment.md) · Primary language experiment · training and matched results pending.
+
+Greedy decoding without a cutoff. Qwen ended its empty-board explanation after 245 tokens. Before search it assigned pass 99.73% and estimated Black’s value at -0.269. On a later batch 3/15 replies were still running when we stopped the worker. One sequence of 14 tokens appeared 47 times in one unfinished reply. The search never selected a move. No game or optimizer update was completed. Qwen correctly calls the board empty, then invents a previous pass. The prompt says “Last move: none.” [Observation](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/results/checks/language-greedy.json)
 
 The stopped 12-token run reached the cutoff on 44/44 root explanations. 5/16 self-play games finished before the pause, with 0 optimizer updates. On the first empty board, Qwen gave pass 76.7% and A1 2.3%. Search visited them 4 and 2 times in 16 traversals. Self-play sampled A1. These games are excluded from later training. [Stopped run](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-language-post-L-02/experiment.md)
 

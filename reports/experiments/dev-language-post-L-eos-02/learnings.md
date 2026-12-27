@@ -1,7 +1,7 @@
-# What the language experiment tests
+# What went wrong during search
 
-Primary language experiment · training and matched results pending.
+Greedy decoding without a cutoff. Qwen ended its empty-board explanation after 245 tokens. Before search it assigned pass 99.73% and estimated Black’s value at -0.269. On a later batch 3/15 replies were still running when we stopped the worker. One sequence of 14 tokens appeared 47 times in one unfinished reply. The search never selected a move. No game or optimizer update was completed.
 
-An earlier player with two extra Go heads lost every searched game against its start in the [first comparison](../head-to-head/experiment.md). We therefore test a player using only the existing vocabulary. The [separate chat probe](../dev-language-probe-post-A-02/experiment.md) motivates recording the actual pre-search reason and all outcomes, including truncated answers.
+We stopped after observing repeated claims about points outside the board, including `e14` and `k5`. The process had not reached the next recoverable turn for its requested pause. No partial reply was used. Repetition in this batch does not prove that the answers would never end. The follow-up uses [Qwen’s public text settings](../../language-protocol.md) with the same starting weights, fresh replay and no limit on response length.
 
-[Protocol](../../language-protocol.md) · [Implementation check](../../reviews/30-alphazero.md) · [Settings](../../../protocol/language.toml)
+[Raw evidence and board check](experiment.md)

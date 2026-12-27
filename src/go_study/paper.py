@@ -73,6 +73,8 @@ REFS = [
     ("DeepMind. AlphaGo Zero, starting from scratch.","https://deepmind.google/blog/alphago-zero-starting-from-scratch/"),
     ("Loshchilov and Hutter. Decoupled Weight Decay Regularization.","https://arxiv.org/pdf/1711.05101v3"),
     ("Hu. AlphaZero for Go. Source, license and modifications.",BASE+"reports/reviews/31-upstream.md"),
+    ("Natural decoding. Predictions, repeated output and interruption.",BASE+"results/checks/language-greedy.json"),
+    ("Qwen. Sampling settings for text generation.","https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/2fc06364715b967f1860aea9cf38778875588b17/README.md"),
 ]
 
 
@@ -251,6 +253,27 @@ def manuscript(data,path,assets):
         "runtime tradeoff against each interface’s own initial weights [34].",9.4)
     if stopped:=data.get("stopped_language"):
         p.p(stopped["summary"]+" [34]",9.2)
+    if greedy:=data.get("greedy_language"):
+        p.page("Primary experiment   /   First response")
+        p.head("What did Qwen say before a move was played?",16)
+        p.p(greedy["summary"]+" [40]")
+        p.head("Black to move on an empty board",12)
+        p.p("The prompt gives the board, rules and side to play. It asks for an analysis before scoring "
+            "moves and the game outcome. Here is the full first response, preserving the model’s wording [40].")
+        p.p(greedy["reason"],9.6,10,literal=True)
+        p.head("Check against the board",12)
+        p.p(greedy["check"]+" The scoring branches use the whole response. These observations cannot "
+            "identify which words, if any, caused the high probability of passing [40].")
+        p.table(["Output","Win","Draw","Loss","Value"],
+                [("Black to move",*[f"{v:.2%}" for v in greedy["wdl"]],f"{greedy['value']:+.3f}")],
+                [.32,.17,.17,.17,.17])
+        p.head("Why the decoding procedure changed",12)
+        p.p("Repetition appeared later in the tree. Stopping this attempt says nothing about the time "
+            "to eventual termination. No incomplete response enters training. The next launch samples text "
+            "using the model card settings, discouraging repeated tokens without imposing a length limit. "
+            "Both prediction branches still read unmodified token scores [34][40][41].",9.6)
+        if opening:=data.get("language_opening"):
+            p.p(opening["summary"]+" [20]",9.6)
     p.page("Earlier protocol   /   Learning algorithm")
     p.head("3   Numerical model and self-play reinforcement learning")
     p.p("The model reads an absolute-color text board, turn, komi, board size, previous move and pass state. "
@@ -720,7 +743,7 @@ def manuscript(data,path,assets):
         p.text(p.left,p.y,text,size,"Body",GREEN)
         p.c.linkURL(url,(p.left,p.height-p.y-3,p.left+p.w,p.height-p.y+9),relative=0,thickness=0)
         # Reserve the bottom of the page for both disclosure paragraphs.
-        p.y += 1.9
+        p.y += 1.15
     p.y += 15
     p.head("Research transparency",11)
     p.p("The preregistration predates model inference. The execution-order amendment preserves the direct "

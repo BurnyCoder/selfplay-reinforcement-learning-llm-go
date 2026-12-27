@@ -31,7 +31,7 @@ class Decoder:
             assert input_ids.shape==(2,1) and position_ids.shape==(2,1)
             assert position_ids[:,-1].tolist()==[self.step,2+self.step]
         self.step+=1
-        logits = torch.zeros(2,1,5)
+        logits = torch.full((2,1,5),-1000.)
         for i,end in enumerate((3,140)):
             logits[i,0,(4 if i==0 else 0) if self.step==end else 1]=1.
         return SimpleNamespace(last_hidden_state=logits,cache=self.step)
@@ -39,7 +39,7 @@ class Decoder:
 
 def test_no_length_cap_or_punctuation_stop_in_the_real_generation_loop():
     codec = SimpleNamespace(tok=SimpleNamespace(pad_token_id=0,eos_token_id=4),ends=(4,0),decode=str)
-    actor = SimpleNamespace(codec=codec,device="cpu",log=Quiet(),text=Decoder())
+    actor = SimpleNamespace(codec=codec,device="cpu",log=Quiet(),text=Decoder(),job=SimpleNamespace(seed=1))
     rows = LanguagePlayer._generate(actor,[[1],[1,2,3]])
     assert rows==[[1,1,4],[1]*139+[0]]
     assert actor.text.step==140

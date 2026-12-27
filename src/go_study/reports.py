@@ -2,7 +2,7 @@
 from dataclasses import asdict
 from statistics import mean
 
-from . import az_interrupted, az_report
+from . import az_greedy, az_interrupted, az_opening, az_report
 from .analysis import check_panel_summary, study
 from .contrasts import report as paired_report
 from .evidence import frames
@@ -273,7 +273,7 @@ def study_text(data,*,goal=True):
     if data.get("projection"):
         text += "\n\n**Time estimate** · "+data["projection"]
     if goal:
-        text = f"**{az_report.note(data.get('az'))}** [Evidence]({az_report.LINK})\n\n"+text
+        text = f"**{data.get('primary_status',az_report.note(data.get('az')))}** [Evidence]({az_report.LINK})\n\n"+text
         text = ("**Primary experiment** · Qwen fills the role of AlphaZero’s network. After a complete English explanation, "
                 "Qwen’s own vocabulary gives a legal policy and a value for the mover. MCTS selects one move. "
                 "AdamW updates only LoRA from root visits and game outcomes. First use the probabilities of Qwen tokens, "
@@ -382,10 +382,22 @@ def render_reports(data,history=()):
     comparison = arm_table(data)
     report = REPORTS/"experiments"
     az = data.get("az")
-    az_report.write(az,report/az_report.NAME)
+    status = data.get("primary_status",az_report.note(az))
+    opening = data.get("language_opening")
+    az_report.write(az,report/az_report.NAME,status,opening)
     extra_records = [(f"[Primary language experiment]({az_report.NAME}/experiment.md) · "
                      f"[Lessons]({az_report.NAME}/learnings.md)")]
-    entry = az_report.brief(az)
+    entry = az_report.brief(az,status)
+    if opening:
+        entry += "\n\n"+az_opening.markdown(opening)
+    if greedy:=data.get("greedy_language"):
+        az_greedy.write(greedy,report/greedy["id"])
+        extra_records.append(f"[Greedy decoding]({greedy['id']}/experiment.md) · "
+                             f"[Lessons]({greedy['id']}/learnings.md)")
+        prior = az_greedy.markdown(greedy)
+        if opening:
+            prior = "<details><summary>Earlier greedy run and its full explanation</summary>\n\n"+prior+"\n\n</details>"
+        entry += "\n\n"+prior
     if stop:=data.get("stopped_language"):
         az_interrupted.write(stop,report/stop["id"])
         extra_records.append(f"[Interrupted experiment]({stop['id']}/experiment.md) · "
@@ -442,7 +454,11 @@ def render_reports(data,history=()):
         diagram = match_summary+"\n\n"+diagram
     # Only the development runs have the additional prediction trace for this intervention.
     diagnostics = [r["search_diagnostics"] for r in data["runs"] if r.get("search_diagnostics",{}).get("early")]
-    insights = [f"[Primary language player]({az_report.LINK}) · {az_report.note(az)}"]
+    insights = [f"[Primary language player]({az_report.LINK}) · {status}"]
+    if opening:
+        insights.append(opening["summary"]+f" [Observation]({az_opening.LINK})")
+    if greedy:=data.get("greedy_language"):
+        insights.append(greedy["summary"]+" "+greedy["check"]+f" [Observation]({az_greedy.URL})")
     if stop:=data.get("stopped_language"):
         insights.append(stop["summary"]+f" [Stopped run]({GIT}/blob/main/reports/experiments/{stop['id']}/experiment.md)")
     if d:=data.get("decisions"):
@@ -810,7 +826,16 @@ def build():
         if history and history[-1]["id"]==az_report.NAME and (
                 history[-1]["phase"]=="training" or stage=="evaluation"):
             data.pop("snapshot",None)
+    if az_greedy.FILE.exists():
+        data["greedy_language"] = az_greedy.greedy(read_json(az_greedy.FILE))
+        data["as_of"] = max(data["as_of"],data["greedy_language"]["at"])
+    if az_opening.FILE.exists():
+        raw = read_json(az_opening.FILE)
+        data["language_opening"] = az_opening.verify(raw)
+        data["as_of"] = max(data["as_of"],raw["at"])
     data["primary_status"] = az_report.note(data.get("az"))
+    if history and history[-1]["id"]==az_report.NAME and data.get("snapshot"):
+        data["primary_status"] = "Primary language experiment · "+status_text(history[-1],brief=True)
     data["projection"] = projection(data)
     write_json(RESULTS/"study.json",data)
     write_json(DOCS/"data"/"study.json",data)

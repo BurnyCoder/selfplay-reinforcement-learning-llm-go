@@ -11,9 +11,9 @@
 | `Move:` | A score for each legal point and pass, each written as one existing token | Probabilities over legal moves. For example, ` ee` is the center E5 in [SGF coordinates](https://www.red-bean.com/sgf/go.html). |
 | `Outcome:` | The next-token probabilities restricted to ` win`, ` draw` and ` loss` | [Win probability minus loss probability](https://lczero.org/dev/lc0/search/alphazero/), always for the player to move. |
 
-**Qwen decides when the explanation is complete.** Both versions generate until Qwen emits its [end of chat](https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/2fc06364715b967f1860aea9cf38778875588b17/tokenizer_config.json) or [end of text](https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/2fc06364715b967f1860aea9cf38778875588b17/config.json) token. There is no token, word or sentence limit, and the model can discuss coordinates and alternatives. We save the exact words and fork both predictions from them. The [live monitor](http://127.0.0.1:8875/) shows the explanation as it develops. A longer answer can still be wrong.
+**Qwen decides when the explanation is complete.** Both versions generate until Qwen emits its [end of chat](https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/2fc06364715b967f1860aea9cf38778875588b17/tokenizer_config.json) or [end of text](https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/2fc06364715b967f1860aea9cf38778875588b17/config.json) token. There is no token, word or sentence limit. Qwen can discuss coordinates and alternatives. We use its [recommended text sampling settings](https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/2fc06364715b967f1860aea9cf38778875588b17/README.md) to discourage repetition during the explanation. The two prediction branches still read unmodified token scores. We save the exact words and fork both predictions from them. The [live monitor](http://127.0.0.1:8875/) shows the explanation as it develops. A longer answer can still be wrong.
 
-**Two ways to use Qwen tokens.** We will train the probability version above first. It preserves continuous predictions. In a separate experiment Qwen will write a numeric score for each point and pass, plus a numeric value. Search will read those numbers. Both versions use a reason first, the same search budget and exactly one played move. [Comparison and limits](reports/language-protocol.md#second-interface-written-numbers).
+**Two ways to use Qwen tokens.** We start with the probability version above. It preserves continuous predictions. In a separate experiment Qwen will write a numeric score for each point and pass, plus a numeric value. Search will read those numbers. Both versions use a reason first, the same search budget and exactly one played move. [Comparison and limits](reports/language-protocol.md#second-interface-written-numbers).
 
 **Self-play reinforcement learning updates only [LoRA adapters](https://arxiv.org/pdf/2106.09685v2) inside Qwen.** The referee checks how the finished game turned out. The policy learns from the fraction of searches that tried each move. The value learns the final win, draw or loss. The updated player generates the next games. This version has no new Go output layers, expert moves, capture bonus or separate reward for the wording. A win cannot establish that the reason is true.
 
@@ -21,6 +21,23 @@
 
 <!-- begin language-az -->
 **Primary language experiment · training and matched results pending.**
+
+### The first uncapped explanation
+
+Greedy decoding without a cutoff. Qwen ended its empty-board explanation after 245 tokens. Before search it assigned pass 99.73% and estimated Black’s value at -0.269. On a later batch 3/15 replies were still running when we stopped the worker. One sequence of 14 tokens appeared 47 times in one unfinished reply. The search never selected a move. No game or optimizer update was completed. [Full prompt, predictions and unfinished replies](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/results/checks/language-greedy.json).
+
+<pre>
+This is a 9x9 Go board with White (O) having 7 komi. The board is currently empty except for the last move, which is a pass. This means the board is in a very open state, with no pieces blocking the flow of the game. White has a strong advantage, but the game is still in progress, and the last move was a pass, which is a very weak move in a game where White has a clear advantage.
+
+Black should approach this position by:
+1.  **Prioritizing the flow of the game**: Since White has a strong advantage, Black should focus on opening up the board and creating opportunities for Black to challenge White.
+2.  **Avoiding unnecessary moves**: The last move was a pass, which is a very weak move. Black should avoid making unnecessary moves that might not lead to a good outcome.
+3.  **Creating opportunities for Black**: Black should look for ways to open up the board and create opportunities for Black to challenge White.
+4.  **Avoiding mistakes**: Black should avoid making mistakes that might lead to a loss.
+
+The final move and outcome estimate are not provided in the prompt.</pre>
+
+**Board check.** Qwen correctly calls the board empty, then invents a previous pass. The prompt says “Last move: none.”
 
 **Why remove the cutoff?** The stopped 12-token run reached the cutoff on 44/44 root explanations. 5/16 self-play games finished before the pause, with 0 optimizer updates. On the first empty board, Qwen gave pass 76.7% and A1 2.3%. Search visited them 4 and 2 times in 16 traversals. Self-play sampled A1. These games are excluded from later training. The first response ended mid-sentence at ` With White having a strong advantage and two passes ending play in`. [All saved positions](results/checks/language-cap.json).
 <!-- end language-az -->
