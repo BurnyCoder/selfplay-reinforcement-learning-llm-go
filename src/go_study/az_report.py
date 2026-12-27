@@ -177,8 +177,7 @@ def example(x,full=False):
     else:
         scores = "Win / draw / loss " + " / ".join(f"{p:.2%}" for p in x["wdl"])
     return (f"**Eventual {result} for the mover** · `{x['game']}`, turn {x['ply']}."+prompt+
-            f"\n\nQwen before search\n\n<pre>{reason}</pre>\n\nFavorite move {x['favorite']}. "
-            scores+
+            f"\n\nQwen before search\n\n<pre>{reason}</pre>\n\nFavorite move {x['favorite']}. {scores}" +
             f". Value {x['value']:+.3f}. Search chose `{x['token']}` ({x['action']}) with "
             f"{x['visits'][x['move']]}/{sum(x['visits'])} visits and {x['policy'][x['move']]:.2%} prior probability.")
 
