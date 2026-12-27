@@ -1,7 +1,5 @@
 """Show both sides of every game completed before the first change in scheduling."""
-from html import escape
-
-from .az_report import GIT, LINK, SCHEDULE
+from .az_report import GIT, LINK, SCHEDULE, verbatim
 from .go import State, coordinate, verify_replay
 from .verbal import NAME
 
@@ -84,8 +82,8 @@ def markdown(games,full=False):
             lines.append(f"{role} · {row['actor']} · {row['policy']:.2%} prior probability of pass · "
                          f"{row['visits']}/{row['budget']} visits · mean return {row['q']:+.3f} for the mover.")
             title = f"{row['actor']} before passing · {row['tokens']:,} generated tokens"
-            text = (("<pre>"+escape(row["prompt"])+"</pre>\n") if full else "")
-            text += "<pre>"+escape(row["answer"],quote=False)+"</pre>"
+            text = (("<pre>"+verbatim(row["prompt"])+"</pre>\n") if full else "")
+            text += "<pre>"+verbatim(row["answer"])+"</pre>"
             lines.append(f"**{title}**\n\n{text}" if full else f"<details><summary>{title}</summary>\n\n{text}\n</details>")
     return "\n\n".join(lines)
 
