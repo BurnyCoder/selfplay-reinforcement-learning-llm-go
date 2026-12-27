@@ -159,6 +159,8 @@ class Player(nn.Module):
             from bitsandbytes.optim import AdamW8bit, PagedAdamW8bit
 
             return (PagedAdamW8bit if offload else AdamW8bit)(groups, **kwargs)
+        # PyTorch AdamW scales weights separately from the moments. Language actors have only text LoRA.
+        # https://docs.pytorch.org/docs/2.16/generated/torch.optim.AdamW.html
         return torch.optim.AdamW(groups, **kwargs)
 
     def update(self, examples, optimizer, micro):

@@ -13,9 +13,8 @@ sampling_moves = 30
 noise_fraction = 0.25
 dirichlet_alpha = 0.03
 replay_games = 1000000
-learning_rate = 0.02
-momentum = 0.9
-weight_decay = 0.0001
+# Reuse the LoRA learning rate, betas, epsilon and decoupled weight decay in study.toml.
+optimizer = "AdamW"
 reason_limit = 12
 reason_min = 3
 move_suffix = "\nMove:"
