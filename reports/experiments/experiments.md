@@ -14,7 +14,7 @@
 
 Latest record **dev-control-base-A-03**. It completed 32 games and 48 optimizer updates in 62.1 minutes of recorded block time. Scores against the fixed opponents are pending. This is development evidence only.
 
-**Last operational snapshot** · 2026-12-27 11:48:59 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 0/2 blocks saved, 0 optimizer updates, 0 positions processed, minimum 256 per block · paused. At 16.4 min in this process, GPU 96%, VRAM 3194.7 MiB, CPU 13%, system RAM 18.058 GiB.
+**Last operational snapshot** · 2026-12-27 11:48:59 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 0/2 blocks saved, 0 optimizer updates, 0 examples used by AdamW, minimum 256 per block · paused. At 16.4 min in this process, GPU 96%, VRAM 3194.7 MiB, CPU 13%, system RAM 18.058 GiB.
 
 **Time estimate** · Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions. In dev-pilot-post-A-02, searched matches took 53.8 min and direct matches 3.2 min. Scaling from 8 to 16 games per batch for 582,656 outstanding study games gives 1,377 h of matches at fixed time per batch or 2,754 h at fixed time per game. Including training gives 99.2 or 156.6 continuous days, respectively. Neither scenario is a bound.
 
@@ -37,6 +37,8 @@ A game is a full alternating trajectory through two passes. An update fits one e
 [Decoder timing](decode-check/experiment.md) · [Lessons](decode-check/learnings.md)
 
 [Isolated decoder timing](decode-check-compact/experiment.md) · [Lessons](decode-check-compact/learnings.md)
+
+[Decoder projections](partition-check/experiment.md) · [Lessons](partition-check/learnings.md)
 
 [Chat recommendations and legality checks](dev-language-probe-post-A-02/experiment.md).
 
