@@ -1,6 +1,6 @@
 # Could the player anticipate a win?
 
-In 3 of 3 pilot blocks, search predicted self-play outcomes with lower mean squared error than the network alone. A second pass would have won immediately in 361 positions. Search visited pass in 69 and the player chose it in 68. Taking the first guaranteed win for either side would have changed 44 of 128 results. The player with that opportunity later drew 24 games and lost 20. This replay measures decisions in the recorded games. Playing strength requires separate matches.
+In 4 of 4 pilot blocks, search predicted self-play outcomes with lower mean squared error than the network alone. A second pass would have won immediately in 439 positions. Search visited pass in 99 and the player chose it in 98. Taking the first winning second pass for either side would have changed 63 of 192 results. The player with that opportunity later drew 32 games and lost 31. This replay measures decisions in the recorded games. Playing strength requires separate matches.
 
 [Method and timeline](../../reviews/10-development-values.md) · [Block records](../../../results/checks/pilot-values.json) · [Verify after release](../../../docs/audit.md#outcome-predictions-and-second-passes)
 
@@ -15,8 +15,9 @@ The network predicts a signed outcome. Search averages it with the outcomes back
 | 1 | 32 | 14 | 17 | 1 | 0 | 4,258 | 320 | 0.968750 | 0.959961 | 0.984532 | 0.881189 | 0.979457 | 0.969548 |
 | 2 | 48 | 6 | 23 | 19 | 0 | 4,386 | 480 | 0.604167 | 0.478733 | 0.604140 | 0.503618 | 0.605161 | 0.577322 |
 | 3 | 48 | 10 | 22 | 16 | 0 | 3,467 | 480 | 0.666667 | 0.604167 | 0.618369 | 0.583172 | 0.624822 | 0.617608 |
+| 4 | 64 | 13 | 23 | 28 | 0 | 3,140 | 640 | 0.562500 | 0.538086 | 0.544457 | 0.533335 | 0.546409 | 0.538025 |
 
-Opening means the first 10 moves or the whole game if shorter. The table covers 12,111 moves before sampling for training. A higher draw rate improves the zero reference automatically. Positions and playing policies change between blocks. A reduction in these errors alone cannot demonstrate learning.
+Opening means the first 10 moves or the whole game if shorter. The table covers 15,251 moves before sampling for training. A higher draw rate improves the zero reference automatically. Positions and playing policies change between blocks. A reduction in these errors alone cannot demonstrate learning.
 
 ## What would a second pass do?
 
@@ -27,6 +28,7 @@ A pass immediately after another pass ends the game. Counts below are decisions 
 | 1 | 156 / 30 / 29 / 0 | 4 / 1 / 1 / 0 | 111 / 33 / 2 / 0 | 1 |
 | 2 | 132 / 16 / 16 / 0 | 34 / 19 / 19 / 0 | 328 / 266 / 13 / 0 | 19 |
 | 3 | 73 / 23 / 23 / 0 | 48 / 40 / 16 / 0 | 305 / 164 / 9 / 0 | 16 |
+| 4 | 78 / 30 / 30 / 0 | 78 / 52 / 28 / 0 | 413 / 131 / 6 / 0 | 28 |
 
 ## Count each game once
 
@@ -37,6 +39,7 @@ At the first opportunity for either color to win by ending play, replace the act
 | 1 | 1 | 4 | 18 | 0 | 9 |
 | 2 | 2 | 2 | 23 | 17 | 4 |
 | 3 | 13 | 7 | 14 | 7 | 7 |
+| 4 | 23 | 17 | 5 | 8 | 11 |
 
 This exploratory rule applies to the saved prefix only. The result of alternative play after declining a drawn or losing pass is unknown. The [registered player](../../preregistration.md) does not have this intervention. [Explore each block](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#valueReplay).
 

@@ -9,7 +9,7 @@
 
 Latest record **dev-timing9-post-A-01**. It completed 48 games and 82 optimizer updates in 43.7 minutes of recorded block time. The timing rule selects 9×9 and 3,072 positions per block. This measures throughput only.
 
-**Last operational snapshot** · 2026-12-27 01:04:35 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 3/16 blocks saved, 148/768 optimizer updates, 9,472/49,152 training positions processed, 3,140 collected for a 3,072-position sample in this block · in progress. At 28.8 min per self-play block over 2 completed blocks, projected remaining training time was 5.97 h. Game lengths vary. Evaluation and publication take additional time.
+**Last operational snapshot** · 2026-12-27 01:10:52 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 4/16 blocks saved, 192/768 optimizer updates, 12,288/49,152 training positions processed · in progress. At 26.3 min per self-play block over 3 completed blocks, projected remaining training time was 5.25 h. Game lengths vary. Evaluation and publication take additional time.
 
 | Run | Type | Board | Games | Updates | Minutes | Search | Direct |
 |---|---|---:|---:|---:|---:|---|---|
@@ -19,7 +19,7 @@ Repeating each measured 9×9 group until a block covers 3,072 positions gives 6.
 
 In the last block of dev-timing9-post-A-01, 160/160 opening decisions with alternatives put all 16 visits on the first move explored. The second traversal repeated that move 160/160 times with the recorded value term and 19/160 times with that term set to zero. Removing it prevented 141 repeats and introduced 0. This exploratory replay measures search behavior. It cannot establish a change in playing strength. [Positions and paired counts](experiments/dev-timing9-post-A-01/search.md).
 
-In 3 of 3 pilot blocks, search predicted self-play outcomes with lower mean squared error than the network alone. A second pass would have won immediately in 361 positions. Search visited pass in 69 and the player chose it in 68. Taking the first guaranteed win for either side would have changed 44 of 128 results. The player with that opportunity later drew 24 games and lost 20. This replay measures decisions in the recorded games. Playing strength requires separate matches. [Outcome and pass analysis](experiments/dev-pilot-post-A-02/values.md).
+In 4 of 4 pilot blocks, search predicted self-play outcomes with lower mean squared error than the network alone. A second pass would have won immediately in 439 positions. Search visited pass in 99 and the player chose it in 98. Taking the first winning second pass for either side would have changed 63 of 192 results. The player with that opportunity later drew 32 games and lost 31. This replay measures decisions in the recorded games. Playing strength requires separate matches. [Outcome and pass analysis](experiments/dev-pilot-post-A-02/values.md).
 
 A checkpoint write failed in block 2 of dev-pilot-post-A-02. We repeated 48 updates on the same positions in the same order. The highest-scoring legal move differed on 96 of 3,072 positions (3.125%). Only the resumed updates feed the next player. This measures sensitivity during training. [Restart analysis and time cost](reviews/08-recovery.md).
 
