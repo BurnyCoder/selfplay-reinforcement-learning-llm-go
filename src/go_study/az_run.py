@@ -165,6 +165,8 @@ def replace_reasons(player,raw,checkpoint,log):
 
 def play_evaluation(spec,space):
     """Evaluation begins only with the verified training release of this same run."""
+    from .az_storage import share_frozen
+
     run = spec.job.run_id
     revision = require_release("trained-"+run)["github"]
     saved = read_json(result_path(run))
@@ -181,9 +183,13 @@ def play_evaluation(spec,space):
             player.reload(space.weights(checkpoint))
             player.enable_recovery(space.work/"evaluation-replies")
             players[checkpoint] = player.requires_grad_(False)
+        shared = share_frozen(players["start"],players["final"])
+        # Release only unused allocations before the first graph captures reference model storage.
+        torch.cuda.empty_cache()
+        log.emit("shared_storage",**shared)
         panels = matches(spec,space,log,players,weights)
         effects = {k:replace_reasons(p,space.raw,k,log) for k,p in players.items()}
-        result = {"panels":panels,"weights":weights,"completed_at":now(),"revision":revision,
+        result = {"panels":panels,"weights":weights,"completed_at":now(),"revision":revision,"shared":shared,
                   "difference":difference(panels),"reason_effect":effects,"resources":log.meter.sample()}
         write_json(space.raw/"evaluation.json",result)
         log.emit("complete",scores={k:v["scores"] for k,v in panels.items()},reason_effect=effects)

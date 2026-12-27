@@ -255,6 +255,12 @@ def evaluation(ev):
                      f"differed. The top policy choice changed {r['changed_top']} times. Mean total variation "
                      f"distance was {r['mean_tv']:.5f} and mean absolute value shift was "
                      f"{r['mean_absolute_value_change']:.5f}.")])
+    if shared := ev.get("shared"):
+        text.extend(["","## Evaluation memory","",
+                     (f"The players [share](../../reviews/45-evaluation-storage.md) {shared['tensors']:,} identical "
+                      f"frozen tensors ({shared['bytes']/2**20:,.1f} MiB) and retain {shared['independent_lora']} "
+                      "independent adapter tensors apiece. The shared size counts logical parameter bytes. "
+                      "Peak device use includes loading both players before binding them.")])
     return "\n".join(text)
 
 
