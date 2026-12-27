@@ -556,6 +556,29 @@ function populate(){
     const r=data.language_opening||data.greedy_language;
     if(data.language_opening)el("firstAnalysis").querySelector("h3").textContent="First completed search · sampled explanation";
     put("openingSummary",r.summary);
+    if(data.language_opening){
+      const size=Math.sqrt(r.visits.length-1),board=Array(size).fill(".".repeat(size));
+      const total=r.visits.reduce((a,b)=>a+b,0);
+      const toggle=el("openingToggle");
+      const show=(visits)=>{
+        const view=board.slice();
+        if(!visits&&r.move<size*size){
+          const j=size-1-Math.floor(r.move/size),i=r.move%size;
+          view[j]=view[j].slice(0,i)+"X"+view[j].slice(i+1);
+        }
+        draw({board:view,move:r.move,visits:r.visits},"openingBoard",visits);
+        put("openingMode",visits?"Search on an empty board":"Black played "+r.action);
+        put("openingMeaning",visits?"Numbers show how often search visited each point. Pass received "+
+          r.visits.at(-1)+" of "+total+" visits. The ring marks the move drawn from these counts.":
+          "Qwen assigned "+num(100*r.policy[r.move],2)+"% to "+r.action+" before exploration. "+
+          "Search visited it "+r.visits[r.move]+" times. Only this move was played.");
+        toggle.textContent=visits?"Show the move played":"Show all visits";
+        toggle.onclick=()=>show(!visits);
+      };
+      put("openingSearch",r.search);
+      el("openingDisplay").hidden=false;
+      show(true);
+    }
     put("openingWords",r.reason);
     put("openingCheck",r.check||"");
     const moves=r.policy.map((p,i)=>[point(i,9),p,r.visits?.[i]??null]);

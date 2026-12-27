@@ -44,3 +44,17 @@ def test_published_opening_rejects_changed_visits_and_false_values():
         changed["decision"][field] = [0]*82 if field=="visits" else -100.
         with pytest.raises(ValueError):
             az_opening.verify(changed)
+
+def test_report_distinguishes_visit_ties_and_prose_from_the_played_move():
+    if not az_opening.FILE.is_file():
+        return
+    row = az_opening.verify(read_json(az_opening.FILE))
+    assert "existing" in row["check"] and "81" in row["check"]
+    assert row["distinct"]==row["ties"]==sum(row["visits"])
+    assert row["move"] in az_opening.highlighted(row)
+    assert 81 in az_opening.highlighted(row)
+    assert row["negative"]==row["distinct"] and all(q<=0 for q in row["q"])
+    assert row["unique"]==len(read_json(az_opening.FILE)["predictions"])
+    assert row["token"]==" gi" and row["action"]=="G1"
+    assert row["summary"] in az_opening.markdown(row)
+    assert az_opening.figure(row).size==(1440,660)

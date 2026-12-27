@@ -180,3 +180,14 @@ footer{padding:36px 0 48px;color:var(--copy);font-size:14px}
 #analysisStream { margin:1.2rem 0 2rem }
 #analysisStream h3 { margin:.4rem 0 }
 #analysisRow { min-width:5rem }
+#openingDisplay:not([hidden]) { display:grid; grid-template-columns:minmax(0,22rem) 1fr; gap:1.75rem;
+  padding:1.35rem; background:var(--paper); border:1px solid var(--stroke); border-radius:1rem;
+  align-items:center; margin:1.25rem 0 }
+#openingBoard svg { display:block; width:100%; height:auto }
+#openingDisplay h4 { font-size:1.3rem; margin:.1rem 0 }
+#openingToggle { background:var(--ink); color:var(--paper); padding:.65rem 1rem; border-radius:.6rem }
+#openingSearch { color:var(--copy); font-size:.96rem }
+@media(max-width:780px) {
+  #openingDisplay:not([hidden]) { grid-template-columns:1fr; padding:1rem; gap:.9rem }
+  #openingBoard { width:min(21rem,100%); margin:auto }
+}

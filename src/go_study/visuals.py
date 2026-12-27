@@ -252,6 +252,10 @@ def figures(data,folder):
     from .verbal import diagram
 
     diagram().save(folder/"language-az.png")
+    if opening:=data.get("language_opening"):
+        from .az_opening import figure
+
+        figure(opening).save(folder/"first-language.png")
     flow().save(folder/"architecture.png")
     brief(data,False).save(folder/"share.png")
     brief(data,True).save(folder/"poster.png")
