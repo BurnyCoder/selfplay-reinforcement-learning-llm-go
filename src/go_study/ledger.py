@@ -6,6 +6,45 @@ MODES = {"puct":"Search","direct":"Direct"}
 PANELS = {"primary":"Tactical + UCT","four":"Four bots","five":"Four + KataGo"}
 
 
+def pilot_table(data,active=None):
+    """Derive development effort from the same specs and match schedules used by the workers."""
+    from .evaluation import matches, stages
+    from .study_lock import development_plan
+    from .training import BATCH
+
+    done = {r["id"]:r for r in data["runs"]}
+    choice = next((r["calibration"]["choice"] for r in reversed(data["runs"]) if r["calibration"]),None)
+    if not choice:
+        return ""
+    plan = development_plan(*choice)
+    lines = ["## Development before the study lock","",
+             ("Each row restarts Qwen. The numbers are planned budgets. The pilot measures the full loop. "
+              "Base checks the full block volume. The shorter controls check the other trainable components "
+              "and GPU memory. Their unequal budgets preclude a comparison of playing strength."),"",
+             "| Development ID | Weights and move interface | Blocks | Fitted positions | Updates | Matches | Status |",
+             "|---|---|---:|---:|---:|---:|---|"]
+    for s in plan.values():
+        job = s.job
+        rid = job.run_id
+        train = s.volume*s.blocks
+        games = sum(len(matches(s,c)) for _,c in stages(job))
+        r = done.get(rid)
+        state = "Planned"
+        if r:
+            label = "Evaluated" if r["evaluation"] else "Training complete"
+            state = f"[{label}](experiments/{rid}/experiment.md)"
+        if rid==active:
+            state = "Logged in progress" if not r else "Evaluation in progress"
+        names = {"lora":"LoRA","full":"Full text model","heads":"Heads only"}
+        lines.append(f"| {rid} | {names[job.update]}, {job.output} | {s.blocks} | {train:,} | "
+                     f"{train//BATCH:,} | {games:,} | {state} |")
+    lines += ["",("Every training decision uses standard search. Each evaluation checks the start and finish "
+                  "with search first, then directly, on disjoint development openings against all settings. "
+                  "See the [protocol](preregistration.md#pilot-and-final-lock), [source](../src/go_study/study_lock.py) "
+                  "and [lock procedure](../docs/reproduce.md#study-lock). No row counts toward the study.")]
+    return "\n".join(lines)
+
+
 def runtime_table(data):
     """Keep a failed correctness check distinct from an estimate of GPU speed."""
     if data is None:

@@ -5,7 +5,7 @@ from statistics import mean
 from .analysis import check_panel_summary, study
 from .contrasts import report as paired_report
 from .evidence import frames
-from .ledger import block_table, match_table, runtime_table, timing_table
+from .ledger import block_table, match_table, pilot_table, runtime_table, timing_table
 from .progress import HISTORY, history_text, scenarios, status_text
 from .records import read_json, write_json
 from .registry import DESIGN, RESULTS, ROOT, Job, jobs, overview
@@ -328,7 +328,9 @@ def render_reports(data,history=()):
                     f"[Replay the comparison](docs/audit.md#replay-a-search-without-loading-qwen)\n\n"
                     f"![Opening choices with and without the backed-up value](docs/assets/search-{rid}.png)")
     update(ROOT/"README.md","diagnostics",diagram)
-    sections = (main,run,forecast(data),timing_table(data["runs"]),runtime_table(data.get("runtime")))
+    active = history[-1]["id"] if (history and data.get("snapshot") and history[-1]["state"]=="in progress") else None
+    sections = (main,run,forecast(data),timing_table(data["runs"]),pilot_table(data,active),
+                runtime_table(data.get("runtime")))
     update(REPORTS/"runs.md","status","\n\n".join(filter(None,sections)))
     compute = (resources(data["runs"][-1]) if data["runs"] else
                "Local GPU only. No cloud charge. Electricity cost requires a tariff.")
