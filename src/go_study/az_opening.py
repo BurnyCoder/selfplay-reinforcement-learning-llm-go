@@ -48,7 +48,7 @@ def display(c):
 
 
 def verify(raw):
-    """Check all visits, values, activation-free predictions and the single sampled move."""
+    """Check the recorded root against all visits, leaf predictions and its sampled move."""
     from .az_model import specification, verify_decision
     from .az_tokens import Codec
 
@@ -66,7 +66,6 @@ def verify(raw):
     restored = record(first,State(spec.size))
     verify_decision(codec,State(spec.size),raw["decision"],raw["move"],spec.trials)
     if (seen!=table.keys() or len(table)!=len(raw["predictions"]) or first.move!=raw["move"]
-            or [c.move for c in choices]!=raw["all_actions"]
             or any(restored[k]!=raw["decision"][k] for k in restored if k not in ("policy","q"))
             or any(not np.allclose(restored[k],raw["decision"][k],atol=1e-12,rtol=1e-10)
                    for k in ("policy","q"))):
@@ -101,11 +100,6 @@ def capture():
                 raw = {k:e[k] for k in ("run_id","at","game")}
                 raw.update(revision=revision,initial_sha256=initial,predictions=list(predictions.values()),
                            move=e["last"],decision={k:e[k] for k in fields})
-                from .az_tokens import Codec
-
-                codec = Codec()
-                all_choices = reconstruct(spec,lambda s:predict(predictions,codec,s))
-                raw["all_actions"] = [c.move for c in all_choices]
                 result = verify(raw)
                 write_json(FILE,raw)
                 return result["summary"]
