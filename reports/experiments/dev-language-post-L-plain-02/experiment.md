@@ -2,7 +2,7 @@
 
 [Protocol](../../language-protocol.md) · [Implementation check](../../reviews/30-alphazero.md) · [Settings](../../../protocol/language.toml)
 
-Primary language experiment · 2026-12-27 13:21:23 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 0/2 blocks saved, 0 optimizer updates, 9/16 games entering move 15 in the current batch · in progress. At the 13:17:55 UTC save for this block, 7/16 games had ended, with 188 moves and 3,008 simulations across all started games.
+Primary language experiment · 2026-12-27 13:35:51 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 0/2 blocks saved, 0 optimizer updates · paused. At the 13:35:51 UTC save for this block, 11/16 games had ended, with 237 moves and 3,792 simulations across all started games.
 
 Use the released post-trained decoder and a fresh adapter. Every self-play decision for both colors uses search. AdamW updates LoRA. The [design](../../language-protocol.md) fixes the update schedule, signs, batch floor, opening separation, decision rule and comparison with uniform legal play.
 
@@ -26,6 +26,10 @@ The first saved pause covered 32 moves in 16 parallel games and 512 simulations 
 Before changing the schedule, 63 moves used 1,008 MCTS simulations and 680 new responses with 188,954 tokens excluding end markers. The longest response had 5,012 tokens. Counting each end marker as a draw, the average batch used 16.92% of 16 game slots. Identical requests can share a reply. This measures the workload, independently of GPU utilization. No optimizer step had occurred. [Boundary](../../../results/checks/language-schedule.json) · [Schedule review](../../reviews/39-continuous-search.md)
 
 Process through the second pause. Sampled peaks for dev-language-post-L-plain-02 on the local GPU process interval include GPU % 99, VRAM MiB 4134.8, CPU % 43.4, system RAM GiB 19.044, process GiB 2.168, GPU W 61.155. Estimated whole-GPU energy 12.9966 Wh. Electricity cost unknown without a tariff. These readings include other GPU use and exclude CPU energy. No cloud job was billed.
+
+## Long explanations and training memory
+
+At 13:26:47 UTC, 214 played positions had a median explanation of 192 tokens excluding the end marker. The longest complete input had 181 prompt tokens, 7,902 generated tokens and a cue of 3 tokens. If selected alongside a shorter answer, the two positions and their two continuations would require 32,344 padded token slots at once. Processing the long position separately requires 16,172 for it. No explanation is shortened. These are input shapes, not measured GPU memory. [Input lengths](../../../results/checks/language-accumulation.json) · [Gradient check](../../reviews/44-long-replay.md)
 
 ### A correct move can follow a wrong explanation
 

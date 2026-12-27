@@ -398,6 +398,8 @@ def render_reports(data,history=()):
     entry += "\n\n"+az_report.brief(numbers,n_status)
     if not numbers:
         entry += f" [Protocol](reports/numeric-protocol.md) · [Progress]({az_report.link(numeric)})"
+    if widths:=data.get("input_widths"):
+        entry += f"\n\n{widths} [Replay and gradient check](reports/reviews/44-long-replay.md)."
     if progress:=data.get("scheduling"):
         entry += (f"\n\n{progress} [Measurements](results/checks/{az_report.SCHEDULE.name}) · "
                   "[Schedule and safeguards](reports/reviews/39-continuous-search.md).")
@@ -534,6 +536,8 @@ def render_reports(data,history=()):
     if compact:=data.get("compact_decode"):
         insights.append(compact["summary"]+
                         f" [Measurement]({GIT}/blob/main/reports/experiments/{compact['id']}/experiment.md)")
+    if widths:=data.get("input_widths"):
+        insights.append(widths+f" [Review]({GIT}/blob/main/reports/reviews/44-long-replay.md)")
     if progress:=data.get("scheduling"):
         insights.append(progress+f" [Schedule evidence]({GIT}/blob/main/results/checks/{az_report.SCHEDULE.name})")
     if pause:=data.get("first_pause"):
@@ -929,6 +933,10 @@ def build():
     if decode_report.EXPANDED.exists():
         data["compact_decode"] = decode_report.describe(read_json(decode_report.EXPANDED))
         data["as_of"] = max(data["as_of"],data["compact_decode"]["completed"])
+    from . import az_width
+
+    if az_width.FILE.exists():
+        data["input_widths"] = az_width.summary(read_json(az_width.FILE))
     if az_report.PAUSE.exists():
         data["first_pause"] = az_report.pause_note(read_json(az_report.PAUSE))
     if az_report.SCHEDULE.exists():

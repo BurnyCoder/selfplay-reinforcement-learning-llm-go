@@ -163,13 +163,19 @@ class Player(nn.Module):
         # https://docs.pytorch.org/docs/2.16/generated/torch.optim.AdamW.html
         return torch.optim.AdamW(groups, **kwargs)
 
+    def microbatches(self, examples, micro):
+        """Keep the original order and accumulation schedule for fixed-width players."""
+        for start in range(0,len(examples),micro):
+            yield examples[start:start+micro]
+
     def update(self, examples, optimizer, micro):
         """Accumulate the mean objective over exactly one effective batch, including a short last slice."""
         self.train()
         optimizer.zero_grad(set_to_none=True)
         aggregate = {}
-        for start in range(0, len(examples), micro):
-            subset = examples[start:start+micro]
+        for subset in self.microbatches(examples,micro):
+            # One supervised outcome and policy per position, regardless of the English length.
+            # https://huggingface.co/docs/accelerate/en/usage_guides/gradient_accumulation
             weight = len(subset)/len(examples)
             prompts = [row["prompt"] for row in subset]
             logits, values = self(*self.inputs(prompts))

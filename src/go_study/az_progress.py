@@ -32,7 +32,8 @@ def coverage(games,trials):
 
 def attach(row,settings):
     """Reuse weights-only CPU recovery checks. Never infer counts from a later checkpoint."""
-    if row["id"] not in (NAME,DIGIT_RUN) or row["phase"]!="training" or row["state"]!="in progress":
+    if (row["id"] not in (NAME,DIGIT_RUN) or row["phase"]!="training"
+            or row["state"] not in ("in progress","paused")):
         return
     snapshots = Snapshots(DATA/"runs"/row["id"]/"recovery",str(stable_seed("train-v1",settings)))
     saved = snapshots.restore()
