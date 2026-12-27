@@ -16,7 +16,7 @@ def test_language_report_stages_and_exact_outputs():
     card = az_report.card(row,"a"*40)
     for x in (" I defend.","Board with occupied point"," ee","E5",NAME,"Qwen/Qwen3.5-0.8B"):
         assert x in card
-    panels = {k:{"scores":dict(games=32,wins=16,draws=16,losses=0)} for k in ("primary","uniform-start","uniform-final")}
+    panels = {k:{"scores":{"games":32,"wins":16,"draws":16,"losses":0}} for k in ("primary","uniform-start","uniform-final")}
     row["evaluation"] = {"panels":panels}
     assert "no majority" in az_report.note(row).lower()
     panels["primary"]["scores"].update(wins=17,draws=15)

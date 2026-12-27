@@ -383,8 +383,8 @@ def render_reports(data,history=()):
     report = REPORTS/"experiments"
     az = data.get("az")
     az_report.write(az,report/az_report.NAME)
-    extra_records = [f"[Primary language experiment]({az_report.NAME}/experiment.md) · "
-                     f"[Lessons]({az_report.NAME}/learnings.md)"]
+    extra_records = [(f"[Primary language experiment]({az_report.NAME}/experiment.md) · "
+                     f"[Lessons]({az_report.NAME}/learnings.md)")]
     update(ROOT/"README.md","language-az",az_report.brief(az))
     # The README opens with the goal in plain language. Keep it once on each surface.
     update(ROOT/"README.md","status",study_text(data,goal=False))

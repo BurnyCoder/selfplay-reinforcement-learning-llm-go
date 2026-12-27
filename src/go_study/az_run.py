@@ -21,7 +21,6 @@ from .training import BATCH, Workspace
 from .verbal import CFG, NAME
 
 
-
 def example(state,d,move,winner):
     """Report the pre-search preference and the single actual move separately."""
     text = d["text"]

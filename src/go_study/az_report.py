@@ -120,8 +120,8 @@ These are the first nonempty positions for each available mover outcome in the f
 
 def evaluation(ev):
     """Report points alongside the distinct outright-win decision rule."""
-    text = ["## Paired matches","","| Comparison | Games | Wins / draws / losses | Points as Black / White | "
-            "Point rate and 95% interval | Removing overlapping pairs |",
+    text = ["## Paired matches","",("| Comparison | Games | Wins / draws / losses | Points as Black / White | "
+            "Point rate and 95% interval | Removing overlapping pairs |"),
             "|---|---:|---|---|---|---|"]
     for key,panel in ev["panels"].items():
         s,r = panel["scores"],panel["sensitivity"]
@@ -131,14 +131,14 @@ def evaluation(ev):
                     f"{r['points']:g} points in {r['games']} games |")
     d = ev["difference"]
     lo,hi = d["interval"]
-    text.extend(["",f"Final minus start against uniform, in percentage points, {100*d['change']:+.2f} "
+    text.extend(["",(f"Final minus start against uniform, in percentage points, {100*d['change']:+.2f} "
                  f"[{100*lo:+.2f}, {100*hi:+.2f}]. Intervals resample openings within depth, retaining both colors. "
-                 "They describe these opening samples only. A draw earns half a point.","","## Reason replacement"])
+                 "They describe these opening samples only. A draw earns half a point."),"","## Reason replacement"])
     for k,r in ev["reason_effect"].items():
-        text.extend(["",f"**{k}** · On {r['positions']} fixed Black positions, {r['changed_text']} donor reasons "
+        text.extend(["",(f"**{k}** · On {r['positions']} fixed Black positions, {r['changed_text']} donor reasons "
                      f"differed. The top policy choice changed {r['changed_top']} times. Mean total variation "
                      f"distance was {r['mean_tv']:.5f} and mean absolute value shift was "
-                     f"{r['mean_absolute_value_change']:.5f}."])
+                     f"{r['mean_absolute_value_change']:.5f}.")])
     return "\n".join(text)
 
 
@@ -153,16 +153,16 @@ def write(row,folder):
               "using only the existing vocabulary. The [separate chat probe](../dev-language-probe-post-A-02/experiment.md) "
               "motivates recording the actual pre-search reason and all outcomes, including truncated answers.")
     parts = ["# Qwen token probabilities in AlphaZero self-play",links,note(row),
-             "Use the released post-trained decoder and a fresh adapter. Every self-play decision for both "
+             ("Use the released post-trained decoder and a fresh adapter. Every self-play decision for both "
              "colors uses search. The [design](../../language-protocol.md) fixes the update schedule, signs, "
-             "batch floor, opening separation, decision rule and comparison with uniform legal play."]
+             "batch floor, opening separation, decision rule and comparison with uniform legal play.")]
     if row:
         trace = row["audit"]["replay"]
-        parts.extend([f"[Frozen record]({EVIDENCE}) · [Raw data]({HUB}) · "
-                      f"[Weights](https://huggingface.co/{CFG['model']})",
-                      f"Retained training took {row['training']['seconds']/60:.2f} minutes. "
+        parts.extend([(f"[Frozen record]({EVIDENCE}) · [Raw data]({HUB}) · "
+                      f"[Weights](https://huggingface.co/{CFG['model']})"),
+                      (f"Retained training took {row['training']['seconds']/60:.2f} minutes. "
                       f"The independent CPU loss replay used {trace['examples']:,} examples over "
-                      f"{trace['steps']} updates. Maximum absolute error {trace['maximum_error']:.3g}.",
+                      f"{trace['steps']} updates. Maximum absolute error {trace['maximum_error']:.3g}."),
                       "## Training",training_table(row)])
         for k in ("training","evaluation"):
             if k in row:
@@ -181,8 +181,8 @@ def write(row,folder):
 
 def training_table(row):
     """Summarize every block, with separate data losses and move diversity."""
-    lines = ["| Block | Games | Positions | Black / draw / White | Passes | Mean prior on pass | Visited moves "
-             "| Reasons / truncated | Policy loss | Value MSE |",
+    lines = [("| Block | Games | Positions | Black / draw / White | Passes | Mean prior on pass | Visited moves "
+             "| Reasons / truncated | Policy loss | Value MSE |"),
              "|---:|---:|---:|---|---:|---:|---:|---|---:|---:|"]
     for x in row["observed"]["blocks"]:
         metrics = [m for m in row["training"]["metrics"] if m["block"]==x["block"]]
