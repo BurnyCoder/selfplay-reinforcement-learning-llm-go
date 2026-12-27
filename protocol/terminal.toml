@@ -1,0 +1,8 @@
+# Additional, conditional training arm. All omitted settings come from language.toml.
+run = "dev-language-post-S-terminal-02"
+arm = "S"
+model = "BurnyCoder/qwen-go-selfplay-dev-terminal"
+opening_seed = "terminal-replay-az-openings-1"
+shared_block = 1
+curriculum_fraction = 0.5
+replay_stream = "terminal-replay-v1"

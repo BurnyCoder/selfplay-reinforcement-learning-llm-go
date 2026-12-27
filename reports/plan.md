@@ -1,6 +1,6 @@
 # Training Qwen to play Go through self-play and MCTS
 
-The [primary player](language-protocol.md) uses next-token probabilities after explaining the board. Next test the [written digits](numeric-protocol.md) under the same learning rule against their own starting interface. Each English answer ends at Qwen’s own message boundary. [Current matrix](runs.md#one-reason-and-one-move).
+The [primary player](language-protocol.md) uses next-token probabilities after explaining the board. If it fails either majority, first try [training with proven pass outcomes](terminal-protocol.md). In either case test the [written digits](numeric-protocol.md) under the same learning rule against their own starting interface. Each English answer ends at Qwen’s own message boundary. [Current matrix](runs.md#one-reason-and-one-move).
 
 **Accepted design · 26 December 2026.** The post-trained checkpoint runs first, followed by Base. This records the agreed plan at registration. Consult the [preregistration](preregistration.md) for precise rules, the [job register](../protocol/jobs.csv) for assignments, [progress](progress.md) for observed status and [amendments](amendments.md) for any later changes. Illustrative scores and durations in this document are hypothetical.
 
