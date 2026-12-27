@@ -2,6 +2,7 @@
 from dataclasses import asdict
 from statistics import mean
 
+from . import az_report
 from .analysis import check_panel_summary, study
 from .contrasts import report as paired_report
 from .evidence import frames
@@ -272,6 +273,7 @@ def study_text(data,*,goal=True):
     if data.get("projection"):
         text += "\n\n**Time estimate** · "+data["projection"]
     if goal:
+        text = f"**{az_report.note(data.get('az'))}** [Evidence]({az_report.LINK})\n\n"+text
         text = ("**Primary experiment** · Qwen fills the role of AlphaZero’s network. After a short English reason, "
                 "Qwen’s own vocabulary gives a legal policy and a value for the mover. MCTS selects one move. "
                 "Only LoRA learns from root visits and game outcomes. First use the probabilities of Qwen tokens, "
@@ -379,7 +381,11 @@ def render_reports(data,history=()):
     run = run_table(data)
     comparison = arm_table(data)
     report = REPORTS/"experiments"
-    extra_records = []
+    az = data.get("az")
+    az_report.write(az,report/az_report.NAME)
+    extra_records = [f"[Primary language experiment]({az_report.NAME}/experiment.md) · "
+                     f"[Lessons]({az_report.NAME}/learnings.md)"]
+    update(ROOT/"README.md","language-az",az_report.brief(az))
     # The README opens with the goal in plain language. Keep it once on each surface.
     update(ROOT/"README.md","status",study_text(data,goal=False))
     update(ROOT/"README.md","scores",comparison)
@@ -429,7 +435,7 @@ def render_reports(data,history=()):
         diagram = match_summary+"\n\n"+diagram
     # Only the development runs have the additional prediction trace for this intervention.
     diagnostics = [r["search_diagnostics"] for r in data["runs"] if r.get("search_diagnostics",{}).get("early")]
-    insights = []
+    insights = [f"[Primary language player]({az_report.LINK}) · {az_report.note(az)}"]
     if d:=data.get("decisions"):
         from .decision_report import INTRO, TITLE, short, write
 
@@ -779,6 +785,17 @@ def build():
         raw = read_json(language_probe.FILE)
         data["language"] = language_report.compact(raw)
         data["as_of"] = max(data["as_of"],raw["completed"])
+    if az_report.RESULT.exists():
+        row = read_json(az_report.RESULT)
+        if row["training"]["run_id"]!=az_report.NAME or not row["reload"]["matched"]:
+            raise ValueError("Incorrect primary experiment")
+        data["az"] = row
+        stage = "evaluation" if "evaluation" in row else "training"
+        data["as_of"] = max(data["as_of"],row[stage]["completed_at"])
+        if history and history[-1]["id"]==az_report.NAME and (
+                history[-1]["phase"]=="training" or stage=="evaluation"):
+            data.pop("snapshot",None)
+    data["primary_status"] = az_report.note(data.get("az"))
     data["projection"] = projection(data)
     write_json(RESULTS/"study.json",data)
     write_json(DOCS/"data"/"study.json",data)
