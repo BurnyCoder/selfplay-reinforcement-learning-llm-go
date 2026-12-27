@@ -14,7 +14,7 @@ GROUPS = ("all","opening","won")
 
 def count(games,selected):
     """Count each selected turn once per applicable group. Pass is the last action."""
-    rows = {side:{k:dict(choices=0,passes=0,visits=0) for k in GROUPS} for side in SIDES}
+    rows = {side:{k:{"choices":0,"passes":0,"visits":0} for k in GROUPS} for side in SIDES}
     forced = 0
     for g in games:
         for i,(move,d) in enumerate(zip(g["moves"],g["decisions"],strict=True)):
@@ -92,14 +92,14 @@ def note(d):
 def report(d):
     """Every block is shown, including intervals in which the pass rate fell."""
     lines = ["# Passes in the actual post-trained pilot sample",note(d),
-             "Each cell shows **passes played / selected turns · search target probability of pass**. "
+             ("Each cell shows **passes played / selected turns · search target probability of pass**. "
              f"The probability is the share of the {d['trials']} root visits assigned to pass, averaged over "
              "those turns. Exclude turns with no legal placement. A dash means no eligible turns. "
              f"Opening means the first {d['opening_plies']} moves of each training game, counting both sides. "
              "Won means the player to move ultimately won. These subsets can overlap. Longer games can "
-             "contribute more turns. Games, moves and consecutive blocks are dependent.",
-             "[Reproduce](../../../docs/audit.md#passes-in-training) · [Data](../../../results/checks/training-passes.json) "
-             "· [Interpretation and limits](../../reviews/19-pass-targets.md) · [Pilot](experiment.md)"]
+             "contribute more turns. Games, moves and consecutive blocks are dependent."),
+             ("[Reproduce](../../../docs/audit.md#passes-in-training) · [Data](../../../results/checks/training-passes.json) "
+             "· [Interpretation and limits](../../reviews/19-pass-targets.md) · [Pilot](experiment.md)")]
     for s in SIDES:
         lines.extend([f"## {s.title()}","| Block | All choices | Opening | Won |\n|---:|---:|---:|---:|\n"+
                       "\n".join(f"| {r['block']} | "+" | ".join(cell(d,r[s][k]) for k in GROUPS)+" |"
