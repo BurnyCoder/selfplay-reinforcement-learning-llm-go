@@ -90,7 +90,6 @@ def play(run,name,moves):
     from .model import Player
     from .phases import probe
     from .training import Spec
-
     from .verbal import NAME
 
     frozen = read_json(RESULTS/("language" if run==NAME else "runs")/f"{run}.json")
