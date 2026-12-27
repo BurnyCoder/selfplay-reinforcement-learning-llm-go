@@ -1,0 +1,101 @@
+"""Check the first scheduled move, pass replay and records against a complete mock tournament."""
+from copy import deepcopy
+from dataclasses import asdict
+
+import pytest
+
+from go_study.calibration import development
+from go_study.evaluation import Evaluator
+from go_study.evidence import audit_evaluation
+from go_study.go import replay
+from go_study.paired_play import check, note_game, replay_pilot
+from go_study.records import read_lines
+from go_study.scripted import Quiet, Scripted
+from go_study.training import Spec, Workspace
+from go_study.value_check import PILOT
+
+
+@pytest.fixture
+def recorded(tmp_path):
+    class PassBot:
+        def play(self,name,states,seeds):
+            return [(s.pass_move,{"fixture":"always pass"}) for s in states]
+
+    job = development("post","A",0,"scripted")
+    spec = Spec(job,7,64,parallel=8,trials=2,blocks=1)
+    player = Scripted()
+    space = Workspace(tmp_path,tmp_path/"work")
+    for name in ("start","final"):
+        player.export(space.weights(name))
+    ev = Evaluator(spec,player,PassBot(),Quiet(),space).run()
+    return spec,space,ev
+
+
+def test_exact_board_for_search_and_direct_before_and_after(recorded):
+    spec,space,ev = recorded
+    notes = {}
+    assert audit_evaluation(spec,space,notes)==ev
+    check(notes,asdict(spec),ev,ev["identity"]["weights"])
+    assert "passes" not in notes
+    assert len(notes["moves"])==4
+    first = next(read_lines(space.raw/"matches.jsonl.zst"))
+    s = replay(7,first["opening"])
+    assert notes["prompt"]==s.prompt and notes["board"]==list(s.rows)
+    m = notes["moves"][0]
+    assert m["move"]==first["moves"][len(s.moves)]
+    assert m["visits"]==first["decisions"][0]["visits"][m["move"]]
+    assert notes["moves"][-1]["visits"] is None
+    with pytest.raises(ValueError):
+        note_game(notes,first)
+    changed = deepcopy(notes)
+    changed["moves"][0]["checkpoint"] = "final"
+    with pytest.raises(ValueError):
+        check(changed,asdict(spec),ev,ev["identity"]["weights"])
+    with pytest.raises(ValueError,match="weights"):
+        check(notes,asdict(spec),ev,{"start":"other"})
+    with pytest.raises(ValueError,match="opening"):
+        check(dict(notes,prompt="wrong"),asdict(spec),ev,ev["identity"]["weights"])
+
+
+def test_pilot_replay_guards_counts_and_preserves_every_original_game(recorded):
+    spec,space,ev = recorded
+    # Give a copy of the validated fixture the pilot identity to exercise only reporting.
+    from go_study.katago import Engine
+
+    ev["identity"]["spec"]["job"] = asdict(PILOT)
+    ev["identity"]["engine"] = Engine("evaluation",7,None).identity
+    ev["run_id"] = PILOT.run_id
+    before = deepcopy(ev)
+    notes = {}
+    for g in read_lines(space.raw/"matches.jsonl.zst"):
+        g["run_id"] = PILOT.run_id
+        note_game(notes,g)
+    check(notes,ev["identity"]["spec"],ev,ev["identity"]["weights"])
+    assert before==ev
+    assert sum(sum(row["counts"].values()) for row in notes["passes"])==ev["scheduled"]
+    if notes["changes"]:
+        altered = deepcopy(notes)
+        altered["changes"].append(altered["changes"][0])
+        with pytest.raises(ValueError):
+            check(altered,ev["identity"]["spec"],ev,ev["identity"]["weights"])
+    notes["passes"][0]["counts"]["loss"] += 1
+    with pytest.raises(ValueError):
+        check(notes,ev["identity"]["spec"],ev,ev["identity"]["weights"])
+
+
+def test_ignore_an_opponents_earlier_winning_pass_and_rescore_qwen_only():
+    # White declines an immediate win. Several turns later Black actually wins.
+    moves = [49,0,1,49,7,49,49]
+    g = {"mode":"direct","checkpoint":"final","opponent":"uct","color":-1,"size":7,
+         "opening_id":1,"moves":moves,"winner":1,"points":0}
+    original = deepcopy(g)
+    row = {}
+    replay_pilot(row,g)
+    assert row["passes"][0]["counts"]["loss"]==1
+    assert row["changes"][0]["ply"]==2
+    assert row["changes"][0]["pass_margin"]==-9
+    assert g==original
+    black = {}
+    replay_pilot(black,dict(g,color=1,points=1))
+    assert black["passes"][0]["counts"]["taken"]==1
+    assert not black["changes"]
