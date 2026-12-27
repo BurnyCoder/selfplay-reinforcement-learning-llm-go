@@ -257,6 +257,10 @@ def figures(data,folder):
         from .recovery import plot
 
         plot(data["recovery"]).save(folder/"recovery.png")
+    if data.get("fit"):
+        from .fit_report import figure
+
+        figure(data["fit"]).save(folder/"fit.png")
     if data["runs"]:
         from .diagnostics import chart
         from .search_report import chart as search_chart

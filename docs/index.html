@@ -118,6 +118,18 @@
         The curve measures sensitivity during training. Playing strength requires separate matches.
         <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/08-recovery.md">Failure analysis and evidence ↗</a></p>
     </div>
+    <div id="fit" class="chart" hidden>
+      <div class="kicker">Development · Memorization</div>
+      <h3>Can the initial player learn four fixed boards?</h3>
+      <p id="fitNote"></p>
+      <a href="assets/fit.png"><img class="diagram" id="fitGraph" loading="lazy"
+          alt="Maximum policy divergence and value error over all updates and at initialization"></a>
+      <div class="bar"><label>Board <select id="fitBoard"></select></label></div>
+      <pre id="fitPrompt"></pre><p id="fitOutput" aria-live="polite"></p>
+      <p class="small">Policy KL measures the extra prediction loss above the uncertainty in the search
+        target. Each value predicts the result for the player to move. All examples were fitted.
+        <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/fixed-batch/experiment.md">All examples and scores ↗</a></p>
+    </div>
     <details><summary>How the reinforcement learning loop works</summary>
       <img class="diagram" src="assets/architecture.png" alt="The self-play, reward, optimizer and paired evaluation loop">
       <p>The main player adjusts LoRA adapters inside the language model and two Go output layers. A different arm uses existing token scores. Expert labels enter only separate later experiments. The <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/runs.md#board-and-training-volume">timing rule</a> retained 9×9 before match testing.</p>

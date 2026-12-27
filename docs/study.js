@@ -255,6 +255,26 @@ function restartReplay(){
   el("restart").hidden=false;
 }
 
+function fixedBatch(){
+  const d=data.fit;
+  if(!d)return;
+  const s=d.summary, select=el("fitBoard");
+  put("fitNote","After "+s.updates+" updates, the player "+(s.pass?"met":"did not meet")+
+      " the criteria. Maximum error limits per board were "+s.kl_limit+" nats for policy KL and "+
+      s.value_limit+" for outcome prediction. This tests memorization on training examples.");
+  for(const [i,p] of d.positions.entries())select.add(new Option("Board "+(i+1),i));
+  select.onchange=()=>{
+    const i=Number(select.value), p=d.positions[i];
+    put("fitPrompt",p.prompt);
+    put("fitOutput","Search target "+p.target+". Initial move "+p.initial_move+" with value "+
+      sign(p.initial_value,3)+". Final move "+p.final_move+" with value "+sign(p.final_value,3)+
+      ". Observed outcome "+sign(p.outcome,0)+". Final KL "+num(s.final.position_kl[i],4)+" nats.");
+  };
+  select.onchange();
+  el("fitGraph").src="assets/fit.png";
+  el("fit").hidden=false;
+}
+
 function populate(){
   const c=data.counts,d=data.assessment.decisions["base-A"];
   put("completed",c.evaluated);put("denominator","/ "+c.jobs);
@@ -280,7 +300,7 @@ function populate(){
   }
   if(!data.runs.length) el("run").add(new Option("Awaiting Qwen",""));
   index=Math.max(0,Math.floor(data.example.states.length/2)-1);
-  controls();render();plot();table();searchReplay();restartReplay();
+  controls();render();plot();table();searchReplay();restartReplay();fixedBatch();
 }
 
 /* Display stop and freshness separately from the last recorded move. A timestamp can
@@ -288,7 +308,7 @@ function populate(){
 function workerState(row) {
   if(row.error)return "Error";
   if(row.paused)return "Paused";
-  if(row.verified || (row.complete && row.starting?.phase!=="training"))return "Finished";
+  if(row.verified || (row.complete && !["training","fit"].includes(row.starting?.phase)))return "Finished";
   if(Date.now()-Date.parse(row.at)>75000)return "Snapshot";
   return row.complete?"Verifying":"Live";
 }

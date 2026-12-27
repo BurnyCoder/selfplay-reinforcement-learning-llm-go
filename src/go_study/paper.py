@@ -61,6 +61,7 @@ REFS = [
     ("Update audit. Loss reconstruction, parameter changes and search replay.",BASE+"docs/audit.md"),
     ("Exploratory search intervention, assumptions and equations.",BASE+"reports/reviews/05-search-diagnostics.md"),
     ("Development restart, discarded work and paired replay analysis.",BASE+"reports/reviews/08-recovery.md"),
+    ("Fixed-batch criteria, sampling rule and interpretation.",BASE+"reports/reviews/07-fixed-batch.md"),
 ]
 
 
@@ -414,6 +415,40 @@ def manuscript(data,path,assets):
             f"The repeated work took {d['repeat_seconds']:.1f} s and is included once in retained training. "
             "Resource readings reset at restart. Neither the failed write nor the numerical differences "
             "can be attributed to a specific cause from this one observation [28].",9.5)
+    if data.get("fit"):
+        from .fit_report import COMPARISONS
+        from .fit_report import note as fit_note
+
+        d = data["fit"]
+        s = d["summary"]
+        p.page("Appendix   /   Optimization check")
+        p.head("Can the initial player fit a small fixed sample?")
+        p.p(fit_note(d)+" [20][29]")
+        p.figure(assets/"fit.png",535/1440)
+        p.p("Figure 6. The maximum over positions after each update, including the untrained origin. "
+            "The position with the highest error can change at each step. The final update alone decides "
+            "whether every example meets both thresholds [29].",8.7,color=MUTED)
+        p.head("Control, initialization and fixed endpoint",12)
+        keys = ("policy","kl","max_kl","value_mse","max_value_error")
+        p.table(["Prediction","CE","Mean KL","Max KL","MSE","Max error"],
+                [(label,*(f"{s[k][name]:.4g}" for name in keys)) for label,k in COMPARISONS],
+                [.31,.12,.14,.14,.13,.16],17,8.5)
+        p.p("Table 4. Policy cross-entropy (CE) and excess over the target entropy (KL), in nats. "
+            "MSE and maximum absolute error compare estimated values to actual signed outcomes. "
+            "The uniform policy gives equal probability to each legal move and predicts a draw [20][29].",
+            8.7,color=MUTED)
+        p.p(f"We required every final KL to be at most {s['kl_limit']:.2f} and every absolute outcome "
+            f"error at most {s['value_limit']:.2f}. The initial gradient norms for the two output matrices "
+            f"were {d['policy_grad']:.4g} for policy and {d['value_grad']:.4g} for value [20][29].",9.6)
+        p.head("Predictions for the individual boards",12)
+        p.table(["Board","Initial move","Final move","Initial value","Final value","Outcome"],
+                [(i,r["initial_move"],r["final_move"],f"{r['initial_value']:+.4f}",f"{r['final_value']:+.4f}",
+                  f"{r['outcome']:+d}") for i,r in enumerate(d["positions"],1)],
+                [.12,.18,.17,.19,.18,.16],17,8.5)
+        p.p("Table 5. Rows follow the original encounter order among the selected examples. Moves are "
+            "legal argmax choices. Full visit targets and text boards accompany the archive [20][24]. "
+            "We intentionally balanced player color and result. This check uses a fresh optimizer on the "
+            "initial weights. No later player starts from its output [29].",8.7,color=MUTED)
     p.page("Appendix   /   Sources")
     p.head("Reproducibility and references")
     p.p("Click the citations or entries to open each source. Exact checkpoint IDs, source code, licenses and "

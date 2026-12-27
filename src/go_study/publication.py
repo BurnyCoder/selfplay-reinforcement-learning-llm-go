@@ -248,6 +248,21 @@ def model_files(run,data,revision):
         if digest(file)!=sha:
             raise ValueError(f"Unverified export {name}")
         files[f"{run}/{name}.safetensors"] = file
+    additional = ""
+    if data.get("fit") and (kind,start,arm)==("dev","post","A"):
+        from .fit_check import RESULT, verify
+        from .fit_report import note
+
+        source_id = data["fit"]["source_run"]
+        if source_id==run:
+            verify(space.raw)
+            if digest(space.weights("fixed"))!=read_json(RESULT)["fixed_sha256"]:
+                raise ValueError("Fixed-batch export differs from the verified artifact")
+            files[f"{run}/fixed.safetensors"] = space.weights("fixed")
+            files[f"{run}/fixed-batch.json"] = RESULT
+        additional = (note(data["fit"])+f" [Procedure and examples]({GIT}/blob/{revision}/reports/"
+                      f"experiments/fixed-batch/experiment.md). Use `go-study play {source_id} --checkpoint fixed` "
+                      "only to inspect this diagnostic. It has no match scores.\n\n")
     checkpoint = DESIGN["base" if start=="random" else start]
     base = f"base_model: {checkpoint['id']}\n" if start!="random" else ""
     manifest = [r for r in data["runs"] if (r["kind"]=="study")==bool(job["band"])
@@ -275,7 +290,7 @@ datasets:
 |---|---|---:|---|---|
 {entries}
 
-## Export format and limitations
+{additional}## Export format and limitations
 
 Run folders hold custom text-player tensors. Released LoRA and heads-only variants require the indicated frozen original. Full updates and random starts include all text parameters. The original vision model is not used. Restore with [the pinned player]({GIT}/blob/{revision}/src/go_study/model.py) and the [setup guide]({GIT}/blob/{revision}/docs/reproduce.md). See the included Apache license. Game rewards or a successful reload do not establish strength.
 
