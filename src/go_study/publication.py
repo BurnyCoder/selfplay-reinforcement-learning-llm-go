@@ -186,6 +186,21 @@ def batch_files(data):
     return {f"runs/{d['run_id']}/{TRACE}":path}
 
 
+def challenge_files(rows,run,root=LOCAL):
+    """Export only audited comparisons belonging to this release's source run."""
+    files = {}
+    for d in rows:
+        if d["source"]!=run:
+            continue
+        name = d["archive"]
+        path = root/run/name
+        if (name!=d["id"]+".jsonl.zst" or path.name!=name or path.is_symlink()
+                or not path.resolve().is_relative_to(root.resolve()) or digest(path)!=d["sha256"]):
+            raise ValueError("Invalid checkpoint comparison archive")
+        files[f"runs/{run}/{name}"] = path
+    return files
+
+
 def raw_files(run):
     """No logs or recovery files. Recursively importing the entire work directory is forbidden."""
     folder = LOCAL/run
@@ -406,6 +421,7 @@ def publish(stage,run=None):
         if (stage=="evaluated") != bool(info["evaluation"]):
             raise ValueError("Run status differs")
         files.update(raw_files(run))
+        files.update(challenge_files(data.get("challenges",[]),run))
     api,public = HfApi(),HfApi(token=False)
     if api.whoami()["name"] != DESIGN["hub"].split("/")[0]:
         raise RuntimeError("Wrong upload identity")

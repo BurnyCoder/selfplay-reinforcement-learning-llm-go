@@ -273,6 +273,8 @@ def figures(data,folder):
         from .duel_report import figure as head_to_head
 
         head_to_head(data["duel"]).save(folder/"head-to-head.png")
+        for r in data.get("challenges",[]):
+            head_to_head(r).save(folder/(r["id"]+".png"))
     if data.get("fit"):
         from .fit_report import figure
 

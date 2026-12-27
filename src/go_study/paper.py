@@ -395,6 +395,10 @@ def manuscript(data,path,assets):
                 f"excluding overlapping opening families was {restricted} [20].",9.6)
         p.p("A win over one specific opponent cannot establish general playing strength. These paired "
             "games share one training trajectory. They cannot provide an interval over new seeds [20].")
+    if data.get("challenges"):
+        from .challenge_report import manuscript as followups
+
+        followups(p,data["challenges"],assets)
     measured = [r for r in data["runs"] if r.get("paired")]
     if measured:
         from .match_report import HEIGHT, note
