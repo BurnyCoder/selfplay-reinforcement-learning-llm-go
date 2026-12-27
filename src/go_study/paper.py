@@ -426,6 +426,22 @@ def manuscript(data,path,assets):
         from .challenge_report import manuscript as followups
 
         followups(p,data["challenges"],assets)
+        from .endings import note as endings_note
+
+        p.page("Error analysis")
+        p.head("What did the players miss after a pass?",17)
+        p.head("A post hoc intervention for both players",13)
+        p.p("After a pass we checked whether passing again would immediately win for the next "
+            "player. We replaced only the first such decision by either competitor. All earlier "
+            "moves stay fixed. The resulting position is terminal, so this needs no prediction of "
+            "future play. We checked each alternative score using sgfmill [20].")
+        for r in [data["duel"],*data["challenges"]]:
+            p.head(r.get("label","Post-trained pilot"),12)
+            p.p(endings_note(r)+" [20]")
+        p.p("This identifies missed wins conditional on the played histories. It cannot show "
+            "what would happen if the players anticipated the rule or retrained with it. The main "
+            "matches use the observed moves. The earlier intervention against bots modified only "
+            "one player and addresses a different question [20].")
     measured = [r for r in data["runs"] if r.get("paired")]
     if measured:
         from .match_report import HEIGHT, note

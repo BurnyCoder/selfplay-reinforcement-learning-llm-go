@@ -575,8 +575,14 @@ def render_reports(data,history=()):
                    +evidence+diagram)
     if "duel" in data:
         from .captures import note as capture_note
+        from .endings import note as ending_note
 
         pairs = (data["duel"],*data.get("challenges",()))
+        base = next((r for r in pairs if r.get("key")=="base"),None)
+        if base:
+            diagram = ("**A missed way to win in the Base games.** "+ending_note(base)+
+                       " [Which results change?](reports/experiments/"+base["id"]+
+                       "/experiment.md#winning-second-passes)\n\n"+diagram)
         # Keep the first published case of each kind even after another match finishes.
         entries = []
         for key in ("win","loss"):
@@ -742,9 +748,11 @@ def build():
             data.pop("snapshot",None)
     if "duel" in data:
         from .captures import describe as capture_report
+        from .endings import summarize as endings
         from .first_moves import FOLDER, describe
 
         for pair in (data["duel"],*data.get("challenges",())):
+            pair["endings"] = endings(pair)
             path = FOLDER/(pair["id"]+".json")
             if path.exists():
                 roots = read_json(path)

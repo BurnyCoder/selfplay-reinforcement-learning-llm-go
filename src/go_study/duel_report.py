@@ -100,6 +100,7 @@ def figure(d):
 def write(d,folder):
     """Keep opening-level evidence and the overlap sensitivity next to the experiment."""
     from .captures import table as capture_table
+    from .endings import note as endings_note
     from .first_moves import table as opening_moves
     from .opening_sensitivity import table
     from .reports import resources, save
@@ -152,6 +153,18 @@ def write(d,folder):
         for actor in ("initial","trained"):
             ratios = [f"{p}/{n} ({100*p/n:.1f}%)" for p,n in (counts[mode,actor,c] for c in (1,-1))]
             lines.append(f"| {LABEL[mode]} | {actor.title()} | "+" | ".join(ratios)+" |")
+    if d.get("endings"):
+        lines += ["","## Winning second passes","",endings_note(d),
+                  "","[Post hoc design and checks](../../reviews/28-endings.md)","",
+                  "| Mode | Opening | Trained color | Turn | Observed points | If ended |",
+                  "|---|---:|---|---:|---:|---:|"]
+        for mode, row in d["endings"].items():
+            for e in row["changes"]:
+                color = "Black" if e["color"]==1 else "White"
+                lines.append(f"| {LABEL[mode]} | {e['opening']+1} | {color} | {e['ply']+1} | "
+                             f"{e['observed']:g} | {e['alternative']:g} |")
+        if not any(r["changes"] for r in d["endings"].values()):
+            lines[-2:] = ["No individual result changed."]
     lines += ["",f"Last evaluation process elapsed time {d['resources']['elapsed_s']/60:.1f} min. "+resources(d)]
     save(folder/"experiment.md","\n".join(lines))
     save(folder/"learnings.md","# What did the comparison show?\n\n"+note(d)+

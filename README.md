@@ -116,6 +116,8 @@ The required two-line format was missing. No move scored.
 <!-- end decisions -->
 
 <!-- begin diagnostics -->
+**A missed way to win in the Base games.** If either player always ended the game with a winning second pass at its first opportunity, trained points would go from 11 to 14 of 32 with search and from 1 to 31 of 32 in direct play. These are hypothetical endings of the recorded games. Neither player learned this rule. [Which results change?](reports/experiments/dev-match-base/experiment.md#winning-second-passes)
+
 ### Follow-up results against the starting weights
 
 Wins, draws and losses refer to the trained player. A draw earns half a point. Each new pair uses both colors on the same board. Only a repeat uses the reserved openings.

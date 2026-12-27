@@ -142,4 +142,12 @@ This check was added after seeing the original pilot results. It counts every pa
 | Direct | Initial | 24/335 (7.2%) | 19/261 (7.3%) |
 | Direct | Trained | 42/266 (15.8%) | 274/326 (84.0%) |
 
+## Winning second passes
+
+If either player always ended the game with a winning second pass at its first opportunity, trained points would go from 0 to 0 of 32 with search and from 1.5 to 1.5 of 32 in direct play. These are hypothetical endings of the recorded games. Neither player learned this rule.
+
+[Post hoc design and checks](../../reviews/28-endings.md)
+
+No individual result changed.
+
 Last evaluation process elapsed time 6.5 min. Sampled peaks for dev-pair-post-A-02 on the local GPU process interval include GPU % 97, VRAM MiB 3885.1, CPU % 46.8, system RAM GiB 20.756, process GiB 2.022, GPU W 60.427. Estimated whole-GPU energy 5.2878 Wh. Electricity cost unknown without a tariff. These readings include other GPU use and exclude CPU energy. No cloud job was billed.
