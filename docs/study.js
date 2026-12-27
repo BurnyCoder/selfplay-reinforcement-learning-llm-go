@@ -308,6 +308,37 @@ function fixedBatch(){
   el("fit").hidden=false;
 }
 
+/* Use a common recorded Black opening and keep the live self-play board independent. */
+function matchReplay(records){
+  const runs=records.filter(r=>r.paired && r.evaluation).slice().reverse();
+  if(!runs.length)return;
+  const selector=el("matchRun"),stage=el("matchStage");
+  selector.replaceChildren();
+  for(const r of runs)selector.add(new Option(r.id+" · "+r.kind,r.id));
+  const current=()=>runs[selector.selectedIndex];
+  stage.onchange=()=>{
+    const r=current(),p=r.paired,m=p.moves[stage.selectedIndex];
+    draw({board:p.board,move:m.move},"matchBoard",false);
+    put("matchPrompt",p.prompt);
+    put("matchOutput","Black played "+m.action+(m.visits===null?"":" with "+m.visits+" visits")+
+      " against the tactical bot. Qwen assigned the move "+num(m.probability*100,2)+
+      "% probability and predicted a signed outcome of "+sign(m.value,3)+
+      ". The final margin was "+sign(m.margin,0)+" for Black after komi ("+m.actual_points+
+      (m.actual_points===1?" point).":" points)."));
+  };
+  selector.onchange=()=>{
+    const r=current(),id=encodeURIComponent(r.id);
+    stage.replaceChildren();
+    for(const [i,m] of r.paired.moves.entries())
+      stage.add(new Option((m.mode==="puct"?"Search":"Direct")+" · "+m.checkpoint,i));
+    el("matchChart").src=el("matchLink").href="assets/match-"+id+".png";
+    el("matchDetails").href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/"+id+"/experiment.md#matched-evaluation";
+    stage.onchange();
+  };
+  selector.onchange();
+  el("pairedMoves").hidden=false;
+}
+
 function populate(){
   const c=data.counts,d=data.assessment.decisions["base-A"];
   put("completed",c.evaluated);put("denominator","/ "+c.jobs);
@@ -333,7 +364,7 @@ function populate(){
   }
   if(!data.runs.length) el("run").add(new Option("Awaiting Qwen",""));
   index=Math.max(0,Math.floor(data.example.states.length/2)-1);
-  controls();render();plot();table();searchReplay();valueReplay();restartReplay();fixedBatch();
+  controls();render();plot();table();searchReplay();valueReplay();restartReplay();fixedBatch();matchReplay(data.runs);
 }
 
 /* Display stop and freshness separately from the last recorded move. A timestamp can

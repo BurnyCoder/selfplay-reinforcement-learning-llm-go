@@ -271,5 +271,9 @@ def figures(data,folder):
 
         chart(data["runs"][-1]).save(folder/"training.png")
         for r in data["runs"]:
+            if r.get("paired"):
+                from .match_report import figure as paired_figure
+
+                paired_figure(r).save(folder/f"match-{r['id']}.png")
             if r.get("search_diagnostics",{}).get("early"):
                 search_chart(r["search_diagnostics"]).save(folder/f"search-{r['id']}.png")

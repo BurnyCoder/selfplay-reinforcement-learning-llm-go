@@ -82,6 +82,11 @@ def collect(records):
                 "audit":raw.get("audit"),"teacher":raw.get("teacher"),"at":stamp,"model":raw["model"]["checkpoint"]["id"],
                 "trainable":sum(raw["model"]["trainable"].values()),"parameters":raw["model"]["parameters"],
                 "revision":raw["model"]["revision"],"graphs":raw["model"].get("inference_graphs",False)}
+        if ev:
+            from .paired_play import check as check_paired
+
+            check_paired(raw["paired"],cfg,ev,raw["reload"]["exports"])
+            item["paired"] = raw["paired"]
         diagnostic = RESULTS/"search"/f"{run}.json"
         if diagnostic.exists():
             item["search_diagnostics"] = read_json(diagnostic)
@@ -236,6 +241,10 @@ def experiment(row,has_values=False):
     path = REPORTS/"experiments"/rid
     folder = f"../../../results/runs/{rid}.json"
     details = match_table(row["evaluation"])
+    if row.get("paired"):
+        from .match_report import report as paired_moves
+
+        details += "\n\n"+paired_moves(row)
     if details and "resources" in row["evaluation"]:
         details += "\n\nEvaluation. "+resources({"id":rid,"resources":row["evaluation"]["resources"]})
     interpretation = ("This is a board-selection timing exercise, with no playing-strength test."
@@ -322,9 +331,27 @@ def render_reports(data,history=()):
                    f"[Verify the updates](docs/audit.md) · [Source data](results/runs/{row['id']}.json).\n\n"
                    "![Policy and value losses by update and mean reward and search diversity by block]"
                    "(docs/assets/training.png)")
+    matches = [r for r in data["runs"] if r.get("paired")]
+    if matches:
+        from .match_report import note as pass_note
+
+        last = matches[-1]
+        rid = last["id"]
+        match_summary = (f"### Paired matches for [{rid}](reports/experiments/{rid}/experiment.md#matched-evaluation)\n\n"
+                         f"With search, {scores(last,'puct')}. Direct play, {scores(last,'direct')}. "
+                         "These are percentages of available points against the tactical bot and UCT. "
+                         "The image shows every opponent and the same opening position for the two endpoints. "
+                         f"[Inspect the decisions]({SITE}#pairedMoves) · [Verify the matches](docs/audit.md#paired-matches).\n\n"
+                         f"![Before and after scores and the first move on the same board](docs/assets/match-{rid}.png)")
+        pilot = next((r["paired"] for r in matches if r["paired"].get("passes")),None)
+        if pilot and pilot is last["paired"]:
+            match_summary += "\n\n"+pass_note(pilot)
+        diagram = match_summary+"\n\n"+diagram
     # Only the development runs have the additional prediction trace for this intervention.
     diagnostics = [r["search_diagnostics"] for r in data["runs"] if r.get("search_diagnostics",{}).get("early")]
     insights = []
+    if matches and pilot:
+        insights.append(pass_note(pilot)+" [Analysis protocol](reviews/10-development-values.md).")
     for d in diagnostics:
         rid = d["run_id"]
         insights.append(search_note(d)+f" [Positions and paired counts](experiments/{rid}/search.md).")

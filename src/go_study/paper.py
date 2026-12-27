@@ -353,6 +353,32 @@ def manuscript(data,path,assets):
                     f"{row['updates']} updates in {row['t']/60:.2f} min. {outcome}",8.6,gap=7)
             p.p("Development and timing records remain separate from Table 2. Minutes include measured block "
                 "time only. Changes are in percentage points. Resources and raw records [20][24].",9,color=MUTED)
+    measured = [r for r in data["runs"] if r.get("paired")]
+    if measured:
+        from .match_report import HEIGHT, note
+
+        # Retain the full pilot separately once the latest measured model changes.
+        pilot = next((r for r in measured if r["paired"].get("passes")),None)
+        for row in ([pilot] if pilot and pilot is not measured[-1] else [])+[measured[-1]]:
+            p.page("Appendix   /   Matched play")
+            p.head("Paired decisions and results by opponent")
+            p.p(f"The following {row['kind']} record uses {row['id']}. On the primary pair, "
+                f"search play scored {scores(row,'puct')}. Direct play scored {scores(row,'direct')}. "
+                "These are raw outcomes from one run. They cannot establish repeatability [16][20].",9.6)
+            p.figure(assets/f"match-{row['id']}.png",HEIGHT/1440)
+            p.p("The charts show each opponent setting separately. Colors swap within each opening. "
+                "The example uses the first scheduled Black decision against the tactical bot. The displayed "
+                "probability is the network prior for the chosen move. The value is the signed prediction "
+                "before search. The observed move has no optimality label [20][24][26].",8.7,color=MUTED)
+            if row["paired"].get("passes"):
+                p.head("Exploratory ending intervention",12)
+                p.p(note(row["paired"])+" The pass rule acts only on the evaluating player with the "
+                    "opponent's recorded choices fixed up to the intervention. A gain in this replay "
+                    "does not measure the effect of training with this rule [8][20][30].",9.7)
+            p.head("What the comparison controls",12)
+            p.p("Both checkpoints use the same fixed openings, sides, opponent settings and tie streams. "
+                "The first action therefore has a common input. The games can diverge immediately. "
+                "A later score difference cannot be attributed to the illustrated move alone [16][20].",9.6)
     replays = [r for r in data["runs"] if r.get("search_diagnostics",{}).get("early")]
     for index,row in enumerate(replays):
         from .search_report import note
