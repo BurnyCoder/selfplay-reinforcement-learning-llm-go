@@ -22,7 +22,12 @@ def new_games(spec, block, first):
 
 def record(choice, state):
     """Persist priors, backed-up values, visits, legal mask and the actual policy separately."""
-    return {"source": "pure", "legal": np.flatnonzero(state.legal).tolist(),
+    extra = {}
+    if choice.text is not None:
+        from .az_tokens import point
+
+        extra["text"] = {**choice.text, "move":" "+point(choice.move)}
+    return {**extra,"source": "pure", "legal": np.flatnonzero(state.legal).tolist(),
             "policy": choice.probabilities.tolist(), "value": choice.value,
             "visits": choice.visits.tolist(), "q": choice.q.tolist(), "target": choice.target.tolist(),
             "evaluations": choice.evaluations}
@@ -48,6 +53,9 @@ def play_batch(games, spec, block, predict, log, tick):
         choices = choose(batch, predict, seeds, spec.job.search, train=True, trials=spec.trials)
         for i, choice in zip(active, choices, strict=True):
             state, game = states[i], games[i]
+            if spec.job.search=="alphazero" and (choice.text is None or choice.visits[choice.move]<=0
+                    or choice.visits.sum()!=spec.trials):
+                raise ValueError("Missing language prediction or visited action")
             game["decisions"].append(record(choice, state))
             game["moves"].append(choice.move)
             states[i] = state.play(choice.move)
@@ -56,7 +64,7 @@ def play_batch(games, spec, block, predict, log, tick):
         # Every game is saved in full. Show one active game per batch on the live board.
         first, choice = active[0], choices[0]
         log.emit("move", block=block, game=games[first]["id"], active=len(active), board=batch[0].rows,
-                 prompt=batch[0].prompt,
+                 prompt=choice.text["prompt"] if choice.text else batch[0].prompt,
                  ply=len(games[first]["moves"]), turn=batch[0].turn, action=coordinate(spec.size, choice.move),
                  last=choice.move, moves=games[first]["moves"].copy(), **games[first]["decisions"][-1])
         tick("move")
@@ -94,11 +102,16 @@ def samples(games, ids, source):
                     raise ValueError("Unusable policy in replay")
                 if source == "pure":
                     counts = np.asarray(d["visits"])
-                    if g["search"] == "puct" and not np.allclose(target, counts/counts.sum()):
+                    if g["search"] in ("puct","alphazero") and (not counts.sum() or not np.allclose(target, counts/counts.sum())):
                         raise ValueError("PUCT target differs from visits")
                     if counts[move] == 0:
                         raise ValueError("Unvisited self-play action")
-                rows[key] = {"id": key, "prompt": s.prompt, "legal": s.legal, "target": d["target"],
+                prompt = s.prompt
+                if g["search"]=="alphazero":
+                    from .az_model import request
+
+                    prompt = request(d)
+                rows[key] = {"id": key, "prompt": prompt, "legal": s.legal, "target": d["target"],
                              "outcome": s.turn*g["winner"]}
             s = s.play(move)
     if set(rows) != selected:

@@ -26,7 +26,9 @@ class Spec:
     offload: bool = False
 
     def __post_init__(self):
-        if self.job.search not in ("puct","gumbel") or self.trials < 1:
+        if (self.job.search=="alphazero") != (self.job.output=="language"):
+            raise ValueError("Language actor requires AlphaZero search")
+        if self.job.search not in ("puct","gumbel","alphazero") or self.trials < 1:
             raise ValueError("Reinforcement learning requires tree search in every self-play block")
         if self.volume < 0 or self.volume % BATCH or min(self.blocks,self.parallel,self.micro,self.trials) < 1:
             raise ValueError("Invalid training budget")
@@ -144,9 +146,13 @@ class Runner:
                 games.extend(c["active"])
                 c["active"] = []
                 self.log.emit("collected", block=block, games=len(games), positions=count, goal=spec.volume)
-            volume = spec.volume or count//BATCH * BATCH
+            variable = self.job.search=="alphazero" or not spec.volume
+            volume = count//BATCH*BATCH if variable else spec.volume
             ids = select_games(games, volume, self.job.seed, block)
-        if spec.volume and len(ids) != spec.volume:
+        if self.job.search=="alphazero":
+            if source!="pure" or len(ids)<spec.volume:
+                raise ValueError("Language player requires its own complete games")
+        elif spec.volume and len(ids) != spec.volume:
             raise RuntimeError("Selection does not match registered volume")
         write_lines(self.space.games(block), games)
         write_json(self.space.selected(block), ids)
@@ -173,7 +179,7 @@ class Runner:
             c["metrics"].append(stats)
             self.log.emit("update", **stats, blocks=spec.blocks)
             self.tick("update")
-        if b == 1 and self.job.arm in "ABCDEF" and self.job.start != "random":
+        if b == 1 and self.job.arm in "ABCDEFL" and self.job.start != "random":
             self.player.export(self.space.weights("first"))
         if b == spec.blocks:
             self.player.export(self.space.weights("final"))

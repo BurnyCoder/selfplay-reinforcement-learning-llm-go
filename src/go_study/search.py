@@ -56,12 +56,14 @@ class Decision:
     q: np.ndarray
     target: np.ndarray
     evaluations: int
+    text: dict | None = None
 
 
 class Node:
     """Edges store returns for this node's mover. Array indices refer only to legal actions."""
 
-    def __init__(self, state, logits, value):
+    def __init__(self, state, logits, value, text=None):
+        self.text = text
         self.state = state
         self.actions = np.flatnonzero(state.legal)
         if not len(self.actions):
@@ -186,19 +188,21 @@ class Tree:
                 move = self.candidate(r.visits.max())
         return Decision(int(r.actions[move]), r.expand_array(r.prior), r.value,
                         r.expand_array(r.visits), r.expand_array(r.q), r.expand_array(target),
-                        self.evaluations)
+                        self.evaluations, r.text)
 
 
 def expand(states, predict):
     """Isolate inference and fail immediately on invalid network output."""
     if any(s.done for s in states):
         raise ValueError("Terminal position in inference batch")
-    logits, values = predict(states)
+    outputs = predict(states)
+    logits, values = outputs[:2]
+    traces = outputs[2] if len(outputs)==3 else [None]*len(states)
     if np.shape(logits) != (len(states), states[0].pass_move+1) or np.shape(values) != (len(states),):
         raise ValueError("Actor must return one logit vector and scalar value per board")
     if not np.isfinite(logits).all() or not (np.abs(values) <= 1).all():
         raise FloatingPointError("Nonfinite logits or invalid value predictions")
-    return [Node(s, scores, v) for s, scores, v in zip(states, logits, values, strict=True)]
+    return [Node(s, scores, v, t) for s, scores, v, t in zip(states, logits, values, traces, strict=True)]
 
 
 def choose(states: list[State], predict, seeds, kind="puct", train=False, trials=None):
