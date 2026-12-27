@@ -24,10 +24,11 @@ def test_every_ended_row_leaves_the_attention_cache_immediately():
     class Decoder:
         config = SimpleNamespace(max_position_embeddings=20000)
         embed_tokens = SimpleNamespace(weight=torch.eye(7))
-        prompts = [[1],[1,1],[1,1,1],[1,1,1,1]]
-        active = [0,1,2,3]
-        end = [11,3,121,7]
-        steps = 0
+        def __init__(self):
+            self.prompts = [[1],[1,1],[1,1,1],[1,1,1,1]]
+            self.active = [0,1,2,3]
+            self.end = [11,3,121,7]
+            self.steps = 0
 
         def reorder_cache(self,index):
             self.active = [self.active[j] for j in index.tolist()]
