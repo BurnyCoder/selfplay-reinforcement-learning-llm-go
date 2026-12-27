@@ -160,7 +160,7 @@ def test_fixed_report_keeps_final_prediction_and_all_examples(tmp_path):
     endpoint["values"][0] = 0.6
     d = {"rows":rows(),"trace":trace(),"final":endpoint,"reload":endpoint,"size":9,
          "summary":summarize(rows(),trace(),endpoint),"id":"dev-test","source_run":"pilot",
-         "at":"2026-12-27T00:00:00.000Z","resources":{"elapsed_s":42},"revision":"test"}
+         "at":"2026-12-27T00:00:00.000Z","resources":{"elapsed_s":42,"peaks":{"vram_mib":1024}},"revision":"test"}
     result = compact(d)
     assert result["metrics"][0]["step"]==0 and result["metrics"][-1]["step"]==STEPS
     assert len(result["metrics"])==STEPS+1 and not result["summary"]["pass"]
@@ -171,3 +171,4 @@ def test_fixed_report_keeps_final_prediction_and_all_examples(tmp_path):
     experiment = (tmp_path/"experiment.md").read_text(encoding="utf-8")
     assert all(x["prompt"] in experiment for x in d["rows"])
     assert "did not meet" in experiment and (tmp_path/"learnings.md").exists()
+    assert "VRAM MiB 1024" in experiment and "unknown without a tariff" in experiment
