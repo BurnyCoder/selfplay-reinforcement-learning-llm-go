@@ -56,4 +56,6 @@ Passes include the final two and cover all games. The next four counts and mean 
 ### Example game with both conditions
 
 `dev-pilot-post-A-02/b03/g0000028`. Black plays first. The moves alternate, including passes. A5 F4 A6 C4 J1 H1 B1 F1 J4 C9 H4 C2 B2 F7 B3 B9 H9 B5 A2 H6 D4 F2 H5 D1 F8 B7 G4 D6 G5 A3 G1 F5 G3 C6 A7 D9 E2 J5 E7 G8 H3 pass D2 D8 G9 A8 A1 G7 F3 E9 B4 pass J3 pass D7 A9 E4 pass C1 pass G6 pass G2 pass pass
+
+The [silent video](../../docs/assets/draw.webm) shows `dev-pilot-post-A-02/b03/g0000028`. The marker follows the latest placement. Black places 32 stones and passes once. White places 25 stones and passes 7 times. No stones leave the board. The last two turns are passes. All 24 empty points are neutral. White receives 7 points of komi, so both sides finish on 32 and each receives reward zero.
 <!-- end totals -->

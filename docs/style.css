@@ -89,6 +89,7 @@ select{max-width:100%;margin-left:7px;color:var(--ink);background:var(--paper)}
 #plot .empty{text-align:center;color:var(--copy)}
 .empty b{display:block;font:25px/1.5 Georgia,serif;color:var(--ink)}
 .diagram{max-width:100%;margin-top:28px}
+#drawMovie video{display:block;width:100%;height:auto;margin:22px auto 10px;border-radius:12px}
 .matchedCase{display:grid;grid-template-columns:minmax(0,40fr) minmax(0,60fr);align-items:center;gap:26px;margin-top:22px}
 #passCase[hidden]{display:none}
 .matchedCase svg{display:block;width:100%;max-width:415px;margin:auto}

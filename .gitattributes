@@ -7,4 +7,5 @@
 *.gz binary
 *.safetensors binary
 *.mp4 binary
+*.webm binary
 *.woff2 binary

@@ -135,6 +135,20 @@
       <p class="small">A pass uses a turn without adding a stone. A draw gives both sides a value target of zero.
         <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/14-drawn-games.md">Scoring, prediction and complete moves ↗</a></p>
     </div>
+    <section id="drawMovie" class="chart" hidden>
+      <div class="kicker">Recorded game · Post-trained pilot</div>
+      <h3>How can extra stones leave the score tied?</h3>
+      <p>Watch the first draw with no stones removed and no empty points awarded. The marker follows
+        the last placement. A pass leaves the board unchanged. White receives the starting compensation
+        called komi at scoring.</p>
+      <video controls playsinline muted preload="none" width="1280" height="720"
+        aria-label="Silent Go replay with the actual board, passes, stones and final score">
+        <a href="assets/draw.webm">Download the silent game replay</a>
+      </video>
+      <p id="drawScore"></p>
+      <p class="small"><a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/14-drawn-games.md#example-game-with-both-conditions">Move list and text description ↗</a>
+        · <a href="assets/draw.webm" download>Save video (WebM)</a></p>
+    </section>
     <div id="restart" class="chart" hidden>
       <div class="kicker">Development · Repeated training</div>
       <h3>Did the player make the same choices after a restart?</h3>

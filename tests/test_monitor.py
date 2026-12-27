@@ -47,6 +47,35 @@ def test_explicit_close_delivers_the_full_response_and_reconnects(tmp_path):
             worker.join(timeout=3)
 
 
+def test_video_accepts_single_ranges_for_seeking(tmp_path):
+    """The local path supports ordinary, open-ended, suffix and unsatisfiable requests."""
+    from go_study.monitor import SITE
+
+    path = "/assets/draw.webm"
+    data = (SITE/path[1:]).read_bytes()
+    with server(0,tmp_path/"unused.json") as service:
+        worker = threading.Thread(target=service.serve_forever,daemon=True)
+        worker.start()
+        client = http.client.HTTPConnection("127.0.0.1",service.server_port,timeout=5)
+        try:
+            n = len(data)
+            for spec,start,end in [("0-",0,n),("14-33",14,34),("-9",n-9,n),(f"{n-3}-{n+1}",n-3,n)]:
+                client.request("GET",path,headers={"Range":"bytes="+spec})
+                response = client.getresponse()
+                assert response.status==206 and response.getheader("Accept-Ranges")=="bytes"
+                assert response.getheader("Content-Range")==f"bytes {start}-{end-1}/{n}"
+                assert response.getheader("Content-Type")=="video/webm"
+                assert response.read()==data[start:end]
+            client.request("GET",path,headers={"Range":f"bytes={n}-"})
+            response = client.getresponse()
+            assert response.status==416 and response.getheader("Content-Range")==f"bytes */{n}"
+            assert not response.read()
+        finally:
+            client.close()
+            service.shutdown()
+            worker.join(timeout=3)
+
+
 def test_live_and_no_private_exports(tmp_path):
     file = tmp_path/"live.json"
     file.write_text('{"run_id":"scripted"}',encoding="utf-8")

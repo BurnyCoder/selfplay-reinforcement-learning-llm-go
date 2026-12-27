@@ -258,9 +258,13 @@ def figures(data,folder):
 
         value_plot(data["values"]).save(folder/"values.png")
     if data.get("draws"):
+        from .draw_scores import examples
         from .draw_scores import figure as draw_plot
+        from .draw_video import export
 
         draw_plot(data["draws"]).save(folder/"draws.png")
+        if game := examples(data["draws"]["blocks"]).get("both"):
+            export(game,folder)
     if data.get("recovery"):
         from .recovery import plot
 

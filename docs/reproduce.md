@@ -6,6 +6,8 @@ The first player is post-trained Qwen3.5-0.8B with two new Go heads. Reinforceme
 
 ## Local setup
 
+To regenerate the illustrations and run the video tests, put [FFmpeg and ffprobe](https://ffmpeg.org/download.html) on PATH. Check `ffmpeg -h encoder=libvpx-vp9` and `ffprobe -version`. Only the report and its tests use these tools. The [renderer](../src/go_study/draw_video.py) passes original RGB frames to the [VP9 encoder](https://ffmpeg.org/ffmpeg-codecs.html#libvpx). It replays the first draw with no stones removed or empty points awarded from the [checked-in moves](../results/checks/pilot-draws.json). The [text equivalent](../reports/reviews/14-drawn-games.md#example-game-with-both-conditions) gives the moves, passes and score. Playback timing is illustrative. FFmpeg builds can give different compressed bytes.
+
 The execution target is 64-bit Windows with Python 3.12, an NVIDIA GPU with bfloat16 support, an appropriate CUDA driver, [uv](https://docs.astral.sh/uv/getting-started/installation/), Git and a 64-bit GCC with [128-bit integers](https://gcc.gnu.org/onlinedocs/gcc/_005f_005fint128.html). The classical search opponent compiles on first use. Put `g++` on PATH. The Python referee, scripted rehearsal and reanalysis run without model weights. [ReportLab](https://docs.reportlab.com/reportlab/userguide/) builds the paper with fonts shipped in the frozen development environment.
 
 ```powershell
