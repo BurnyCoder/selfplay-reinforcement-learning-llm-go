@@ -104,3 +104,35 @@ def test_duration_scenarios_include_all_required_complete_groups():
     groups = [{"seconds":1200,"positions":1299},{"seconds":720,"positions":960}]
     assert scenarios(1920,groups,blocks=1)==[2400,1440]
     assert scenarios(1921,groups,blocks=16)==[38400,34560]
+
+
+def test_evaluation_scenarios_include_only_outstanding_games_and_primary_interim_matches():
+    """The pilot evaluates eight games in one batch per opponent and endpoint."""
+    from go_study.progress import evaluation_time
+    from go_study.registry import DESIGN, jobs
+
+    assert not evaluation_time([])
+    timings = {f"{m}-{c}-{bot}":seconds
+               for m,seconds in (("puct",10),("direct",1))
+               for c in ("start","final") for bot in DESIGN["evaluation"]["settings"]}
+    ev = {"timings":timings,"seconds":132,"executed":192,
+          "identity":{"openings":[[]]*4,"spec":{"parallel":16}}}
+    pilot = {"kind":"development","blocks":[{}]*16,"evaluation":ev,"id":"dev-test"}
+    assert not evaluation_time([dict(pilot,evaluation=None),dict(pilot,blocks=[{}])])
+    plan = jobs()
+    with_mid = next(j for j in plan if j.interim_games)
+    without = next(j for j in plan if not j.interim_games)
+    done = [{"kind":"study","id":j.run_id,"evaluation":{"complete":True}}
+            for j in plan if j!=with_mid and j!=without]
+    waiting = {"kind":"study","id":with_mid.run_id,"evaluation":None}
+    result = evaluation_time([pilot,*done,waiting])
+    assert result["games"]==2*3072+256
+    assert result["batch_seconds"]==(2*132+2)*8
+    assert result["game_seconds"]==(2*132+2)*16
+    assert result["searched"]==120 and result["direct"]==12
+    assert not evaluation_time([pilot,*done,dict(waiting,evaluation=ev),
+                                dict(waiting,id=without.run_id,evaluation=ev)])
+    with pytest.raises(ValueError,match="timing"):
+        evaluation_time([dict(pilot,evaluation=dict(ev,seconds=131))])
+    with pytest.raises(ValueError,match="timing"):
+        evaluation_time([dict(pilot,evaluation=dict(ev,timings={}))])
