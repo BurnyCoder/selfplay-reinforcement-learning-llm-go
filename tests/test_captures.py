@@ -28,7 +28,8 @@ def test_captures_use_actual_legal_changes_and_do_not_infer_a_return():
     d["games"].append(deepcopy(d["games"][0]))
     result = describe(d, examples)
     stats = result["counts"]["puct"]["trained"]
-    assert stats == {"turns":6, "available":3, "taken":2, "stones":2, "suicides":0, "removed":0}
+    # The missed capture is still available on Black's next turn after White passes.
+    assert stats == {"turns":6, "available":4, "taken":2, "stones":2, "suicides":0, "removed":0}
     assert result["examples"]["win"]["game"] == 0
     loss = result["examples"]["loss"]
     assert loss["ply"] == 3 and loss["played"]["name"] == "D1"

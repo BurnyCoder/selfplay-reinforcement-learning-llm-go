@@ -114,7 +114,8 @@ def table(d):
         r = data["examples"].get(key)
         lines.extend([f"**{key.title()}** · "+(note(r) if r else "No qualifying move."),""])
     lines += [("Counts use all turns after the opening, including passes. A capture opportunity means at least "
-              "one legal move removes an opposing stone. A self-capture includes the new stone. Each player "
+              "one legal move removes an opposing stone. The same capture can be available on successive "
+              "turns. A self-capture includes the new stone. Each player "
               "faces different positions. Longer games contribute more turns."),"",
               "| Mode | Player | Turns | Captures / opportunities | Stones taken | Self-captures | Own stones removed |",
               "|---|---|---:|---:|---:|---:|---:|"]
