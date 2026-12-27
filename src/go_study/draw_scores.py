@@ -182,7 +182,8 @@ def figure(d):
         board(s,start+19,200,326,{"board":end.rows})
         stones = [v.bit_count() for v in end.stones]
         total = [stones[i]+ex["empty"][i]+i*KOMI[n] for i in range(2)]
-        if total[0]!=total[1] or not components(ex|{"winner":0}).items()<=ex.items():
+        recalculated = components(ex|{"winner":0})
+        if total[0]!=total[1] or any(ex[k]!=v for k,v in recalculated.items()):
             raise ValueError("Invalid drawn position")
         x = start+375
         s.label(x+182,225,"Black",19,MUTED,True,center=True)

@@ -136,8 +136,8 @@ def test_local_match_reports_only_the_actual_batch(tmp_path):
 
 def test_pilot_value_selector_links_each_example_to_its_own_block(tmp_path):
     """The first recorded missed win may still end in a real win by that player."""
-    from go_study.records import read_json
     from go_study.draw_scores import RESULT as DRAW_RESULT
+    from go_study.records import read_json
     from go_study.value_check import RESULT
 
     d = read_json(RESULT)
