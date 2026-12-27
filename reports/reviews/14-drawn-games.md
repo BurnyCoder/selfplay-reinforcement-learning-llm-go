@@ -32,7 +32,7 @@ Reconstruct the components from the moves and terminal board. Check that the sig
 <!-- begin totals -->
 ## Recorded results
 
-Across all reported blocks, 196 of 280 drawn games ended without a stone removed or a point of empty territory awarded. The separate prediction for blocks 8–16 is **pending** (40 qualifying draws among 42 observed in that window).
+Across all reported blocks, 400 of 487 drawn games ended without a stone removed or a point of empty territory awarded. The separate prediction for blocks 8–16 is **pending** (244 qualifying draws among 249 observed in that window).
 
 | Block | Games | Moves | Passes B / W | Draws | No removals | No awarded empties | Both | Mean unclaimed per draw | Zero targets / selected |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -44,6 +44,10 @@ Across all reported blocks, 196 of 280 drawn games ended without a stone removed
 | 6 | 112 | 3,235 | 113 / 713 | 68 | 68 | 59 | 59 | 58.59 | 1,946 / 3,072 |
 | 7 | 128 | 3,334 | 134 / 1037 | 58 | 58 | 55 | 55 | 64.03 | 1,335 / 3,072 |
 | 8 | 128 | 3,265 | 128 / 943 | 42 | 42 | 40 | 40 | 63.43 | 1,008 / 3,072 |
+| 9 | 128 | 3,081 | 128 / 900 | 41 | 41 | 41 | 41 | 65.07 | 980 / 3,072 |
+| 10 | 128 | 3,148 | 128 / 942 | 44 | 44 | 42 | 42 | 65.27 | 1,020 / 3,072 |
+| 11 | 128 | 3,098 | 128 / 911 | 52 | 52 | 52 | 52 | 65.27 | 1,227 / 3,072 |
+| 12 | 128 | 3,089 | 128 / 933 | 70 | 70 | 69 | 69 | 65.23 | 1,656 / 3,072 |
 
 Passes include the final two and cover all games. The next four counts and mean concern draws. Each selected move from a draw has value target zero. The last column counts positions, so games with more moves can contribute more labels.
 
