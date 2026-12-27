@@ -1,26 +1,25 @@
 """Public phases, state checks and model-free rehearsal of the complete game loop."""
 import gc
-import platform
 import subprocess
 from dataclasses import asdict
-from importlib.metadata import version
 from pathlib import Path
 
 import numpy as np
 import torch
 
+from . import study_lock
 from .calibration import budget, development, synchronize
 from .evaluation import Evaluator, Opponents
 from .go import State, coordinate, replay
 from .katago import Engine
 from .records import Journal, now, read_json, read_lines, write_json
-from .registry import DATA, DESIGN, RESULTS, ROOT, Job, digest, jobs, next_job, stable_seed
+from .registry import DATA, DESIGN, ROOT, Job, digest, jobs, next_job, stable_seed
 from .search import choose
+from .study_lock import LOCK, TOLERANCE, timing_job
 from .throughput import selection
 from .training import Runner, Spec, Workspace
 
 RECEIPT = DATA/"releases"/"latest.json"
-LOCK = RESULTS/"lock.json"
 
 
 def git_revision():
@@ -48,10 +47,6 @@ def load_spec(folder):
     return Spec(job=Job(**config.pop("job")), **config)
 
 
-def timing_job(size):
-    return development("post","A",0,f"timing{size}")
-
-
 def timed(locate=Workspace.for_job):
     """Only times and training counts enter the decision. Never consult win rates or predictions."""
     data = {}
@@ -72,34 +67,24 @@ def pilot_spec(stage,locate=Workspace.for_job):
         return Spec(timing_job(n),n,0,blocks=cfg["groups"],parallel=cfg["games"])
     if stage=="time" or not choice:
         raise ValueError("Wrong pilot stage for available timing data")
-    n,volume = choice
-    if stage=="main":
-        return Spec(development("post","A",1,"pilot"),n,volume)
-    start,arm = stage.split("-")
-    if (start,arm) not in {(x.start,x.arm) for x in jobs() if x.block_one=="pure"}:
-        raise ValueError("No expert or unregistered pilot")
-    # These are short, separate checks of trainability, pairing and hardware feasibility.
-    # A full-volume block for Base A also checks that the common budget fits both releases.
-    return Spec(development(start,arm,2,"control"),n,volume if stage=="base-A" else 128,
-                blocks=1, micro=1 if arm=="X" else 4)
+    return study_lock.development_spec(stage,*choice)
 
 
 def study_spec():
     """Select precisely one registered run after the public lock and preceding peer review."""
     if not LOCK.exists():
         raise RuntimeError("The study protocol is not yet locked")
-    lock = read_json(LOCK)
+    lock = study_lock.verify()
     completed = set()
     for job in jobs():
-        receipt = DATA/"releases"/f"evaluated-{job.run_id}.json"
-        review = ROOT/"reports/reviews"/f"{job.run_id}.md"
-        if receipt.exists() and read_json(receipt)["verified"] and review.exists():
+        review = study_lock.REVIEWS/f"{job.run_id}.md"
+        if (review.is_file() and study_lock.published(RECEIPT.parent,"trained-"+job.run_id)
+                and study_lock.published(RECEIPT.parent,"evaluated-"+job.run_id)):
             completed.add(job.run_id)
     job = next_job(completed)
     if not job:
         raise RuntimeError("All study jobs are complete")
-    return Spec(job,lock["size"],lock["volume"],parallel=lock["parallel"],
-                micro=lock["micro"][job.update],offload=lock["offload"] and job.update=="full")
+    return study_lock.experiment_spec(job,lock)
 
 
 def rehearsal(folder):
@@ -127,9 +112,7 @@ def rehearsal(folder):
 
 def metadata(spec,player,revision):
     """Material needed to interpret, re-create and reload an exported player."""
-    return {"revision":revision, "date":now(), "python":platform.python_version(),
-            "packages":{name:version(name) for name in ("torch","transformers","peft","tokenizers",
-                                                        "bitsandbytes","numpy","sgfmill","safetensors")},
+    return {"revision":revision, "date":now(), **study_lock.software(),
             "gpu":torch.cuda.get_device_name(), "cuda":torch.version.cuda, "dtype":"bfloat16",
             "inference_graphs":player.graphs is not None,
             "parameters":sum(p.numel() for p in player.parameters()),
@@ -164,6 +147,8 @@ def train(spec,resume=False):
     from .model import Player
 
     record = require_release()
+    if not spec.job.pilot and spec!=study_spec():
+        raise ValueError("Changed registered assignment at training or resume")
     space = Workspace.for_job(spec.job)
     if (space.raw/"training.json").exists() and (space.raw/"reload.json").exists():
         raise RuntimeError("Already complete. Publish the existing export.")
@@ -174,7 +159,7 @@ def train(spec,resume=False):
     if spec.job.pilot and spec.volume:
         prior = (timing_job(spec.size) if "pilot" in spec.job.run_id else pilot_spec("main").job)
         stage = "trained" if "pilot" in spec.job.run_id else "evaluated"
-        if not (DATA/"releases"/f"{stage}-{prior.run_id}.json").exists():
+        if not study_lock.published(RECEIPT.parent,f"{stage}-{prior.run_id}"):
             raise RuntimeError("Publish the previous phase before continuing")
     with Journal(spec.job.run_id) as log:
         log.emit("starting",phase="training",settings=asdict(spec),revision=record["github"])
@@ -214,11 +199,11 @@ def train(spec,resume=False):
         reloaded.reload(space.weights("final"))
         observed = probe(reloaded,spec)
         for key in ("logits","values"):
-            np.testing.assert_allclose(observed[key],expected[key],atol=1e-5,rtol=1e-5)
+            np.testing.assert_allclose(observed[key],expected[key],**TOLERANCE)
         if expected["search_moves"]!=observed["search_moves"] or expected["visits"]!=observed["visits"]:
             raise ValueError("Different legal predictions on fresh reload")
         exports = {k:digest(space.weights(k)) for k in ("start","first","final") if space.weights(k).exists()}
-        write_json(space.raw/"reload.json",{"matched":True,"atol":1e-5,"rtol":1e-5,"exports":exports,
+        write_json(space.raw/"reload.json",{"matched":True,**TOLERANCE,"exports":exports,
                                              "example":observed})
         log.emit("verified",stage="training",exports=exports)
 
@@ -231,8 +216,8 @@ def evaluate(spec,backend="cuda"):
     require_release("trained-"+job.run_id)
     if not spec.volume:
         raise RuntimeError("Calibration is timing-only")
-    if not job.pilot and backend != read_json(LOCK)["backend"]:
-        raise ValueError("Changed evaluation backend")
+    if not job.pilot and (spec!=study_spec() or backend!=read_json(LOCK)["backend"]):
+        raise ValueError("Changed registered assignment or evaluation backend")
     space = Workspace.for_job(job)
     if (space.raw/"evaluation.json").exists():
         raise RuntimeError("Publish the completed evaluation")
