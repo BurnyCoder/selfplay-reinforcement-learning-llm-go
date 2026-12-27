@@ -13,7 +13,7 @@ import numpy as np
 from .calibration import development
 from .go import State, coordinate, replay, verify_replay
 from .records import read_json, write_json
-from .registry import DESIGN, LOCAL, RESULTS
+from .registry import DESIGN, LOCAL, RESULTS, digest
 from .root_visits import DEPTH, inspect
 
 PILOT = development("post","A",1,"pilot")
@@ -156,13 +156,21 @@ def run(folder=None):
     base = folder or LOCAL/PILOT.run_id
     record = completed(base)
     result = inspect(base,record,measure=measure)
+    # Pin only files used in the calculation. The active block has no timing record yet.
+    result["metadata"] = {"config.json":digest(base/"config.json")}
+    for b in record["training"]["blocks"]:
+        label = f"{b['block']:02d}"
+        result["metadata"][f"timing-{label}.json"] = digest(base/f"timing-{label}.json")
+        result["metadata"][f"blocks/{label}.selection.json"] = b["selection_sha256"]
     if folder is not None:
         if result!=read_json(RESULT):
             raise ValueError("Value errors differ from the published comparison")
     else:
         if RESULT.exists():
-            prior = read_json(RESULT)["blocks"]
-            if result["blocks"][:len(prior)]!=prior:
+            saved = read_json(RESULT)
+            prior = saved["blocks"]
+            if (result["blocks"][:len(prior)]!=prior or
+                    not saved.get("metadata",{}).items()<=result["metadata"].items()):
                 raise ValueError("Earlier value comparison changed")
         write_json(RESULT,result)
     return result

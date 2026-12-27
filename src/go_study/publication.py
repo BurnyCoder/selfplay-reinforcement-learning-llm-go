@@ -147,6 +147,32 @@ def project_files():
     return result
 
 
+def pilot_files(d):
+    """Expose a verified prefix, independent of how far the active worker has since progressed."""
+    from .value_check import PILOT
+
+    if d["run_id"]!=PILOT.run_id or not 1<=len(d["blocks"])<=DESIGN["training"]["blocks"]:
+        raise ValueError("Invalid pilot prefix")
+    folder = LOCAL/PILOT.run_id
+    metadata = {"config.json"}
+    hashes = {}
+    for i,b in enumerate(d["blocks"],1):
+        if b["block"]!=i:
+            raise ValueError("Unexpected pilot block number")
+        hashes[f"blocks/{i:02d}.jsonl.zst"] = b["sha256"]
+        metadata.update({f"blocks/{i:02d}.selection.json",f"timing-{i:02d}.json"})
+    if set(d["metadata"])!=metadata:
+        raise ValueError("Unexpected pilot metadata list")
+    files = {}
+    for name,sha in (hashes|d["metadata"]).items():
+        file = folder/name
+        if (file.is_symlink() or not file.resolve().is_relative_to(folder.resolve())
+                or digest(file)!=sha):
+            raise ValueError("Pilot file path or digest changed")
+        files[f"runs/{PILOT.run_id}/{name}"] = file
+    return files
+
+
 def raw_files(run):
     """No logs or recovery files. Recursively importing the entire work directory is forbidden."""
     folder = LOCAL/run
@@ -188,6 +214,17 @@ def raw_files(run):
 
 def dataset_card(data,revision):
     """Keep the prospective CSV viewer distinct from completed compressed games."""
+    analysis = ""
+    if d:=data.get("values"):
+        from .value_report import note
+
+        run = d["run_id"]
+        analysis = (f"[Pilot self-play through block {len(d['blocks'])}]({HUB}/tree/main/runs/{run}) · "
+                    f"[Recompute the evidence]({GIT}/blob/{revision}/docs/audit.md"
+                    "#outcome-predictions-and-second-passes)\n\n"+note(d))
+        if not any(r["id"]==run for r in data["runs"]):
+            analysis += (" These are completed blocks of an ongoing pilot. The weights, update trace and "
+                         "evaluation games for this pilot are pending.")
     return f"""---
 pretty_name: Qwen Go self-play study
 language:
@@ -213,6 +250,8 @@ The viewer displays the **prospective job register**. Its train split contains a
 The first training run uses post-trained Qwen3.5-0.8B on 9×9 with {data['simulations']}-simulation Monte Carlo tree search for both sides. A timing-only rule can select 7×7. Reinforcement learning uses the search visits as policy targets and the completed game as the reward, +1 for a win, 0 for a draw and -1 for a loss. The updated player generates the next block. We evaluate first with search, then without it. Base starts independently. Expert assistance is a separate later intervention.
 
 ## Files and interpretation
+
+{analysis}
 
 The [project mirror](tree/main/project) includes source, tests, environments, protocol, review reports, public site, paper and compact evidence. Each released run adds complete zstd-compressed trajectories under `runs/RUN_ID/blocks`. Every line represents one game with move IDs, legal actions, root visits, targets, final margin and outcome. Selection files fix optimizer order. Each `updates.jsonl.zst` contains the actual inputs, logits and value predictions used for each optimizer step. [Verify the training losses]({GIT}/blob/{revision}/docs/audit.md) without a GPU. Post-trained A development releases with an opening diagnostic include `opening-search.jsonl.zst`. These are the saved network responses needed to [replay search and isolate the second choice]({GIT}/blob/{revision}/docs/audit.md#replay-a-search-without-loading-qwen) without rerunning Qwen. Separate match files follow evaluation. See [the record format and replay instructions]({GIT}/blob/{revision}/docs/reproduce.md).
 
@@ -324,6 +363,8 @@ def publish(stage,run=None):
     data = read_json(RESULTS/"study.json")
     files = project_files()
     files["README.md"] = dataset_card(data,revision)
+    if (d:=data.get("values")) and not any(r["id"]==d["run_id"] for r in data["runs"]):
+        files.update(pilot_files(d))
     if run:
         info = next(x for x in data["runs"] if x["id"]==run)
         if (stage=="evaluated") != bool(info["evaluation"]):
