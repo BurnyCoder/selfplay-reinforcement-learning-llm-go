@@ -13,6 +13,7 @@
 | Second follow-up | Post-trained pilot, first block | Initial post-trained player | Did its early training help? |
 | Third follow-up | Post-trained pilot, final | Same initial post-trained player | Did continued training change the early advantage or deficit on the same new openings? |
 | Conditional | First trained player to win a searched majority | Its own initial export | Does the win repeat on unseen openings? |
+| If none qualifies | Post-trained G, then Base G if needed | Same pre-RL export as the corresponding A comparison | Can [Gumbel AlphaZero training](reviews/21-chess-transfer.md) improve play with the same ordinary PUCT evaluation for both networks? |
 | Development follow-up | Separate self-play training changes if needed | Matching pre-RL export | Can changes to training address [passing and concentrated search](experiments/head-to-head/experiment.md#passes-after-the-opening) without weakening the opponent? |
 
 Each pair plays the [declared schedule](reviews/17-recovery-matches.md) in both modes. [Opening sensitivity](reviews/20-opening-sensitivity.md) keeps both colors together and has no role in the decision. The development matrix below counts only the matches against external opponents. The additional checkpoint games have their own [runner](../src/go_study/challenges.py), [replay command](../docs/audit.md#follow-up-games), [tests](../results/checks/challenge-tests.json) and [review](reviews/18-checkpoint-comparison.md).
