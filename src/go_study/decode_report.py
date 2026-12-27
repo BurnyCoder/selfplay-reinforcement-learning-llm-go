@@ -2,6 +2,7 @@
 from statistics import median
 
 from . import az_greedy
+from .decode_check import FILE as FILE
 from .decode_check import STEPS, WIDTHS, decide
 from .registry import DESIGN, digest
 
