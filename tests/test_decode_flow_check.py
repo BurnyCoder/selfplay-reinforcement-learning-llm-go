@@ -29,7 +29,8 @@ def test_tampering_is_not_silently_reflected_in_the_website():
     from go_study.registry import digest
 
     checks = evidence()
-    r = dict(rows=checks,decision=decide(checks),input=digest(FILE),resources={},completed="now",revision="main")
+    r = {"rows":checks,"decision":decide(checks),"input":digest(FILE),"resources":{},
+         "completed":"now","revision":"main"}
     assert describe(r)["decision"]["enable"]
     r["decision"]["enable"] = False
     with pytest.raises(ValueError):
