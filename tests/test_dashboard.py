@@ -80,6 +80,25 @@ def test_late_pause_and_finished_labels(tmp_path):
         expect(page.locator("#context")).to_contain_text("final score",ignore_case=True)
 
 
+def test_saved_replay_is_available_without_live_training(tmp_path):
+    """The pilot restart stays independent of live events and only exposes paired differences."""
+    from go_study.records import read_json
+    from go_study.recovery import SUMMARY
+
+    evidence = read_json(SUMMARY)
+    with viewer(tmp_path/"missing.json",public=True) as page:
+        control = page.locator("#retryStep")
+        expect(control).to_be_visible()
+        expect(page.locator("#retryTotals")).to_contain_text(f"{evidence['changed_moves']:,} of")
+        control.press("Home")
+        expect(page.locator("#retryMeasure")).to_contain_text(f"Update {evidence['steps'][0]['step']}")
+        control.press("End")
+        last = evidence["steps"][-1]
+        expect(page.locator("#retryMeasure")).to_contain_text(f"Update {last['step']}")
+        expect(page.locator("#retryMeasure")).to_contain_text(f"{last['changed_moves']} different")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
 def test_local_match_reports_only_the_actual_batch(tmp_path):
     """A direct prediction should not look like a search or imply a completed opponent panel."""
     row = observation()

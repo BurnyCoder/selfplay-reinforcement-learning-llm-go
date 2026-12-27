@@ -13,7 +13,7 @@
 
 Latest record **dev-timing9-post-A-01**. It completed 48 games and 82 optimizer updates in 43.7 minutes of recorded block time. The timing rule selects 9×9 and 3,072 positions per block. This measures throughput only.
 
-**Last operational snapshot** · 2026-12-27 00:10:18 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 1/16 blocks saved, 60/768 optimizer updates, 3,840/49,152 training positions processed, 4,386 collected for a 3,072-position sample in this block · in progress.
+**Last operational snapshot** · 2026-12-27 00:30:25 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 2/16 blocks saved, 96/768 optimizer updates, 6,144/49,152 training positions processed, 1,061 collected for a 3,072-position sample in this block · in progress. At 33.0 min per self-play block over 1 completed block, projected remaining training time was 7.61 h. Game lengths vary. Evaluation and publication take additional time.
 <!-- end status -->
 
 [Interactive study](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/) · [Paper](reports/paper.pdf) · [Summary](reports/summary.md) · [Hugging Face collection](https://huggingface.co/collections/BurnyCoder/learning-go-through-self-play-and-mcts-with-qwen-6b302d537f2cb348ec982765) · [Public evidence](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay) · [Glossary](docs/glossary.md)
@@ -34,6 +34,12 @@ Replaying 5,248 positions reproduced the policy and value losses for 82 updates.
 In the last block of dev-timing9-post-A-01, 160/160 opening decisions with alternatives put all 16 visits on the first move explored. The second traversal repeated that move 160/160 times with the recorded value term and 19/160 times with that term set to zero. Removing it prevented 141 repeats and introduced 0. This exploratory replay measures search behavior. It cannot establish a change in playing strength. [All blocks and denominators](reports/experiments/dev-timing9-post-A-01/search.md) · [Replay the comparison](docs/audit.md#replay-a-search-without-loading-qwen)
 
 ![Opening choices with and without the backed-up value](docs/assets/search-dev-timing9-post-A-01.png)
+
+### Did the restarted training reproduce the original updates?
+
+A checkpoint write failed in block 2 of dev-pilot-post-A-02. We repeated 48 updates on the same positions in the same order. The highest-scoring legal move differed on 96 of 3,072 positions (3.125%). Only the resumed updates feed the next player. This measures sensitivity during training. [Recovery timeline and limitations](reports/reviews/08-recovery.md) · [Reproduce the check](docs/audit.md#verify-the-development-restart)
+
+![Differences in move scores and legal choices after resuming](docs/assets/recovery.png)
 <!-- end diagnostics -->
 
 ### Reproduce the first Qwen run

@@ -60,6 +60,7 @@ REFS = [
     ("Study explorer and replay.",SITE),
     ("Update audit. Loss reconstruction, parameter changes and search replay.",BASE+"docs/audit.md"),
     ("Exploratory search intervention, assumptions and equations.",BASE+"reports/reviews/05-search-diagnostics.md"),
+    ("Development restart, discarded work and paired replay analysis.",BASE+"reports/reviews/08-recovery.md"),
 ]
 
 
@@ -380,6 +381,39 @@ def manuscript(data,path,assets):
             "analysis after observing low diversity in the timing run. No unobserved child is evaluated. "
             "The intervention cannot estimate the downstream effect of changing search, training or play. "
             "The registered Gumbel comparison and primary match test remain separate [16][20][27].",9.6)
+    if data.get("recovery"):
+        from .recovery import note as recovery_note
+
+        d = data["recovery"]
+        first = d["steps"][0]
+        p.page("Appendix   /   Reproducibility")
+        p.head("Sensitivity to resuming a saved training state")
+        p.p(recovery_note(d)+" [20][28]")
+        p.figure(assets/"recovery.png",535/1440)
+        p.p("Figure 5. Each point compares the two attempts on one batch before updating. A logit is a "
+            "move score before normalization. The left plot includes illegal moves to detect any change in "
+            "network outputs. The right plot excludes them before choosing the highest score [26][28].",
+            8.7,color=MUTED)
+        p.head("What was recovered?",12)
+        p.p(f"The last valid state preceded update {first['step']}. We restored trainable parameters, "
+            "optimizer state, CPU and GPU random states and the selection order. We recomputed both "
+            "losses independently using full saved games. The first repeated batch had a maximum absolute "
+            f"logit difference of {first['logit']:.3g} and a value difference of {first['value']:.3g}. "
+            f"The total gradient norms already differed by {first['grad_norm']:.3g} before clipping [28].",9.6)
+        p.table(["Absolute difference","First retried batch","Largest observed","Last retried batch"],
+                [(label,*(f"{r[key]:.5g}" for r in (first,d["peak"],d["steps"][-1])))
+                 for label,key in [("Logit","logit"),("Value prediction","value"),("Cross-entropy","policy"),
+                                   ("Outcome MSE","value_mse"),("Summed loss","loss"),("Gradient norm","grad_norm")]],
+                [.31,.23,.23,.23],16,8.5)
+        p.p("Table 3. Predictions use the maximum absolute difference within each batch. Losses and the "
+            "gradient norm compare batch summaries. These paired differences concern one development "
+            "sequence. No independent replication or strength estimate follows [20][28].",8.7,color=MUTED)
+        p.head("Elapsed time and limits",12)
+        p.p(f"Time from the last successful save to the failed write was {d['discarded_seconds']:.1f} s. "
+            f"The interruption and reload took another {d['gap_seconds']+d['reload_seconds']:.1f} s. "
+            f"The repeated work took {d['repeat_seconds']:.1f} s and is included once in retained training. "
+            "Resource readings reset at restart. Neither the failed write nor the numerical differences "
+            "can be attributed to a specific cause from this one observation [28].",9.5)
     p.page("Appendix   /   Sources")
     p.head("Reproducibility and references")
     p.p("Click the citations or entries to open each source. Exact checkpoint IDs, source code, licenses and "

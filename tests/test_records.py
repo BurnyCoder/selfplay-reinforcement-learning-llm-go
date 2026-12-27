@@ -46,3 +46,60 @@ def test_restore_previous_and_refuse_mismatch(tmp_path):
         f.write_bytes(b"broken")
     with pytest.raises(RuntimeError):
         saves.restore()
+
+
+def test_writer_error_preserved_if_cleanup_locked(tmp_path, monkeypatch):
+    """Report the original I/O failure even if Windows holds the failed temporary file open."""
+    from pathlib import Path
+
+    import torch
+
+    saves = Snapshots(tmp_path, "planned")
+    saves.save({"step": 48})
+    handles = []
+
+    def interrupted(payload, stream):
+        handles.append(stream)
+        stream.write(b"partial")
+        raise OSError("checkpoint write failed")
+
+    def locked(*args, **kwargs):
+        raise PermissionError("locked during cleanup")
+
+    with monkeypatch.context() as m:
+        m.setattr(torch, "save", interrupted)
+        m.setattr(Path, "unlink", locked)
+        with pytest.raises(OSError, match="checkpoint write failed") as info:
+            saves.save({"step": 96})
+    assert handles[0].closed
+    assert "locked during cleanup" in str(info.value.__notes__)
+    assert Snapshots(tmp_path, "planned").restore() == {"step": 48}
+
+
+@pytest.mark.parametrize("damage", ["empty", "truncated", "crc"])
+def test_silent_damage_cannot_replace_the_committed_slots(tmp_path, monkeypatch, damage):
+    """Reopening the ZIP must also catch a damaged tensor with a valid central directory."""
+    import io
+
+    import torch
+
+    saves = Snapshots(tmp_path, "planned")
+    saves.save({"step": 0})
+    saves.save({"step": 48})
+    original = {p.name: p.read_bytes() for p in tmp_path.iterdir()}
+    data = io.BytesIO()
+    torch.save({"step": 96, "tensor": torch.arange(64, dtype=torch.uint8)}, data)
+    blob = data.getvalue()
+    assert blob.count(bytes(range(64))) == 1
+
+    def corrupt(payload, stream):
+        if damage == "crc":
+            stream.write(blob.replace(bytes(range(64)), bytes(64)))
+        elif damage == "truncated":
+            stream.write(blob[:200])
+
+    monkeypatch.setattr(torch, "save", corrupt)
+    with pytest.raises(OSError, match="checkpoint archive"):
+        saves.save({"step": 96})
+    assert {p.name: p.read_bytes() for p in tmp_path.iterdir()} == original
+    assert Snapshots(tmp_path, "planned").restore() == {"step": 48}

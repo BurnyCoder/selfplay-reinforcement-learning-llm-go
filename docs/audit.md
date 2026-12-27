@@ -14,6 +14,19 @@ uv run --no-sync go-study verify-updates $run --folder ".runtime/public/runs/$ru
 
 The frozen record in `results/runs/RUN_ID.json` contains the file digests, training statistics and maximum observed reconstruction errors. The verifier checks the compressed trajectory, selected IDs and per-update trace against these digests. A changed prompt, repeated position, out-of-order step or mismatched loss fails the check. The [test cases](../tests/test_audit.py) include label sign errors, illegal logits, interrupted updates and changes to a frozen parameter.
 
+## Verify the development restart
+
+The [restart analysis](../reports/reviews/08-recovery.md) records the affected pilot and both process revisions. The [compact comparison](../results/checks/pilot-recovery.json) is available during training. After the pilot training release, download its run folder and check the two traces on a CPU.
+
+```powershell
+$run = (Get-Content -Raw results/checks/pilot-recovery.json | ConvertFrom-Json).run_id
+uv run --no-sync hf download BurnyCoder/qwen-go-selfplay --repo-type dataset --include "runs/$run/*" --local-dir .runtime/public
+uv run --no-sync go-study verify-updates $run --folder ".runtime/public/runs/$run"
+uv run --no-sync go-study verify-recovery --folder ".runtime/public/runs/$run"
+```
+
+The first check consumes only committed updates. The second matches the discarded trace to the same steps in that retained trajectory. It replays legal positions and reconstructs training losses on each side before comparing outputs. The [audit code](../src/go_study/recovery.py) checks the source hashes, ordered prompts and exact paired statistics. Keep `discarded-updates.jsonl.zst` separate from `updates.jsonl.zst`. Adding both files together would overstate the volume of training and count positions twice. Neither file contains optimizer state.
+
 ## What is compared
 
 The [trainer](../src/go_study/model.py) accumulates gradients in smaller batches. The [independent replay](../src/go_study/audit.py) reconstructs each effective batch from the [game record](../src/go_study/rollout.py) and the [rules](../src/go_study/go.py). Each compressed line in `updates.jsonl.zst` contains the step number, ordered game and move IDs, complete board prompts, unmasked action logits and scalar values actually used for that update. If a checkpoint rolls back after a crash, the trace keeps the replacement steps. All local attempts remain logged.

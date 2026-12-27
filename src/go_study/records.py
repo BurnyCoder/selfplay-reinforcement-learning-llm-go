@@ -8,6 +8,7 @@ import os
 import shutil
 import sys
 import time
+import zipfile
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
@@ -45,8 +46,14 @@ def atomic(path):
                 if attempt == 5:
                     raise
                 time.sleep(0.01 * 2**attempt)
-    finally:
-        tmp.unlink(missing_ok=True)
+    except BaseException as error:
+        # Cleanup is secondary. A locked temporary file must never obscure the failed write.
+        # https://docs.python.org/3/library/exceptions.html#BaseException.add_note
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError as cleanup:
+            error.add_note(f"Could not remove temporary file: {cleanup}")
+        raise
 
 
 def write_json(path, obj):
@@ -246,7 +253,18 @@ class Snapshots:
         name = "b.pt" if previous and previous["file"] == "a.pt" else "a.pt"
         path = self.folder/name
         with atomic(path) as tmp:
-            torch.save(payload, tmp)
+            # Own the handle so a failed serializer releases it before atomic() tries cleanup.
+            # https://docs.pytorch.org/docs/stable/generated/torch.save.html
+            with tmp.open("wb") as stream:
+                torch.save(payload, stream)
+            # Check every record without loading a second optimizer into RAM.
+            # https://docs.python.org/3/library/zipfile.html#zipfile.ZipFile.testzip
+            try:
+                with zipfile.ZipFile(tmp) as archive:
+                    if not archive.namelist() or archive.testzip() is not None:
+                        raise OSError("Damaged checkpoint archive")
+            except zipfile.BadZipFile as cause:
+                raise OSError("Invalid checkpoint archive") from cause
         item = {"file": name, "sha256": digest(path), "at": now()}
         slots = [item, previous] if previous else [item]
         write_json(self.pointer, {"identity": self.identity, "slots": slots})

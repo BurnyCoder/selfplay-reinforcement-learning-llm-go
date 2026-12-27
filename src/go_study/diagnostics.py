@@ -40,7 +40,7 @@ def interpretation(row):
     return " ".join(words)
 
 
-def panel(s,x,y,row,key,title,unit,color):
+def panel(s,x,y,row,key,title,unit,color,first=1):
     """Label both axes. Preserve the whole signed range and the simulation limit."""
     s.rect(x,y,657,298,PAPER,14)
     s.label(x+23,y+40,title,25,INK,True,410)
@@ -56,7 +56,7 @@ def panel(s,x,y,row,key,title,unit,color):
     left,right,bottom = x+79,x+623,y+224
 
     def px(t):
-        return left+(right-left)*((t-1)/(n-1) if n>1 else .5)
+        return left+(right-left)*((t-first)/(n-1) if n>1 else .5)
 
     def py(v):
         return bottom-150*(v-low)/(high-low)
@@ -66,7 +66,7 @@ def panel(s,x,y,row,key,title,unit,color):
         text = f"{v:g}"
         s.label(x+39,py(v)+6,text,18,MUTED,width=60,center=True)
         s.line(left,py(v),right,py(v),"#a1b7b2" if v==0 else "#dce6e2",1.5)
-    for i in sorted({1,round((n+1)/2),n}):
+    for i in sorted({first,first+round((n-1)/2),first+n-1}):
         s.label(px(i),bottom+26,f"{i:,}",18,MUTED,center=True)
     s.label(x+352,y+282,"Training block" if key in BLOCK else "Optimizer update",18,INK,center=True)
     previous = None
