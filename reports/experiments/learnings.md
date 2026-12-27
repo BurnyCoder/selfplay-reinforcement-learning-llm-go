@@ -29,6 +29,8 @@ Wins, draws and losses refer to the trained player. A draw earns half a point. E
 |---|---:|---:|---:|---:|---:|
 | [Base, first block](dev-match-base/experiment.md) | 48 | 11/0/21 | 11/32 | 1/0/31 | 1/32 |
 
+[Primary language player](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-language-post-L-02/experiment.md) · Primary language experiment · training and matched results pending.
+
 5/9 answers gave one legal move in the required format. 0/9 matched the move played. 2/9 reached the token limit. These selected examples measure neither playing strength nor the accuracy of the prose. [Language probe](dev-language-probe-post-A-02/experiment.md).
 
 [How Qwen chose a move](dev-pilot-post-A-02/decisions.md) · A winning pass and a missed win with the same trained weights.

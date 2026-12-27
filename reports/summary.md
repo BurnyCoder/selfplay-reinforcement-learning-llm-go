@@ -2,6 +2,8 @@
 
 **Primary experiment** · Qwen fills the role of AlphaZero’s network. After a short English reason, Qwen’s own vocabulary gives a legal policy and a value for the mover. MCTS selects one move. Only LoRA learns from root visits and game outcomes. First use the probabilities of Qwen tokens, then test a second player that writes numeric scores and a value in tokens. Can it beat uniform random play before Go training? Can reinforcement learning make it beat its own starting checkpoint with equal search on both sides? Test both colors and repeat the first searched majority on new openings. [Language experiment](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/runs.md#one-reason-and-one-move) · [Head-to-head schedule](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/runs.md#head-to-head-priority)
 
+**Primary language experiment · training and matched results pending.** [Evidence](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-language-post-L-02/experiment.md)
+
 **Latest head-to-head** · Base, first block against its own start. Wins/draws/losses with search 11/0/21 (34.38% of points), without search 1/0/31 (3.12%). No searched majority for a trained player in the completed follow-ups.
 
 **Post-trained pilot** · With search on both sides, trained Qwen lost all 32 games to its starting checkpoint. Without search the trained player scored 1.5/32 points (4.69%, wins / draws / losses = 1 / 1 / 30). The initial checkpoint scored higher in both modes. This comparison uses one development seed.
@@ -30,6 +32,7 @@ Wins, draws and losses refer to the trained player. A draw earns half a point. E
 | Trained checkpoint | Updates | Searched W/D/L | Points | Direct W/D/L | Points |
 |---|---:|---:|---:|---:|---:|
 | [Base, first block](experiments/dev-match-base/experiment.md) | 48 | 11/0/21 | 11/32 | 1/0/31 | 1/32 |
+[Primary language player](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-language-post-L-02/experiment.md) · Primary language experiment · training and matched results pending.
 5/9 answers gave one legal move in the required format. 0/9 matched the move played. 2/9 reached the token limit. These selected examples measure neither playing strength nor the accuracy of the prose. [Language probe](experiments/dev-language-probe-post-A-02/experiment.md).
 [How Qwen chose a move](experiments/dev-pilot-post-A-02/decisions.md) · A winning pass and a missed win with the same trained weights.
 Taking the first winning second pass for Qwen would have changed 6 of 192 pilot matches and added 6 points across the scheduled games. This hypothetical total combines both checkpoints and modes. Official scores use the original moves. [Analysis protocol](reviews/10-development-values.md).

@@ -18,6 +18,7 @@
 **How closely does it follow AlphaZero?** Both colors search every turn with the [published exploration formula](reports/reviews/30-alphazero.md). The player explores with root noise in self-play and samples from visits for the opening 30 turns. In matches it uses no noise and plays a most visited move from the start. We sample positions from completed games and use momentum SGD to fit the visit distribution and final result. This local version uses 9×9, 16 search traversals and pretrained Qwen with LoRA. [Silver et al.](https://jeromehubert.ovh/Go/Text/AlphaGo/alphazero_preprint-7Dec2018.pdf#page=17) trained a 19×19 network from scratch with 800 simulations per move.
 
 <!-- begin language-az -->
+**Primary language experiment · training and matched results pending.**
 <!-- end language-az -->
 
 [Primary protocol and exact loss](reports/language-protocol.md) · [Settings](protocol/language.toml) · [Design review](reports/reviews/29-language-design.md) · [Interactive comparison](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#methods)
