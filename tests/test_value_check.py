@@ -59,6 +59,24 @@ def test_signs_game_weighting_forced_passes_and_draw():
         block_errors([dict(longer,winner=-1)])
 
 
+def test_immediate_terminal_pass_values_and_unvisited_actions():
+    from go_study.value_check import pass_counts
+
+    # B passes, W declines an immediate win, B passes and now W takes the win.
+    g = game([49,0,49,49],[0.]*4)
+    for i,d in enumerate(g["decisions"]):
+        d.update(q=[0.]*50,visits=[0]*50,legal=[0,49])
+        if i==3:
+            d["q"][-1] = 1.
+            d["visits"][-1] = 16
+    seen = pass_counts([g])
+    assert seen["win"]=={"opportunities":2,"visited":1,"played":1,"forced":0}
+    assert seen["loss"]["played"]==0
+    g["decisions"][-1]["q"][-1] = -1.
+    with pytest.raises(ValueError,match="terminal"):
+        pass_counts([g])
+
+
 def test_include_only_contiguous_committed_pilot_blocks(tmp_path):
     """A missing middle block, changed owner or swapped stream is not a partial result."""
     from go_study.records import write_json
