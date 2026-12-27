@@ -43,4 +43,5 @@ The initial post-trained player met the fixed-batch criteria after 128 updates o
 
 - [dev-timing9-post-A-01](dev-timing9-post-A-01/learnings.md) · timing
 - [dev-pilot-post-A-02](dev-pilot-post-A-02/learnings.md) · development
+- [dev-control-base-A-03](dev-control-base-A-03/learnings.md) · development
 <!-- end runs -->
