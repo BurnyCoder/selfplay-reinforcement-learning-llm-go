@@ -21,7 +21,7 @@ If none of the first three follow-ups wins a majority, we will test [Gumbel Alph
 
 Latest record **dev-pilot-post-A-02**. It completed 1,728 games and 768 optimizer updates in 334.4 minutes of recorded block time. Primary pair with search 0.00% → 0.00% (+0.00 pp). Direct play 0.00% → 0.00% (+0.00 pp). Both players lost every game against the tactical bot and classical search in both modes. These results cannot rank the two checkpoints. This is development evidence only.
 
-**Last operational snapshot** · 2026-12-27 07:11:15 UTC · dev-control-base-A-03 · 9×9 training with 16-simulation search, 0/1 blocks saved, 0/48 optimizer updates, 0/3,072 training positions processed, 2,717 collected for a 3,072-position sample in this block, 4/16 games active at move 290 in the current batch · in progress. At 38.4 min in this process, GPU 18%, VRAM 2371.1 MiB, CPU 38.9%, system RAM 20.042 GiB.
+**Last operational snapshot** · 2026-12-27 07:26:21 UTC · dev-control-base-A-03 · 9×9 training with 16-simulation search, 0/1 blocks saved, 0/48 optimizer updates, 0/3,072 training positions processed, 2,717 collected for a 3,072-position sample in this block, 1/16 games active at move 512 in the current batch · in progress. At 53.5 min in this process, GPU 8%, VRAM 2371.1 MiB, CPU 37%, system RAM 20.1 GiB.
 
 **Time estimate** · Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions. In dev-pilot-post-A-02, searched matches took 53.8 min and direct matches 3.2 min. Scaling from 8 to 16 games per batch for 582,656 outstanding study games gives 1,377 h of matches at fixed time per batch or 2,754 h at fixed time per game. Including training gives 99.2 or 156.6 continuous days, respectively. Neither scenario is a bound.
 <!-- end status -->
@@ -31,6 +31,20 @@ Latest record **dev-pilot-post-A-02**. It completed 1,728 games and 768 optimize
 [Protocol](reports/preregistration.md) · [Plan](reports/plan.md) · [Run matrix](reports/runs.md) · [Progress](reports/progress.md) · [Time and resources](docs/audit.md#time-and-resource-estimates) · [Amendments](reports/amendments.md)
 
 [![Overview of self-play reinforcement learning, evaluation order and current study completion](docs/assets/share.png)](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/)
+
+<!-- begin decisions -->
+### How did Qwen choose a move?
+
+These are two real self-play decisions by the same post-trained Qwen after its first block of Go training. Qwen outputs move scores and a position value. It generates no verbal explanation. We can trace the choice through the recorded probabilities, the exploration noise added during training, and the moves tried by search. Neither game belongs to the match against the starting player.
+
+![One immediate win by passing and one missed win, with the two boards and search statistics](docs/assets/decisions.png)
+
+**Win found.** Black to move. The network favored F8. After exploration noise, pass ranked first. All 16 search visits went to pass. The opponent had just passed. Passing ended the game and won by 7 points.
+
+**Win missed.** White to move. The network favored C9. After exploration noise, B5 ranked first. All 16 search visits went to B5. Search never tried pass, even though it had 5.49% of the original probability. The mean return for B5 was +0.252. Passing would have won immediately by 4 points. Qwen played B5 and eventually lost by 8. The continuation shows a missed guaranteed win. It does not show that the played move forced a loss.
+
+[Exact board inputs and moves](reports/experiments/dev-pilot-post-A-02/decisions.md) · [Explore both decisions](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#moveTrace) · [Verify the raw games](docs/audit.md#decisions)
+<!-- end decisions -->
 
 <!-- begin diagnostics -->
 ### Trained Qwen against its own starting weights

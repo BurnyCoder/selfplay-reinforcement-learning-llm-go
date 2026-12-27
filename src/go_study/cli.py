@@ -68,6 +68,8 @@ def main(argv=None):
     matches.add_argument("--folder",type=Path,help="Local directory containing the public run files")
     recovery = sub.add_parser("verify-recovery",help="Reconstruct both attempts at the interrupted pilot block")
     recovery.add_argument("--folder",type=Path,help="Directory containing the public pilot files")
+    examples = sub.add_parser("decisions",help="Verify two training-time move choices and their alternatives")
+    examples.add_argument("--folder",type=Path,help="Verify from the public pilot files without writing")
     passes = sub.add_parser("training-passes",help="Reconstruct pass targets in the selected pilot sample")
     passes.add_argument("--folder",type=Path,help="Verify against a public pilot directory without writing")
     draws = sub.add_parser("pilot-draws",help="Decompose scores in the published pilot sample")
@@ -144,6 +146,11 @@ def main(argv=None):
         if any(result[k]!=saved["audit"]["replay"][k] for k in ("steps","examples","sha256")):
             raise ValueError("Replayed outputs differ from the frozen result")
         print(json.dumps(result,indent=2))
+        return
+    if args.command=="decisions":
+        from .decision_examples import run
+
+        print(json.dumps(run(args.folder),indent=2))
         return
     if args.command=="training-passes":
         from .training_passes import note, run

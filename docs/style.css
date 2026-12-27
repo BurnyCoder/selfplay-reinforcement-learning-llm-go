@@ -150,3 +150,8 @@ footer{padding:36px 0 48px;color:var(--copy);font-size:14px}
   .bar .kicker{font-size:10px}#number{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+#moveTrace td,#moveTrace th{padding:10px 7px}
+#moveTrace .played{background:#dff5eb;color:var(--ink);font-weight:700}
+#traceCaption,#tracePlay{overflow-wrap:anywhere}
+@media(max-width:600px){#moveTrace table{font-size:12px}#moveTrace td,#moveTrace th{padding:9px 4px}}

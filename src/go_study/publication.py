@@ -249,6 +249,15 @@ def raw_files(run):
     return {f"runs/{run}/{name}":folder/name for name in sorted(include)}
 
 
+def decision_link(data,revision):
+    """Distinguish pilot training-time examples from all held-out match scores."""
+    if d:=data.get("decisions"):
+        return (f"[How the post-trained pilot found a win and missed another]({GIT}/blob/{revision}/"
+                f"reports/experiments/{d['run_id']}/decisions.md) · [Interactive boards]({SITE}#moveTrace). "
+                "These show probabilities and search visits during self-play. Qwen produced no verbal rationale.")
+    return ""
+
+
 def dataset_card(data,revision):
     """Keep the prospective CSV viewer distinct from completed compressed games."""
     analysis = ""
@@ -287,6 +296,8 @@ configs:
 # Can Qwen learn Go by playing itself?
 
 {study_text(data)}
+
+{decision_link(data,revision)}
 
 [How to read the timing scenarios]({GIT}/blob/{revision}/docs/audit.md#time-and-resource-estimates) · [Dated progress and compute]({GIT}/blob/{revision}/reports/progress.md)
 
@@ -371,6 +382,8 @@ datasets:
 [Study progress at this release]({GIT}/blob/{revision}/reports/progress.md) · [Latest study results]({HUB})
 
 {study_text(data)}
+
+{decision_link(data,revision)}
 
 {origin} The study trains post-trained Qwen first with search and then repeats independently from Base. Each self-play game uses tree search for both colors. The policy learns from the improved distribution and the value fits signed terminal rewards. Evaluation starts with search enabled before direct play on identical pairings. [Design and interventions]({GIT}/blob/{revision}/reports/preregistration.md).
 

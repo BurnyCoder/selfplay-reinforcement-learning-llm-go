@@ -108,6 +108,31 @@
         These counts tell us about exploration. Strength requires matches.
         <a id="searchDetails">All positions and paired counts ↗</a></p>
     </div>
+    <div id="moveTrace" class="chart" hidden>
+      <div class="kicker">Same trained checkpoint · Two self-play decisions</div>
+      <h3>How did Qwen choose a move?</h3>
+      <p>The opponent just passed. Another pass ends the game. Compare what Qwen preferred with
+        what search actually tried. The text below interprets the recorded numbers. This player
+        produces move scores and a value, with no verbal explanation.</p>
+      <div class="bar"><label>Position <select id="tracePick"><option value="0">Win found</option>
+        <option value="1">Win missed</option></select></label></div>
+      <div class="matchedCase" aria-live="polite">
+        <div id="traceBoard"></div>
+        <div>
+          <p id="traceCaption" class="small"></p>
+          <p id="traceWhy"></p>
+          <div class="table"><table aria-label="Selected legal moves from this position">
+            <thead><tr><th>Move</th><th>Qwen</th><th>After noise</th><th>Visits</th><th>Return</th></tr></thead>
+            <tbody id="traceRows"></tbody>
+          </table></div>
+          <p class="small">Only selected moves are shown. Noise changes the probabilities in self-play.
+            Return is the mean estimate from the mover’s side. A dash means search never tried the move.</p>
+        </div>
+      </div>
+      <details><summary>Exact input and continuation</summary><pre id="tracePrompt"></pre>
+        <p id="tracePlay"></p></details>
+      <a class="small" href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/22-decisions.md">How these examples were selected ↗</a>
+    </div>
     <div id="valueReplay" class="chart" hidden>
       <div class="kicker">Development · Signed outcomes</div>
       <h3>Did the player see the win?</h3>

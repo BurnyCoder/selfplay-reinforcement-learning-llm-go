@@ -369,6 +369,10 @@ def manuscript(data,path,assets):
                 p.p("Training. "+resources(latest)+" [20]",9)
                 if (ev:=latest.get("evaluation")) and "resources" in ev:
                     p.p("Evaluation. "+resources({"id":latest["id"],"resources":ev["resources"]})+" [20]",9)
+    if data.get("decisions"):
+        from .decision_report import manuscript as trace_page
+
+        trace_page(p,data["decisions"],assets)
     if data.get("duel"):
         from .duel_report import note as duel_note
 
