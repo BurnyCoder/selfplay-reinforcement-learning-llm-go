@@ -96,3 +96,34 @@ def chart(row):
     s.label(48,833,"The losses use different positions at each update. Only separate matches measure playing strength.",
             20,MUTED,width=1340)
     return s.raster()
+
+
+def gallery(rows,folder):
+    """Keep immutable per-run names and the existing latest-curve URL."""
+    from shutil import copyfile
+
+    for r in rows:
+        chart(r).save(folder/f"training-{r['id']}.png")
+    if rows:
+        copyfile(folder/f"training-{rows[-1]['id']}.png",folder/"training.png")
+
+
+def pilot_row(data):
+    """Give the original paired pilot a persistent panel once a later run becomes current."""
+    name = data.get("duel",{}).get("source")
+    return next((r for r in data["runs"][:-1] if r["id"]==name),None)
+
+
+def pilot_comparison(r):
+    """Use all updates within the first and last blocks, with no smoothing or step selection."""
+    from statistics import mean
+
+    def mean_loss(block):
+        return mean(m["loss"] for m in r["metrics"] if m["block"]==block["block"])
+
+    start,end = r["blocks"][0],r["blocks"][-1]
+    return (f"The pilot's mean training loss fell from {mean_loss(start):.3f} in the first block "
+            f"to {mean_loss(end):.3f} in the last. Average self-play game length changed from "
+            f"{start['mean_length']:.1f} to {end['mean_length']:.1f} moves. The training positions "
+            "changed with the player. A smaller loss on its own games did not predict a win "
+            "against its starting weights with equal search.")

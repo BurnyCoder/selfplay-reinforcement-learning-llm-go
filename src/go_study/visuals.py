@@ -121,7 +121,7 @@ def distribution(s,x,y,width,frame,n,pt=20):
         s.label(x+width-pt*3.4,top,f"{visits[a]}/{total}",pt,CREAM)
 
 
-def replay_figure(data,folder):
+def replay_figure(data,folder,filename="game.gif"):
     """Keep terminal frames and identical boards with different pass states distinct."""
     game = data["example"]
     images = []
@@ -138,7 +138,7 @@ def replay_figure(data,folder):
         distribution(s,462,255,453,frame,game["size"])
         s.label(462,409,"Green ring = next move. Each bar starts at zero.",17,CREAM,width=460)
         images.append(s.raster())
-    images[0].save(folder/"game.gif",save_all=True,append_images=images[1:],loop=0,
+    images[0].save(folder/filename,save_all=True,append_images=images[1:],loop=0,
                    duration=[max(260,min(1150,26000//len(images)))]*(len(images)-1)+[2200],disposal=2)
 
 
@@ -284,10 +284,12 @@ def figures(data,folder):
 
         figure(data["fit"]).save(folder/"fit.png")
     if data["runs"]:
-        from .diagnostics import chart
+        from .diagnostics import gallery
         from .search_report import chart as search_chart
 
-        chart(data["runs"][-1]).save(folder/"training.png")
+        gallery(data["runs"],folder)
+        if "pilot_example" in data:
+            replay_figure({"example":data["pilot_example"]},folder,"game-pilot.gif")
         for r in data["runs"]:
             if r.get("paired"):
                 from .match_report import figure as paired_figure

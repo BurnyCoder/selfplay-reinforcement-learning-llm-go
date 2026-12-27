@@ -29,6 +29,8 @@ We reconstructed the policy, value and total losses for all 768 steps from 49,15
 
 The table counts changed scalar entries and, separately, changed LoRA products. The L2 distance measures the magnitude of the change in each group. It has no direct interpretation in units of Go strength.
 
+![Loss and reward curves for dev-pilot-post-A-02](../../../docs/assets/training-dev-pilot-post-A-02.png)
+
 ## Training blocks
 
 | Block | Games | Positions | Selected | Unused | Qwen evaluations | Seconds | Selected/s |

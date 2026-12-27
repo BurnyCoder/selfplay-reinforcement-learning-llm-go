@@ -335,6 +335,8 @@ The player has {row['trainable']:,} trainable entries out of {row['parameters']:
 
 {observed}
 
+![Loss and reward curves for {rid}](../../../docs/assets/training-{rid}.png)
+
 ## Training blocks
 
 {block_table(row)}
@@ -365,7 +367,7 @@ def render_reports(data,history=()):
     update(ROOT/"README.md","scores",comparison)
     diagram = ""
     if data["runs"]:
-        from .diagnostics import interpretation
+        from .diagnostics import interpretation, pilot_comparison, pilot_row
 
         row = data["runs"][-1]
         diagram = (f"### Training diagnostics for [{row['id']}](reports/experiments/{row['id']}/experiment.md)\n\n"
@@ -373,6 +375,16 @@ def render_reports(data,history=()):
                    f"[Verify the updates](docs/audit.md) · [Source data](results/runs/{row['id']}.json).\n\n"
                    "![Policy and value losses by update and mean reward and search diversity by block]"
                    "(docs/assets/training.png)")
+        if original:=pilot_row(data):
+            rid = original["id"]
+            diagram += ("\n\n### What changed during the original post-trained pilot?\n\n"
+                        +pilot_comparison(original)+
+                        f" [Block averages](reports/experiments/{rid}/experiment.md#training-blocks) · "
+                        "[Head-to-head results](reports/experiments/head-to-head/experiment.md)\n\n"
+                        "![Original post-trained pilot losses, rewards and search coverage]"
+                        f"(docs/assets/training-{rid}.png)\n\n"
+                        "![Complete self-play game from the original pilot with actual visits]"
+                        "(docs/assets/game-pilot.gif)")
     matches = [r for r in data["runs"] if r.get("paired")]
     if matches:
         from .match_report import note as pass_note
@@ -663,6 +675,11 @@ def build():
 
         spec,weights,_ = source()
         data["duel"] = check_pairs(read_json(duel),spec,weights)
+        from .diagnostics import pilot_row
+
+        if pilot:=pilot_row(data):
+            record = next(r for r in records if r["training"]["run_id"]==pilot["id"])
+            data["pilot_example"] = {"kind":pilot["kind"],"label":pilot["id"],**frames(record["example"])}
         data["as_of"] = max(data["as_of"],data["duel"]["at"])
         if history and history[-1]["id"]==data["duel"]["id"]:
             data.pop("snapshot",None)
