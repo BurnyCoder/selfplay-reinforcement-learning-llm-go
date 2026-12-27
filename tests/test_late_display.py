@@ -1,4 +1,4 @@
-"""The earlier pilot and both language panels must keep their own boards and explanations."""
+"""The earlier pilot and language panels must keep their own boards and explanations."""
 import re
 
 from go_study import az_late

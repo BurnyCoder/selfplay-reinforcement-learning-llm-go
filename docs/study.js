@@ -547,19 +547,19 @@ function showPair(d){
 function latePasses(data) {
   if(!data)return;
   const panel=el("latePasses"),picker=el("latePicker");
-  put("lateMethod",data.method+" These training examples were chosen after inspection. The ring marks the move actually played.");
+  put("lateMethod",data.method+" These training examples were chosen after inspection. A ring marks a played stone. A pass places no stone.");
   function choose(i){
     const row=data.cases[i];
     [...picker.children].forEach((button,j)=>button.setAttribute("aria-pressed",String(i===j)));
     draw(row,"lateBoard",false);
     put("lateVerdict",row.description);
-    const rows=[["pass",row.passed],[row.action,row.played]];
+    const rows=[["pass",row.passed],[row.placement,row.compared]];
     evidenceGrid("lateNumbers",["Move","Qwen","After noise","Visits"],
       rows.map(([move,x])=>[move,num(100*x.raw,3)+"%",num(100*x.mixed,2)+"%",x.visits+"/"+data.trials]));
-    put("lateChecked",row.q===null?"Search never tried pass, so it never saw that win.":
-        "Every simulation of pass returned "+sign(row.q,0)+" for "+row.actor+".");
+    put("lateChecked",row.mechanism??(row.q===null?"Search never tried pass, so it never saw that win.":
+        "Every simulation of pass returned "+sign(row.q,0)+" for "+row.actor+"."));
     el("lateSequence").replaceChildren(...row.sequence.map((move,k)=>{
-      const tile=make("li",move,move===row.action?"played":move==="pass"?"passed":"other");
+      const tile=make("li",move,move==="pass"?"passed":move===row.action?"played":"other");
       tile.title="Simulation "+(k+1)+" · "+move;
       return tile;
     }));

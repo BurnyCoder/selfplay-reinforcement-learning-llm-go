@@ -424,7 +424,7 @@ def render_reports(data,history=()):
         from . import az_late
 
         entry += "\n\n"+az_late.markdown(late)
-        entry += "\n\n![One avoided loss and one missed win after an opponent passed](docs/assets/late-passes.png)"
+        entry += "\n\n![An avoided loss, a missed win and an actual loss by passing](docs/assets/late-passes.png)"
     if early:=data.get("early_passes"):
         from .az_early import markdown as paired_passes
 

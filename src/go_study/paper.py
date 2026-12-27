@@ -351,13 +351,22 @@ def manuscript(data,path,assets):
             p.p(row["answer"].replace("\u2011","-"),8.7,9,literal=True)
     if late:=data.get("late_passes"):
         p.page("Primary experiment   /   Second-pass decisions")
-        p.head("When search prevented a loss and missed a win",15)
+        p.head("Why a known losing pass can still win the visit count",15)
         p.p(late["summary"]+" "+late["method"]+" [53]",9.2)
-        p.figure(assets/"late-passes.png",758/1440)
+        p.figure(assets/"late-passes.png",1039/1440)
+        p.head("How the last search selected a losing move",11)
+        p.p(late["cases"][-1]["mechanism"]+" [53]",9.6)
+        p.p("The alternatives each received an estimate from the child position. None was played. "
+            "Those estimates do not establish that any other move would have won [53].",9.6)
+        p.page("Primary experiment   /   Language and action")
+        p.head("What Qwen said before each decision",15)
+        p.p("These are the complete English answers from the preceding boards. The engine used the "
+            "token probabilities that followed each answer to search. It did not parse a move from "
+            "the English text. Each factual check below uses the game rules [53].",10)
         for row in late["cases"]:
-            p.head(f"{row['actor']} before search · {row['tokens']} tokens",11)
-            p.p(row["answer"],8.7,9,literal=True)
-            p.p(row["issue"]+" [53]",9,color=GREEN)
+            p.head(f"{row['actor']} · {row['action']} · {row['status']} · {row['tokens']} tokens",11)
+            p.p(row["answer"],9.8,9,literal=True)
+            p.p(row["issue"]+" [53]",9.6,color=GREEN,gap=13)
     if opening:=data.get("language_opening"):
         p.page("Primary experiment   /   First full search")
         p.head("From an English plan to one move",16)

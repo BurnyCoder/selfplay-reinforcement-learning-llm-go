@@ -103,7 +103,7 @@ def reconstruct(state,d,action,seed,train,trials,answers,*,trace=None):
         eps = CFG["noise_fraction"]
         root.p = (1-eps)*root.p+eps*noise
     if trace is not None:
-        # Only the two reported illustrations request this view. No new random draws.
+        # Only the reported illustrations request this view. No new random draws.
         trace["prior"] = {int(i):float(p) for i,p in zip(root.legal,root.p,strict=True)}
         trace["sequence"] = []
     counts = Counter(moves=1,simulations=trials,queries=1)

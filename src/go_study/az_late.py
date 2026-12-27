@@ -1,4 +1,4 @@
-"""Two post hoc decisions after a pass. Replay the search and score only the immediate alternative."""
+"""Three post hoc decisions after a pass. Replay the search and score only the immediate alternative."""
 from .az_first import path
 from .go import KOMI, coordinate, replay, verify_replay
 from .records import read_json
@@ -29,7 +29,7 @@ def decision(item,spec,codec):
     history = item["moves"]
     index,n = item["index"],len(history)
     if (item["game"]!=game_id(spec.job,2,index) or n<=CFG["sampling_moves"]
-            or history[-2]!=spec.size**2 or history[-1]==history[-2]):
+            or history[-2]!=spec.size**2):
         raise ValueError("Expected a second-pass opportunity after move sampling")
     s = replay(spec.size,history[:-1])
     d,move = item["decision"],history[-1]
@@ -51,15 +51,24 @@ def decision(item,spec,codec):
     q = d["q"][a] if d["visits"][a] else None
     if q is not None and q!=s.turn*s.play(a).winner:
         raise ValueError("Incorrect signed backup on terminal pass")
+    # If the played move was pass, use the first explored placement as the comparator.
+    from .az_passes import limit
+
+    other = [i for i in d["legal"] if i!=a and d["visits"][i]]
+    point = move if move!=a else next(i for i in trace["sequence"] if i!=a)
     return {"id":item["game"],"ply":n,"board":list(s.rows),"actor":"Black" if s.turn==1 else "White",
-            "margin":margin,"status":"Avoided a loss" if margin<0 else "Missed a win",
+            "compared":choice(point),"placement":coordinate(spec.size,point),
+            "bound":limit(trace["prior"][a],spec.trials) if margin<0 and len(d["legal"])>=spec.trials else None,
+            "other":len(other),"placements":len(d["legal"])-1,"most_other":max(d["visits"][i] for i in other),
+            "min_other":min(d["q"][i] for i in other),"max_other":max(d["q"][i] for i in other),
+            "margin":margin,"status":("Avoided a loss" if margin<0 else "Missed a win") if move!=a else "Lost by passing",
             "played":choice(move),"passed":choice(a),"action":coordinate(spec.size,move),"move":move,
             "q":q,"value":d["value"],"sequence":[coordinate(spec.size,x) for x in trace["sequence"]],
             "answer":d["text"]["reason"],"prompt":d["text"]["prompt"],"tokens":len(d["text"]["tokens"])-1}
 
 
 def surface(data):
-    """Link both real searches to the same frozen actor and check the quoted errors."""
+    """Link the real searches to the same frozen actor and check the quoted errors."""
     from .az_model import codec_for, specification
 
     first = read_json(path(NAME))
@@ -67,21 +76,32 @@ def surface(data):
             or data["updates"]!=first["training"]["updates"]):
         raise ValueError("Wrong block or adapter")
     spec,codec = specification(),codec_for(NAME)
-    a,b = [decision(item,spec,codec) for item in data["cases"]]
+    a,b,c = [decision(item,spec,codec) for item in data["cases"]]
     if (a["margin"]>=0 or a["q"]!=-1 or b["margin"]<=0 or b["q"] is not None
             or "three-in-a-line pass" not in a["answer"] or "extra points per pass" not in b["answer"]):
         raise ValueError("Recheck the outcome and the factual checks")
     a["issue"] = "The proposed third consecutive pass is impossible. A second pass ends the game."
     b["issue"] = (f"Passing awards no points. White gets {KOMI[spec.size]:g} points of komi once, "
                   "regardless of how often either player passes.")
+    if (c["move"]!=spec.size**2 or c["q"]!=-1 or c["bound"]!=c["passed"]["visits"]
+            or c["most_other"]!=1 or not -1<c["min_other"]<c["max_other"]<0 or "a short pass" not in c["answer"]):
+        raise ValueError("Check the measured case of a loss by pass")
+    c["issue"] = ("The answer describes a placement as a short pass. Passing places no stone. "
+                  "The search recognized the loss on every visit to pass.")
     for row in (a,b):
         action = row["action"]
         row["description"] = (f"{row['actor']} on move {row['ply']} played {action}. A pass would have "
                               f"{'lost' if row['margin']<0 else 'won'} by {abs(row['margin']):g} points.")
-    return {"cases":[a,b],"updates":data["updates"],"trials":spec.trials,
+    c["description"] = (f"{c['actor']} on move {c['ply']} passed and lost by {abs(c['margin']):g} "
+                        f"{'point' if c['margin']==-1 else 'points'}.")
+    c["mechanism"] = (f"Pass received {c['bound']} visits, the upper bound here. Of {c['placements']} legal placements, "
+                      f"{c['other']} were tried once each. Their estimated returns ranged from {c['min_other']:+.3f} "
+                      f"to {c['max_other']:+.3f}, all above the known loss of {c['q']:+g}. Pass had the most visits. "
+                      f"{c['placement']} was the first placement tried.")
+    return {"cases":[a,b,c],"updates":data["updates"],"trials":spec.trials,
             "summary":(f"After {data['updates']} AdamW updates, both players used the same Qwen weights. "
-                       f"{a['description']} {b['description']} These examples were selected after inspection. "
-                       "The scores describe the immediate alternative only."),
+                       f"{a['description']} {b['description']} {c['description']} These examples were selected after inspection. "
+                       "Only immediate scores are known at these decisions."),
             "method":(f"Self-play mixed {CFG['noise_fraction']:.0%} Dirichlet noise into the probabilities "
                       f"before search. After move {CFG['sampling_moves']}, the most visited move was played. "
                       "Evaluation adds no noise.")}
@@ -92,16 +112,18 @@ def markdown(data,full=False):
 
     base = GIT+"/blob/main/"
     lines = ["### When search overruled Qwen and when it missed a win",data["summary"],data["method"],
-             (f"[Explore both boards](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#latePasses) · "
+             (f"[Explore all three boards](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#latePasses) · "
              f"[Raw positions and predictions]({base}results/checks/{PATH.name}) · "
              f"[Checks and limitations]({base}reports/reviews/54-late-passes.md)")]
     for row in data["cases"]:
-        played,passed = row["played"],row["passed"]
-        action = row["action"]
+        played,passed = row["compared"],row["passed"]
+        action = row["placement"]
         lines.append(f"**{row['status']}.** {row['description']} The probability of pass went from "
                      f"{passed['raw']:.2%} to {passed['mixed']:.2%} after noise. For {action} it went from "
                      f"{played['raw']:.3%} to {played['mixed']:.2%}. Search visited pass {passed['visits']} "
                      f"times and {action} {played['visits']} times. {row['issue']}")
+        if row.get("mechanism"):
+            lines.append(row["mechanism"])
         title = f"{row['actor']} · {row['tokens']} tokens · Qwen’s explanation before search"
         text = ("<pre>"+verbatim(row["prompt"])+"</pre>\n" if full else "")
         text += "<pre>"+verbatim(row["answer"])+"</pre>"
@@ -111,22 +133,22 @@ def markdown(data,full=False):
 
 
 def figure(data):
-    """Compare two selected opportunities. Each square is one visit to a move at the root."""
+    """Compare selected opportunities. Each square is one visit to a move at the root."""
     from .visuals import CREAM, GREEN, INK, MINT, MUTED, OCHRE, PAPER, RUST, Sheet, board
 
-    s = Sheet(1440,758,CREAM)
+    s = Sheet(1440,1039,CREAM)
     s.rect(0,0,1440,104,INK)
     s.label(42,40,f"QWEN   /   SELF-PLAY AFTER {data['updates']} ADAMW UPDATES   /   SELECTED EXAMPLES",19,MINT,True)
     s.label(42,83,"The opponent just passed. Should Qwen pass too?",37,PAPER,True,1280)
     for i,r in enumerate(data["cases"]):
         y = 116+281*i
         board(s,31,y,265,r)
-        color = GREEN if r["margin"]<0 else RUST
+        color = GREEN if r["margin"]<0 and r["action"]!="pass" else RUST
         s.label(326,y+34,r["status"],27,color,True)
         s.label(594,y+34,r["description"],23,INK,True,793)
         for x,label in ((326,"Move"),(532,"Qwen"),(827,"After noise"),(1147,"Visits")):
             s.label(x,y+81,label,21,MUTED,True)
-        for j,(move,kind) in enumerate(((r["action"],"played"),("pass","passed"))):
+        for j,(move,kind) in enumerate(((r["placement"],"compared"),("pass","passed"))):
             line = y+120+37*j
             choice = r[kind]
             s.label(326,line,move,23,INK,True)
@@ -136,12 +158,12 @@ def figure(data):
         s.label(326,y+200,"Root move tried on each simulation, from left to right",20,MUTED)
         for k,move in enumerate(r["sequence"]):
             x = 326+65*k
-            ink = GREEN if move==r["action"] else RUST if move=="pass" else MUTED
+            ink = RUST if move=="pass" else GREEN if move==r["action"] else MUTED
             s.rect(x,y+214,60,37,ink,6)
             s.label(x+30,y+240,move,19,PAPER,True,center=True)
         s.line(37,y+270,1403,y+270,"#b7c8bf",1)
-    s.label(41,712,"The ring marks the move played. The score for passing follows directly from the rules.",22,INK,True,1358)
-    s.label(41,743,"The second pass would end play. Other moves have no known final score at this point.",20,MUTED,width=1358)
+    s.label(41,993,"A ring marks a played stone. In the last case, pass was played and no stone was placed.",22,INK,True,1358)
+    s.label(41,1024,"Each tile is one simulation. Brown marks pass. The final row compares pass with the first placement tried.",20,MUTED,width=1358)
     s.rect(1323,38,61,40,OCHRE,6)
     s.label(1353,66,"9×9",20,INK,True,center=True)
     return s.raster()
