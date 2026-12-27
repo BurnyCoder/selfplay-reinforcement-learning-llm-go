@@ -14,6 +14,7 @@ from torch.nn import functional as F
 from .az_sampling import Sampler
 from .az_tokens import Codec, point, scores
 from .calibration import development
+from .decode_memory import batches, checkpoint_training
 from .model import Player, load_decoder
 from .search import softmax
 from .training import Spec
@@ -68,6 +69,7 @@ class LanguagePlayer(Player):
         self.graphs = self.policy = self.value = None
         self.codec = Codec()
         self.text = load_decoder(self.job, self.device, log)
+        checkpoint_training(self.text)
         if not self.text.config.tie_word_embeddings or any(".lora_" not in k for k in self.learnable()):
             raise ValueError("Require the original tied LM and only LoRA updates")
         if not any(".lora_B." in k for k in self.learnable()) or any(
@@ -152,6 +154,15 @@ class LanguagePlayer(Player):
         self.log.emit("reason_prompts",prompts=prompts)
         reasons = self._generate([self.codec.ids(q) for q in prompts])
         items = [{"prompt":q,"tokens":r} for q,r in zip(prompts,reasons,strict=True)]
+        suffix = max(map(len,self.codec.suffixes))
+        def size(item):
+            return len(self.codec.ids(item["prompt"]))+len(item["tokens"])-1+suffix
+        # A long answer should not force every other position to allocate equally long padding.
+        for group in batches(items,size=size):
+            self._read(group)
+
+    def _read(self,items):
+        """Score every answer in full and associate it with the original prompt."""
         logits, values = self(*self.inputs(items))
         for item,row,prob,v in zip(items,logits.tolist(),self.latest_wdl.tolist(),values.tolist(),strict=True):
             reason = item["tokens"]
