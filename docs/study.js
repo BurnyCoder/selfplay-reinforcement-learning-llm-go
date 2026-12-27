@@ -243,7 +243,9 @@ function valueReplay(){
     const b=d.blocks[selector.selectedIndex],p=b.passes,w=p.win,f=p.first,e=p.example;
     put("valueError","Mean squared error over "+b.games+" games with "+b.draws+" draws. Qwen "+
       num(b.all.network,4)+", search "+num(b.all.search,4)+", always zero "+num(b.zero,4)+
-      ", color in hindsight "+num(b.color,4)+". Lower is better. Each game counts equally.");
+      ", color in hindsight "+num(b.color,4)+". Over the first "+d.opening_plies+
+      " moves or until the game ended, Qwen scored "+num(b.opening.network,4)+
+      " and search "+num(b.opening.search,4)+". Lower is better. Each game counts equally.");
     put("passTotals","Pass would win in "+w.opportunities+" positions. Search tried it in "+w.visited+
       " and the player took it in "+w.played+". Ending at the first such opportunity for either color "+
       "would have changed "+(f.draw+f.loss)+" game results.");

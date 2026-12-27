@@ -17,6 +17,8 @@ In the last block of dev-timing9-post-A-01, 160/160 opening decisions with alter
 
 In 4 of 4 pilot blocks, search predicted self-play outcomes with lower mean squared error than the network alone. A second pass would have won immediately in 439 positions. Search visited pass in 99 and the player chose it in 98. Taking the first winning second pass for either side would have changed 63 of 192 results. The player with that opportunity later drew 32 games and lost 31. This replay measures decisions in the recorded games. Playing strength requires separate matches. [Outcome and pass analysis](experiments/dev-pilot-post-A-02/values.md).
 
+In the first 4 pilot blocks, 16,746 of 50,956 repeat predictions differed from the first reading of the same prompt under fixed weights. In 119 cases the two readings shared no highest-scoring legal move. Comparing each prompt with its first reading at the same batch size gave 0 differences in 31,458 repeats. These are network scores inside search. The actual player samples from visit counts. [Batch size and legal moves](reviews/13-batch-timing.md).
+
 A checkpoint write failed in block 2 of dev-pilot-post-A-02. We repeated 48 updates on the same positions in the same order. The highest-scoring legal move differed on 96 of 3,072 positions (3.125%). Only the resumed updates feed the next player. This measures sensitivity during training. [Restart analysis and time cost](reviews/08-recovery.md).
 <!-- end status -->
 
@@ -41,6 +43,10 @@ The [main development player](../src/go_study/phases.py) started from the releas
 ### 26 December 2026 · Replay of the opening search
 
 The [timing game analysis](experiments/dev-timing9-post-A-01/search.md) distinguishes repeated visits to the same edge from a shortage of legal moves. The [published trace](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay/blob/ea6bd114d92d53da99d85ae8a61f9d64de73f214/runs/dev-timing9-post-A-01/opening-search.jsonl.zst) reproduced the opening searches after a signed-out download. [Verification procedure](../docs/audit.md#replay-a-search-without-loading-qwen) · [Code and test record](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/pull/37) · [Interactive comparison](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#searchReplay).
+
+### 27 December 2026 · Training recovery and repeated predictions
+
+After a [checkpoint write failure](reviews/08-recovery.md), the pilot resumed from verified files on a healthy local volume. Only the retained updates enter training. The [pilot outcome analysis](experiments/dev-pilot-post-A-02/values.md) distinguishes estimates over full games from those in the opening. The [prediction replay](reviews/13-batch-timing.md) uses the first released prefix to check whether the same inputs always received the same scores. We kept the original inference procedure. [Software checks](../results/checks/batch-trace-tests.json) and [monitoring instructions](../docs/reproduce.md#local-dashboard) accompany the records. The next check is at the next completed block or within several minutes if the block lasts longer.
 
 ## Operating history
 

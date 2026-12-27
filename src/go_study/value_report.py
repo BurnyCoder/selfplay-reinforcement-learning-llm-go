@@ -48,9 +48,10 @@ def note(d):
     """A compact comparison for the README, manuscript and progress reports."""
     t,rows = totals(d),d["blocks"]
     w,f = t["win"],t["first"]
-    lower = sum(r["all"]["search"]<r["all"]["network"] for r in rows)
-    return (f"In {lower} of {len(rows)} pilot blocks, search predicted self-play outcomes with lower "
-            f"mean squared error than the network alone. A second pass would have won immediately in "
+    lower,opening = (sum(r[k]["search"]<r[k]["network"] for r in rows) for k in ("all","opening"))
+    return (f"Search predicted self-play outcomes with lower mean squared error than the network alone "
+            f"in {lower} of {len(rows)} blocks over full games and {opening} of {len(rows)} in the opening. "
+            f"A second pass would have won immediately in "
             f"{w['opportunities']:,} positions. Search visited pass in {w['visited']:,} and the player "
             f"chose it in {w['played']:,}. Taking the first winning second pass for either side would have "
             f"changed {f['draw']+f['loss']:,} of {t['games']:,} results. The player with that opportunity "
