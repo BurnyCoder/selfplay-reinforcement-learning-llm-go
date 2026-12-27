@@ -90,8 +90,8 @@ def write(d,folder):
         filtered = f"{t['points']:g}/{t['games']}" if t["games"] else "Undefined"
         lines.append(f"| {LABEL[mode]} | {s['black']:g}/{half} | {s['white']:g}/{half} | "
                      f"{s['points']:g}/{s['games']} | {s['score']:.2f}% | {filtered} |")
-    lines += ["",f"{d['overlap']['remaining']} of {len(d['openings'])} opening families remain after exclusion. "
-              "The main scores retain every game. W, D and L denote win, draw and loss for the trained player.","",
+    lines += ["",(f"{d['overlap']['remaining']} of {len(d['openings'])} opening families remain after exclusion. "
+              "The main scores retain every game. W, D and L denote win, draw and loss for the trained player."),"",
               "| Opening | Initial moves | Search Black | Search White | Direct Black | Direct White |",
               "|---|---|---|---|---|---|"]
     for i,h in enumerate(d["openings"]):
