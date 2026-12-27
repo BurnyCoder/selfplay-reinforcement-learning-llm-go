@@ -2,6 +2,8 @@
 
 The [primary player](language-protocol.md) uses next-token probabilities after explaining the board. If it fails either majority, first try [training with proven pass outcomes](terminal-protocol.md). In either case test the [written digits](numeric-protocol.md) under the same learning rule against their own starting interface. Each English answer ends at Qwen’s own message boundary. [Current matrix](runs.md#one-reason-and-one-move).
 
+The [CPU check](experiments/dev-language-post-S-terminal-02/experiment.md#before-training) tests the new pass targets on the shared starting block. The training trigger uses only the completed primary panels. It does not depend on the preview. [Implementation review](reviews/57-terminal-implementation.md) · [Run instructions](../docs/reproduce.md#conditional-training-with-proven-pass-outcomes).
+
 **Accepted design · 26 December 2026.** The post-trained checkpoint runs first, followed by Base. This records the agreed plan at registration. Consult the [preregistration](preregistration.md) for precise rules, the [job register](../protocol/jobs.csv) for assignments, [progress](progress.md) for observed status and [amendments](amendments.md) for any later changes. Illustrative scores and durations in this document are hypothetical.
 
 **Current goal · 27 December.** Make Qwen better at Go through self-play reinforcement learning with MCTS. Test this by playing the updated network against its own pre-RL checkpoint, with equal search and both colors. Keep failures, test Base and the earlier post-trained checkpoint, and require a fresh repeat of the first searched majority. [Order and definitions](runs.md#head-to-head-priority) · [Dated scope](amendments.md).

@@ -168,11 +168,17 @@ def train(spec,resume=False):
         raise RuntimeError("Use resume for existing data or select a fresh assignment")
     if resume and load_spec(space.raw)!=spec:
         raise ValueError("Changed resume configuration")
-    if spec.job.arm=="N":
-        from .verbal import NAME
+    if spec.job.arm in ("N","S"):
+        from . import az_report, az_shared, az_terminal
+        from .verbal import NAME, TERMINAL_RUN
 
         if not study_lock.published(RECEIPT.parent,"evaluated-"+NAME):
-            raise RuntimeError("Publish the probability comparison before the numeric experiment")
+            raise RuntimeError("Publish the probability comparison before the next experiment")
+        if spec.job.arm=="S":
+            az_shared.trigger()
+        elif (az_terminal.needed(read_json(az_report.RESULT)["evaluation"]["panels"])
+              and not study_lock.published(RECEIPT.parent,"evaluated-"+TERMINAL_RUN)):
+            raise RuntimeError("The failed majority requires the terminal replay experiment before digits")
     if spec.job.run_id.startswith("dev-search-"):
         from .challenges import require_search_turn
 

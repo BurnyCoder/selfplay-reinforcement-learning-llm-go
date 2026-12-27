@@ -676,6 +676,13 @@ function populate(){
     el("replayNote").append(a);
     el("replayNote").hidden=false;
   }
+  if(data.terminal_status){
+    el("terminalStatus").hidden=false;
+    put("terminalStatus",data.terminal_status+" ");
+    const a=make("a","View evidence and selection checks ↗");
+    a.href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-language-post-S-terminal-02/experiment.md";
+    el("terminalStatus").append(a);
+  }
   if(data.numeric_status){
     el("numericStatus").hidden=false;
     put("numericStatus",data.numeric_status);
@@ -741,13 +748,16 @@ function populate(){
   // Keep the first two consecutive turns visible after the final model is released.
   const stages=[
     ["Token probabilities",data.az_first,data.az],["Token probabilities",data.az],
+    ["Proven pass targets",data.terminal_first,data.terminal],["Proven pass targets",data.terminal],
     ["Written scores",data.numbers_first,data.numbers],["Written scores",data.numbers]
   ];
   for(const [label,experiment,complete] of stages){
     if(!experiment)continue;
     const first=Boolean(experiment.summary),box=el("primaryExamples");
     const heading=make("h3",label+(first?" · first self-play block":" · final self-play block"));
-    if(first)heading.id=experiment.case?"firstBlock":"numericBlock";
+    const series=experiment===data.terminal||experiment===data.terminal_first?"terminal":
+      experiment===data.az||experiment===data.az_first?"az":"numbers";
+    if(first)heading.id={az:"firstBlock",terminal:"terminalBlock",numbers:"numericBlock"}[series];
     box.append(heading);
     const charts=[];
     if(first)box.append(make("p",experiment.summary),make("p",experiment.timing));
@@ -755,7 +765,7 @@ function populate(){
     if(experiment.evaluation)charts.push(["match","Paired scores with opening intervals"]);
     if(experiment.selfplay_comparison){
       charts.push(["shared","What changed on the same self-play inputs?"]);
-      for(const line of data[experiment===data.az?"az_comparison":"numbers_comparison"])
+      for(const line of data[series+"_comparison"])
         box.append(make("p",line));
     }
     if(first&&experiment.case){
@@ -773,7 +783,7 @@ function populate(){
       box.append(a);
     }
     if(experiment.evaluation){
-      const metric=experiment===data.az?"az_passes":"numbers_passes",d=data[metric];
+      const metric=series+"_passes",d=data[metric];
       if(d){
         const choices=make("div");
         choices.id=metric;

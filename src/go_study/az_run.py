@@ -19,7 +19,7 @@ from .registry import digest, stable_seed
 from .rollout import game_id, record
 from .search import choose, softmax
 from .training import BATCH, Workspace
-from .verbal import CFG, DIGIT_RUN, NAME, settings
+from .verbal import CFG, DIGIT_RUN, NAME, TERMINAL_RUN, settings
 
 
 def example(state,d,move,winner):
@@ -54,8 +54,9 @@ def inspect_training(spec, raw, codec, stats):
     for block,info in zip(range(1,spec.blocks+1),stats["blocks"],strict=True):
         counts,phrases = Counter(),Counter()
         games = list(read_lines(raw/"blocks"/f"{block:02d}.jsonl.zst"))
+        original = specification().job if spec.job.run_id==TERMINAL_RUN and block==1 else spec.job
         for index,g in enumerate(games):
-            if (g["id"]!=game_id(spec.job,block,index) or g["actor_block"]!=block-1 or
+            if (g["id"]!=game_id(original,block,index) or g["actor_block"]!=block-1 or
                     g["margin"]!=verify_replay(spec.size,g["moves"]) or g["source"]!="pure"
                     or g["size"]!=spec.size or g["search"]!="alphazero"):
                 raise ValueError("Invalid training origin or score")
@@ -239,13 +240,20 @@ def freeze(spec,space,*,verify_only=False):
             or model["outcome_ids"]!=codec.outcomes or not check["matched"] or stats["run_id"]!=run
             or len(set(check["exports"].values()))!=3 or not all(".lora_" in k for k in model["trainable"])):
         raise ValueError("Different player, tokenizer or weights")
-    if run==DIGIT_RUN:
+    if run in (DIGIT_RUN,TERMINAL_RUN):
         match_start(check["exports"]["start"])
     from . import az_compare
     from .az_trace import audit_search
 
     data["observed"] = inspect_training(spec,raw,codec,stats)
     data["tree_replay"] = audit_search(raw,spec,codec,rebuild=not verify_only)
+    if run in (NAME,TERMINAL_RUN):
+        from . import az_shared
+        from .az_trace import TRAIN
+
+        data["shared_prefix_sha256"] = az_shared.search_digest(raw/TRAIN)
+        if run==TERMINAL_RUN:
+            data["terminal_replay"] = az_shared.verify_replay(raw,data["tree_replay"],data["shared_prefix_sha256"])
     data["selfplay_comparison"] = az_compare.training(raw)
     if verify_only:
         reference = read_json(path)
@@ -260,9 +268,11 @@ def freeze(spec,space,*,verify_only=False):
     if run==NAME:
         from . import az_late, az_restart
 
-        if az_restart.FILE.is_file():
-            az_restart.verify_prefix(read_json(az_restart.FILE),list(read_lines(raw/"blocks"/"02.jsonl.zst")))
-        az_late.reconcile(read_json(az_late.PATH),read_lines(raw/"blocks"/"02.jsonl.zst"))
+        second = list(read_lines(raw/"blocks"/"02.jsonl.zst"))
+        for archive in (az_restart.FILE,az_restart.FOLLOWUP):
+            if archive.is_file():
+                az_restart.verify_prefix(read_json(archive),second)
+        az_late.reconcile(read_json(az_late.PATH),second)
     if (raw/"evaluation.json").exists():
         data["evaluation"] = read_json(raw/"evaluation.json")
         verify_evaluation(spec,raw,codec,data["evaluation"],check["exports"])
@@ -282,9 +292,24 @@ def freeze(spec,space,*,verify_only=False):
             "losses":data["audit"]["replay"],"evaluated":"evaluation" in data}
 
 
-def dispatch(stage, folder=None, *, digits=False, public=False):
+def dispatch(stage, folder=None, *, digits=False, terminal=False, public=False):
     """Keep evaluation and publishing opt-in separate from fitting the first actor."""
-    spec = specification(DIGIT_RUN if digits else NAME)
+    if digits and terminal:
+        raise ValueError("Choose exactly one language experiment")
+    if stage=="preview":
+        from . import az_shared
+        from .registry import LOCAL
+
+        if not terminal or public:
+            raise ValueError("Use az preview --terminal with the local or downloaded first block")
+        data = az_shared.preview(folder or LOCAL/NAME)
+        if az_shared.PROJECTED.exists():
+            if data!=read_json(az_shared.PROJECTED):
+                raise ValueError("Different draws than the pre-match preview")
+        elif folder is None:
+            write_json(az_shared.PROJECTED,data)
+        return {k:v for k,v in data.items() if k!="examples"}
+    spec = specification(TERMINAL_RUN if terminal else DIGIT_RUN if digits else NAME)
     if public:
         if stage!="verify" or folder is not None:
             raise ValueError("Use --public with verify and without --folder")

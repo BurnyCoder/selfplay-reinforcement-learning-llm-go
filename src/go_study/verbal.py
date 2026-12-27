@@ -10,11 +10,16 @@ if set(_CHANGES).intersection(CFG)!={"model","run","opening_seed"}:
     raise ValueError("The written score interface cannot change the search or training settings")
 NUMBERS = CFG | _CHANGES
 DIGIT_RUN = NUMBERS["run"]
+_INTERVENTION = tomllib.loads((PROTOCOL/"terminal.toml").read_text(encoding="utf-8"))
+if set(_INTERVENTION).intersection(CFG)!={"model","run","opening_seed"}:
+    raise ValueError("Terminal replay cannot change the network or search settings")
+SOLVER = CFG | _INTERVENTION
+TERMINAL_RUN = SOLVER["run"]
 
 
 def settings(run):
     """Select by immutable run identity, with no process-wide mutation on the second experiment."""
-    return {NAME:CFG,DIGIT_RUN:NUMBERS}[run]
+    return {NAME:CFG,DIGIT_RUN:NUMBERS,TERMINAL_RUN:SOLVER}[run]
 
 
 def compare():

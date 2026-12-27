@@ -89,6 +89,7 @@ REFS = [
     ("Second-pass positions. Search replay, exact responses and scoring.",BASE+"reports/reviews/54-late-passes.md"),
     ("Conditional training protocol. Verified endings and curriculum.",BASE+"reports/terminal-protocol.md"),
     ("Comparing repeated searches after a language training interruption.",BASE+"reports/reviews/56-language-resume.md"),
+    ("Terminal replay design checks and independent policy reconstruction.",BASE+"reports/reviews/57-terminal-implementation.md"),
 ]
 
 
@@ -126,7 +127,10 @@ class Paper:
             self.check()
             self.c.showPage()
         self.num += 1
-        self.text(self.left,35,"HYPERCURIOUS LAB     /     "+section.upper(),8,"Bold",GREEN)
+        title = "HYPERCURIOUS LAB     /     "+section.upper()
+        # Reserve a gap before the date even in the longer appendix headings.
+        size = min(8,(431-self.left)/stringWidth(title,"Bold",1))
+        self.text(self.left,35,title,size,"Bold",GREEN)
         self.text(441,35,self.day,8,"Body",MUTED)
         self.rule(46)
         self.rule(self.height-43,"#bccdc5")
@@ -425,7 +429,44 @@ def manuscript(data,path,assets):
         "between these two runs. Uniform legal play is a separate reference [34][48].",9.5)
     from . import az_plots
 
-    for key in ("az","numbers"):
+    if preview:=data.get("terminal_preview"):
+        p.page("Conditional experiment   /   Pass targets")
+        p.head("When can the policy target be proved wrong?",15)
+        p.p("The prospective protocol changes the learner only if the probability player misses an "
+            "outright majority against its start in either panel. It keeps a fully searched first "
+            "block from the same untrained Qwen and draws new samples. The updated actor plays "
+            "the next block itself. Training and evaluation use the original search [54][56].",9.6)
+        p.head("Training rule",12)
+        p.p("Start with integer visits N(a). Assign the following weights w(a) before normalization. "
+            "If a winning second pass was visited, keep only its visits. Otherwise discard visits to "
+            "a pass proven to lose, whether immediately or because the opponent can pass to win. "
+            "For other roots keep every visit, including possible draws [54].",9.6)
+        p.formula("π′(a) = N(a) w(a) / ∑ N(b) w(b)        w(a) ∈ {0, 1}")
+        p.p("Skip a missed winning second pass or a zero denominator. No extra search visit is created. "
+            "The legal softmax still includes pass and the value target is the actual game outcome. "
+            "The first half of the first block’s draws emphasizes positions after a pass and visited "
+            "losing passes. Remaining draws use all eligible positions available so far [54].",9.6)
+        p.head("What would change in the starting games?",12)
+        p.p(preview["summary"]+" [56]",9.6)
+        c = preview["sample"]
+        p.table(["Eligible roots","Focused roots","Draws","Unique draws","Affected draws"],
+                [(str(c["eligible"]),str(c["focused"]),str(c["draws"]),str(preview["distinct"]),
+                  str(c["affected_draws"]))],[.21,.2,.16,.21,.22],20,8.5)
+        p.p(f"The first {preview['focused']} draws use the focused pool. The sample includes "
+            f"{c['draw_wins']} eventual wins, {c['draw_ties']} draws and {c['draw_losses']} losses "
+            "for the mover. Repeated positions are intentionally counted. This can shift the value "
+            "target distribution independently of policy changes [56].",9.6)
+        p.head("What the comparison can establish",12)
+        p.p("Use separate openings, both colors, the same search budget and exactly the same initial "
+            "adapter. Test the final player only. Report uniform comparisons and losing passes at all "
+            "opportunities, even after a failed screen. The curriculum and the policy change occur "
+            "together. Any effect of either alone remains unidentified. The primary and conditional "
+            "runs would share data and would not be independent replications [54][56].",9.6)
+        if terminal:=data.get("terminal"):
+            from .az_shared import detail
+            for b,d in terminal["terminal_replay"].items():
+                p.p(f"Training pool at block {b}. "+detail(d)+" [56]",8.5)
+    for key in ("az","terminal","numbers"):
         if first:=data.get(key+"_first"):
             az_plots.first_pages(p,first,assets,complete=bool(data.get(key)))
         if r:=data.get(key):
@@ -770,7 +811,8 @@ def manuscript(data,path,assets):
                          f"{a['value']:+.3f}",f"{b['value']:+.3f}"))
         p.table(["Game","Ply","Paired","Prior","Retry","Visits","Prior v","Retry v"],rows,
                 [.11,.09,.13,.12,.12,.17,.13,.13],18,8.5)
-        p.p("Game is the zero-based index in this batch. Paired requires the exact same history. "
+        p.p("The table covers the first interruption. Game is the zero-based index in this batch. "
+            "Paired requires the exact same history. "
             "Prior and retry show the two selected moves and v gives the signed mover prediction. "
             "Visits compares all edge counts, including unplayed moves. A player can make the same "
             "choice despite changes in the search [55].",9.6)

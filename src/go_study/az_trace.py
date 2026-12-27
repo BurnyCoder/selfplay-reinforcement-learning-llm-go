@@ -11,7 +11,7 @@ from .az_reference import Answers, reconstruct
 from .go import replay
 from .records import encoded, read_json, read_lines, write_lines
 from .registry import LOGS, stable_seed
-from .verbal import CFG, NAME
+from .verbal import CFG, NAME, TERMINAL_RUN
 
 TRAIN = "training-search.jsonl.zst"
 MATCH = "evaluation-search.jsonl.zst"
@@ -127,7 +127,15 @@ def audit_search(raw,spec,codec,*,panels=None,rebuild=False):
     if rebuild and not path.is_file():
         source = journal(LOGS/(spec.job.run_id+("" if train else "-evaluation")),codec)
         def selected():
+            shared = train and spec.job.run_id==TERMINAL_RUN
+            if shared:
+                from . import az_shared
+
+                # Every donor row is still replayed below against the copied game and actual seeds.
+                yield from az_shared.first_searches(az_shared.donor(TRAIN))
             for key,group in schedule(raw,spec,panels):
+                if shared and key=="1":
+                    continue
                 game,state = group[0][:2]
                 pointer = key,game,len(state.moves)+1
                 if pointer not in source:

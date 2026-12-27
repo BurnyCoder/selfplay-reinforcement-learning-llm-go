@@ -6,7 +6,7 @@ We retain every optimizer update without subsampling or smoothing.
 """
 from .az_report import identity, link
 from .diagnostics import chart
-from .verbal import NAME
+from .verbal import DIGIT_RUN, NAME, TERMINAL_RUN
 from .visuals import CREAM, GREEN, INK, MINT, MUTED, OCHRE, PAPER, RUST, Sheet, board
 
 LABELS = {"primary":"Final vs start","repeat":"Reserved openings",
@@ -15,7 +15,7 @@ OUTCOMES = {1:"Win",0:"Draw",-1:"Loss"}
 
 
 def title(r):
-    return "Token probabilities" if identity(r)==NAME else "Written scores"
+    return {NAME:"Token probabilities",TERMINAL_RUN:"Terminal replay",DIGIT_RUN:"Written scores"}[identity(r)]
 
 
 def training(r):

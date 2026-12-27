@@ -1,7 +1,7 @@
 """Separate learned vs starting players from both players vs uniform legal play."""
 from .az_report import GIT, link
 from .challenge_report import record
-from .verbal import DIGIT_RUN, NAME
+from .verbal import DIGIT_RUN, NAME, TERMINAL_RUN
 
 FIELDS = ["Training condition","Updates","Vs start, search","Vs start, direct","Start vs bot","Trained vs bot"]
 KEYS = ["label","updates","search","direct","start_uniform","uniform"]
@@ -14,7 +14,11 @@ DESCRIPTION = ("Each cell shows wins / draws / losses for the named player. “S
 def rows(data):
     """Use one row per match panel. Never pool repeat games with the qualifying result."""
     out = []
-    for key,run,title in (("az",NAME,"English, token probabilities"),("numbers",DIGIT_RUN,"English, written scores")):
+    for key,run,title in (("az",NAME,"English, token probabilities"),
+                          ("terminal",TERMINAL_RUN,"English, proven pass targets"),
+                          ("numbers",DIGIT_RUN,"English, written scores")):
+        if key=="terminal" and not data.get(key) and not data.get("terminal_status"):
+            continue
         r = data.get(key) or {}
         panels = r.get("evaluation",{}).get("panels",{})
         first = data.get(key+"_first")

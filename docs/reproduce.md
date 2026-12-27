@@ -18,9 +18,17 @@ For the separate [decoder timing and equivalence check](../reports/reviews/35-de
 
 [Implementation comparison with AlphaZero](../reports/reviews/30-alphazero.md) · [Independent replay](audit.md) · [Settings](../protocol/language.toml)
 
+## Conditional training with proven pass outcomes
+
+If the probability player does not win both scheduled majorities, publish its full evaluation and run this experiment before written scores. Follow the [conditional protocol](../reports/terminal-protocol.md). The [CPU preview](../reports/reviews/57-terminal-implementation.md) can be checked as soon as the primary first block is available.
+
+1. Run `uv run --no-sync go-study az preview --terminal`. With downloaded data, add `--folder PATH` pointing to the probability run folder that contains `blocks/01.jsonl.zst`. This checks the selected examples against [the pre-match record](../results/checks/terminal-projection.json) without generating model outputs.
+2. Keep the primary raw run and exported weights in their original locations. After the trigger, run `uv run --no-sync go-study az train --terminal` or `uv run --no-sync go-study az resume --terminal` for recovery. The first collection and the predictions used by its searches are shared. The learner starts from fresh initialization and generates new second-block games.
+3. Use the same release procedure as for the probability player with `--terminal` on each `az` command. The experiment ID is `dev-language-post-S-terminal-02`. After the training release, run `uv run --no-sync go-study az evaluate --terminal`. The [public audit](audit.md#primary-language-player) uses `uv run --no-sync go-study az verify --public --terminal`.
+
 ## Written move scores and value
 
-Follow the [separate protocol](../reports/numeric-protocol.md) after the primary evaluation is published. Add `--digits` to each `az` command above. The corresponding commands are `uv run --no-sync go-study az train --digits`, `az resume --digits`, `az freeze --digits`, `az verify --digits` and `az evaluate --digits`, with the same `uv run --no-sync go-study` prefix. Use `dev-language-post-N-digits-02` for the pause, publication and play commands. Publish the training results before starting evaluation. The [review](../reports/reviews/43-numeric-implementation.md) describes the checks performed on both the generated tokens and the search.
+Follow the [separate protocol](../reports/numeric-protocol.md) after the primary evaluation and any triggered pass experiment are published. Add `--digits` to each `az` command above. The corresponding commands are `uv run --no-sync go-study az train --digits`, `az resume --digits`, `az freeze --digits`, `az verify --digits` and `az evaluate --digits`, with the same `uv run --no-sync go-study` prefix. Use `dev-language-post-N-digits-02` for the pause, publication and play commands. Publish the training results before starting evaluation. The [review](../reports/reviews/43-numeric-implementation.md) describes the checks performed on both the generated tokens and the search.
 
 For a signed-out CPU audit of either player after release, download its folder from [the public dataset](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay/tree/main/runs). Point `az verify --folder` at the directory containing `config.json` and `blocks`, adding `--digits` for the written scores. Use the same repository revision as the release, with the pinned tokenizer available. This recomputes the games, policy and loss checks. The adapter differences recorded in the release require the adapter exports for independent reproduction.
 

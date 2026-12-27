@@ -9,7 +9,7 @@ import numpy as np
 
 from .records import read_lines
 from .registry import stable_seed
-from .verbal import CFG
+from .verbal import CFG, TERMINAL_RUN
 
 
 def pool(folder, block, current=None):
@@ -24,8 +24,12 @@ def pool(folder, block, current=None):
     return list(games)
 
 
-def draw(games, count, seed, block):
+def draw(games, count, seed, block, run=None):
     """Separate the sampling stream from model initialization, tree search and opening seeds."""
+    if run==TERMINAL_RUN:
+        from . import az_terminal
+
+        return az_terminal.draw(games,count,seed,block)
     ids = [f"{g['id']}/{ply}" for g in games for ply in range(len(g["moves"]))]
     rng = np.random.default_rng(stable_seed(seed,"language-replay",block))
     return [ids[i] for i in rng.integers(len(ids),size=count)]

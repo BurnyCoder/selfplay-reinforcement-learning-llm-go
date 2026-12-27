@@ -4,9 +4,9 @@ from statistics import mean
 from . import az_compare
 from .az_passes import markdown as pass_table
 from .registry import DESIGN, RESULTS, digest
-from .verbal import CFG, DIGIT_RUN, NAME, settings
+from .verbal import CFG, DIGIT_RUN, NAME, TERMINAL_RUN, settings
 
-EXPECTED = "The numeric run requires an evaluated probability player and the identical starting adapter"
+EXPECTED = "The follow-up requires an evaluated probability player and the identical starting adapter"
 
 
 def result_path(run):
@@ -33,7 +33,7 @@ GIT = "https://github.com/"+DESIGN["github"]
 HUB = "https://huggingface.co/datasets/"+DESIGN["hub"]+"/tree/main/runs/"+NAME
 LINK = GIT+"/blob/main/reports/experiments/"+NAME+"/experiment.md"
 EVIDENCE = GIT+"/blob/main/results/language/"+NAME+".json"
-PLAYERS = {NAME:"az",DIGIT_RUN:"numbers"}
+PLAYERS = {NAME:"az",TERMINAL_RUN:"terminal",DIGIT_RUN:"numbers"}
 
 
 def identity(row):
@@ -137,10 +137,14 @@ def files(row,folder):
 def note(row,run=NAME):
     """Show the actual training stage and the preregistered decision, including negative outcomes."""
     if not row:
+        if run==TERMINAL_RUN:
+            return ("Conditional training on proven pass outcomes · starts only after a failed searched "
+                    "majority against the starting Qwen in either primary panel.")
         subject = "Numeric experiment" if run==DIGIT_RUN else "Primary language experiment"
         return subject+" · training and matched results pending."
     rows = row["observed"]["blocks"]
-    subject = "Qwen with written scores" if identity(row)==DIGIT_RUN else "Qwen with token probabilities"
+    subject = {NAME:"Qwen with token probabilities",DIGIT_RUN:"Qwen with written scores",
+               TERMINAL_RUN:"Qwen with proven pass targets and a shared first block"}[identity(row)]
     text = (f"{subject} · {sum(b['games'] for b in rows):,} self-play games, "
             f"{sum(b['positions'] for b in rows):,} positions and {row['training']['updates']:,} LoRA updates.")
     if "evaluation" not in row:
@@ -226,13 +230,18 @@ def brief(row,status=None):
 def card(row,revision):
     """Publish the exact label space, release identity and examples with the LoRA exports."""
     run = identity(row)
-    protocol = "numeric" if run==DIGIT_RUN else "language"
+    protocol = {NAME:"language",DIGIT_RUN:"numeric",TERMINAL_RUN:"terminal"}[run]
+    flag = {NAME:"",DIGIT_RUN:" --digits",TERMINAL_RUN:" --terminal"}[run]
     inputs = "\n\n".join(az_compare.notes(row)) if row.get("selfplay_comparison") else ""
     readout = ("Qwen writes one digit per move and one for the outcome. The legal move scores are "
                "normalized with softmax. Subtract four from the last digit and divide by four to obtain "
                "the value. The backward pass uses a biased straight-through gradient."
                if run==DIGIT_RUN else "Move tokens produce a legal policy. Win probability minus loss "
                "probability gives the value for the mover.")
+    if run==TERMINAL_RUN:
+        readout += (" The first block is shared with the probability experiment. During learning only, "
+                    "we restrict the policy targets using exact pass results and oversample pass decisions "
+                    "early. The new adapter generates fresh second-block games. Both players keep the same search.")
     examples = "\n\n".join(example(x,True) for x in row["observed"]["examples"].values())
     return f"""---
 license: apache-2.0
@@ -259,7 +268,7 @@ Qwen generates an English explanation until the end of its message, without a le
 
 [Method]({GIT}/blob/{revision}/reports/{protocol}-protocol.md) · [Raw games]({HUB.replace(NAME,run)}) · [Results and example distributions]({GIT}/blob/{revision}/results/language/{run}.json)
 
-To audit the release on CPU, run `uv run --no-sync go-study az verify --public{" --digits" if run==DIGIT_RUN else ""}` from [this revision]({GIT}/tree/{revision}). No Qwen weights from the original full decoder are needed. The [verification guide]({GIT}/blob/{revision}/docs/audit.md#primary-language-player) describes what can be reconstructed from the adapters and recorded model outputs.
+To audit the release on CPU, run `uv run --no-sync go-study az verify --public{flag}` from [this revision]({GIT}/tree/{revision}). No Qwen weights from the original full decoder are needed. The [verification guide]({GIT}/blob/{revision}/docs/audit.md#primary-language-player) describes what can be reconstructed from the adapters and recorded model outputs.
 
 ## Recorded self-play
 
@@ -316,6 +325,14 @@ def write(row,folder,status=None,opening=None,early=None,*,run=NAME,first=None,l
     if row and identity(row)!=run:
         raise ValueError("Wrong result for the experiment folder")
     title = "Qwen token probabilities"
+    if run==TERMINAL_RUN:
+        title = "Training on proven pass outcomes"
+        links = ("[Protocol](../../terminal-protocol.md) · [Review](../../reviews/57-terminal-implementation.md) · "
+                 "[Settings](../../../protocol/terminal.toml)")
+        lesson = ("We test whether learning from provably bad and immediately winning passes helps against "
+                  "the same starting Qwen. The first collection is shared. Only its incremental training "
+                  "cost is charged here. After the first updates the new actor plays a separate second block. "
+                  "No pass is banned. All evaluations use the unchanged search on both sides.")
     if run==DIGIT_RUN:
         title = "Written policy scores and value"
         links = ("[Protocol](../../numeric-protocol.md) · [Design review](../../reviews/42-numeric-design.md) · "
@@ -328,6 +345,18 @@ def write(row,folder,status=None,opening=None,early=None,*,run=NAME,first=None,l
              ("Use the released post-trained decoder and a fresh adapter. Every self-play decision for both "
              "colors uses search. AdamW updates LoRA. The [design](../../language-protocol.md) fixes the update schedule, signs, "
              "batch floor, opening separation, decision rule and comparison with uniform legal play.")]
+    if run==TERMINAL_RUN:
+        from . import az_shared
+        from .records import read_json
+
+        preview = read_json(az_shared.PROJECTED)
+        summary = az_shared.note(preview)
+        parts.extend(["## Before training",lesson,*([] if summary in parts[2] else [summary]),
+                      az_shared.detail(preview["sample"]),
+                      "[CPU replay](../../../results/checks/terminal-projection.json)"])
+        if row:
+            for block,counts in row["terminal_replay"].items():
+                parts.append(f"**Actual training pool for block {block}** · "+az_shared.detail(counts))
     if first:
         from . import az_first
         from .az_depth import report as searches
@@ -380,6 +409,9 @@ def write(row,folder,status=None,opening=None,early=None,*,run=NAME,first=None,l
                           ("[Paired searches](../../../results/checks/language-resume.json) · "
                            "[Review](../../reviews/56-language-resume.md)")])
             lesson += "\n\n"+az_restart.note(resume)
+            if az_restart.FOLLOWUP.exists():
+                parts.append(az_restart.followup(read_json(az_restart.FOLLOWUP))+
+                             " [Later worker](../../../results/checks/language-replay.json)")
         if az_depth.PREFIX.exists():
             parts.append(az_depth.prefix_note(read_json(az_depth.PREFIX))+
                          " [Early searches](../../../results/checks/language-search-prefix.json) · "
