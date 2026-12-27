@@ -41,7 +41,7 @@ def test_diagnostics_use_legal_actions_and_include_pass():
     out = digit_summary(Counter(a)+Counter(b),2)
     assert out["distinct"]==1.5 and out["rating_ties"]==out["visit_ties"]==1.
     assert out["constant"]==.5 and out["values"]==[1,0,0,0,0,0,0,0,1]
-    assert a["action_distance"]==a["value_distance"]==4.
+    assert [a["action_distance"],a["value_distance"]]==pytest.approx([4.,4.],abs=1e-14)
     assert b["action_distance"]==pytest.approx((4+2*9/(np.exp(4)+8))/3)
     assert b["value_distance"]==pytest.approx(36/(np.exp(4)+8))
 

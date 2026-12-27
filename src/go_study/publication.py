@@ -206,8 +206,8 @@ def challenge_files(rows,run,root=LOCAL):
 def raw_files(run):
     """No logs or recovery files. Recursively importing the entire work directory is forbidden."""
     folder = LOCAL/run
-    if run==az_report.NAME:
-        return az_report.files(read_json(az_report.RESULT),folder)
+    if run in az_report.PLAYERS:
+        return az_report.files(read_json(az_report.result_path(run)),folder)
     record = read_json(RESULTS/"runs"/(run+".json"))
     include = {k+".json" for k in ("config","model","training","reload")}
     for row in record["training"]["blocks"]:
@@ -334,15 +334,22 @@ Study claims concern the fixed opponent panel. They do not measure human rank or
 """.encode()
 
 
+def published_record(data,run):
+    """A language experiment has its own file and stays outside the registered matrix."""
+    if run in az_report.PLAYERS:
+        return data[az_report.PLAYERS[run]]
+    return next(x for x in data["runs"] if x["id"]==run)
+
+
 def model_files(run,data,revision):
     """Group seeds under the same starting checkpoint and arm, retaining all original exports."""
     from .public_player import repository
     from .training import Workspace
 
-    language = run==az_report.NAME
-    record = read_json(az_report.RESULT if language else RESULTS/"runs"/f"{run}.json")
+    language = run in az_report.PLAYERS
+    record = read_json(az_report.result_path(run) if language else RESULTS/"runs"/f"{run}.json")
     job = record["config"]["job"]
-    item = data["az"] if language else next(x for x in data["runs"] if x["id"]==run)
+    item = published_record(data,run)
     start,arm = job["start"],job["arm"]
     kind = "dev" if not job["band"] else "study"
     repo = repository(job)
@@ -451,7 +458,7 @@ def publish(stage,run=None):
     if (b:=data.get("batches")) and (run is None or run==b["run_id"]):
         files.update(batch_files(data))
     if run:
-        info = data["az"] if run==az_report.NAME else next(x for x in data["runs"] if x["id"]==run)
+        info = published_record(data,run)
         if (stage=="evaluated") != bool(info.get("evaluation")):
             raise ValueError("Run status differs")
         files.update(raw_files(run))

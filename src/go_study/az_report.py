@@ -2,7 +2,7 @@
 from statistics import mean
 
 from .registry import DESIGN, RESULTS, digest
-from .verbal import CFG, NAME, settings
+from .verbal import CFG, DIGIT_RUN, NAME, settings
 
 EXPECTED = "The numeric run requires an evaluated probability player and the identical starting adapter"
 
@@ -31,6 +31,20 @@ GIT = "https://github.com/"+DESIGN["github"]
 HUB = "https://huggingface.co/datasets/"+DESIGN["hub"]+"/tree/main/runs/"+NAME
 LINK = GIT+"/blob/main/reports/experiments/"+NAME+"/experiment.md"
 EVIDENCE = GIT+"/blob/main/results/language/"+NAME+".json"
+PLAYERS = {NAME:"az",DIGIT_RUN:"numbers"}
+
+
+def identity(row):
+    """The examples, published raw directory and checkpoint must refer to the same player."""
+    run = row.get("training",{}).get("run_id",NAME)
+    job = row.get("config",{}).get("job",{})
+    if run not in PLAYERS or job.get("run_id",run)!=run:
+        raise ValueError("Mismatched language result")
+    return run
+
+
+def link(run):
+    return LINK.replace(NAME,run)
 
 
 PAUSE = RESULTS/"checks"/"language-pause.json"
@@ -100,6 +114,7 @@ def names(row):
 
 def files(row,folder):
     """Check release bytes against the frozen manifest immediately before upload."""
+    run = identity(row)
     if set(names(row))!=set(row["files"]):
         raise ValueError("Unexpected language release files")
     result = {}
@@ -107,16 +122,18 @@ def files(row,folder):
         path = folder/name
         if not path.resolve().is_relative_to(folder.resolve()) or path.is_symlink() or digest(path)!=expected:
             raise ValueError("Changed language release file")
-        result["runs/"+NAME+"/"+name] = path
+        result["runs/"+run+"/"+name] = path
     return result
 
 
-def note(row):
+def note(row,run=NAME):
     """Show the actual training stage and the preregistered decision, including negative outcomes."""
     if not row:
-        return "Primary language experiment · training and matched results pending."
+        subject = "Numeric experiment" if run==DIGIT_RUN else "Primary language experiment"
+        return subject+" · training and matched results pending."
     rows = row["observed"]["blocks"]
-    text = (f"Qwen with a reason before search · {sum(b['games'] for b in rows):,} self-play games, "
+    subject = "Qwen with written scores" if identity(row)==DIGIT_RUN else "Qwen with token probabilities"
+    text = (f"{subject} · {sum(b['games'] for b in rows):,} self-play games, "
             f"{sum(b['positions'] for b in rows):,} positions and {row['training']['updates']:,} LoRA updates.")
     if "evaluation" not in row:
         return text+" Equal-search matches and uniform-random comparisons pending."
@@ -154,9 +171,14 @@ def example(x,full=False):
     prompt = "\n\n```text\n"+x["prompt"]+"\n```" if full else ""
     # Quote multiline generated text as data. It must not be interpreted as Markdown or HTML.
     reason = verbatim(x["reason"])
+    if "digits" in x:
+        scores = (f"Move digits A1 through J9, then pass `{x['digits'][:-1]}`. "
+                  f"Outcome digit `{x['digits'][-1]}`")
+    else:
+        scores = "Win / draw / loss " + " / ".join(f"{p:.2%}" for p in x["wdl"])
     return (f"**Eventual {result} for the mover** · `{x['game']}`, turn {x['ply']}."+prompt+
             f"\n\nQwen before search\n\n<pre>{reason}</pre>\n\nFavorite move {x['favorite']}. "
-            f"Win / draw / loss " + " / ".join(f"{p:.2%}" for p in x["wdl"])+
+            scores+
             f". Value {x['value']:+.3f}. Search chose `{x['token']}` ({x['action']}) with "
             f"{x['visits'][x['move']]}/{sum(x['visits'])} visits and {x['policy'][x['move']]:.2%} prior probability.")
 
@@ -165,16 +187,24 @@ def brief(row,status=None):
     """Use the first available example of each outcome, irrespective of how well it reads."""
     text = "**"+(status or note(row))+"**"
     if row:
+        run = identity(row)
         text += "\n\n"+"\n\n".join(example(x) for x in row["observed"]["examples"].values())
         text += (f"\n\nFirst nonempty position per mover result in the last self-play block. "
                  f"The result does not grade the reason or isolate the effect of this move. "
-                 f"[Inputs and measurements]({LINK}) · [All probabilities and visits]({EVIDENCE}) · "
-                 f"[Adapters](https://huggingface.co/{CFG['model']})")
+                 f"[Inputs and measurements]({link(run)}) · [Probabilities and visits]({EVIDENCE.replace(NAME,run)}) · "
+                 f"[Adapters](https://huggingface.co/{settings(run)['model']})")
     return text
 
 
 def card(row,revision):
     """Publish the exact label space, release identity and examples with the LoRA exports."""
+    run = identity(row)
+    protocol = "numeric" if run==DIGIT_RUN else "language"
+    readout = ("Qwen writes one digit per move and one for the outcome. The legal move scores are "
+               "normalized with softmax. Subtract four from the last digit and divide by four to obtain "
+               "the value. The backward pass uses a biased straight-through gradient."
+               if run==DIGIT_RUN else "Move tokens produce a legal policy. Win probability minus loss "
+               "probability gives the value for the mover.")
     examples = "\n\n".join(example(x,True) for x in row["observed"]["examples"].values())
     return f"""---
 license: apache-2.0
@@ -191,11 +221,11 @@ tags:
 
 {note(row)}
 
-These are rank-{DESIGN["training"]["rank"]} LoRA tensors for [the pinned decoder](https://huggingface.co/{DESIGN["post"]["id"]}/tree/{CFG["revision"]}). The [custom loader]({GIT}/blob/{revision}/src/go_study/public_player.py) checks the selected export against its digest. After [setup]({GIT}/blob/{revision}/docs/reproduce.md) run `uv run --no-sync go-study play {NAME} --checkpoint final`. The other exports are `start` and `first`.
+These are rank-{DESIGN["training"]["rank"]} LoRA tensors for [the pinned decoder](https://huggingface.co/{DESIGN["post"]["id"]}/tree/{CFG["revision"]}). The [custom loader]({GIT}/blob/{revision}/src/go_study/public_player.py) checks the selected export against its digest. After [setup]({GIT}/blob/{revision}/docs/reproduce.md) run `uv run --no-sync go-study play {run} --checkpoint final`. The other exports are `start` and `first`.
 
-An English explanation generated until the end of Qwen’s message precedes both token distributions. There is no token limit on the explanation. Root visits train the policy. Win minus loss predicts the signed game result. Search selects one move. Only the adapters learn, using [AdamW](https://docs.pytorch.org/docs/2.16/generated/torch.optim.AdamW.html). No expert or prose labels are used. Single-seed development evidence cannot establish strength across seeds or the truth of the generated text.
+Qwen generates an English explanation until the end of its message, without a length limit. {readout} Root visits train the policy. Signed game results train the value. Search selects one move. Only the adapters learn, using [AdamW](https://docs.pytorch.org/docs/2.16/generated/torch.optim.AdamW.html). No expert or prose labels are used. Single-seed development evidence cannot establish strength across seeds or the truth of the generated text.
 
-[Method]({GIT}/blob/{revision}/reports/language-protocol.md) · [Raw games]({HUB}) · [Results and complete output distributions]({GIT}/blob/{revision}/results/language/{NAME}.json)
+[Method]({GIT}/blob/{revision}/reports/{protocol}-protocol.md) · [Raw games]({HUB.replace(NAME,run)}) · [Results and example distributions]({GIT}/blob/{revision}/results/language/{run}.json)
 
 ## Recorded self-play
 
@@ -229,7 +259,7 @@ def evaluation(ev):
     return "\n".join(text)
 
 
-def write(row,folder,status=None,opening=None,early=None):
+def write(row,folder,status=None,opening=None,early=None,*,run=NAME):
     """Use the same measurements for the experiment index, detailed record and lessons."""
     from .reports import resources, save
 
@@ -239,18 +269,29 @@ def write(row,folder,status=None,opening=None,early=None):
               "in the [first comparison](../head-to-head/experiment.md). We therefore test a player "
               "using only the existing vocabulary. The [separate chat probe](../dev-language-probe-post-A-02/experiment.md) "
               "motivates recording the actual pre-search reason and all outcomes, including truncated answers.")
-    parts = ["# Qwen token probabilities in AlphaZero self-play",links,status or note(row),
+    if row and identity(row)!=run:
+        raise ValueError("Wrong result for the experiment folder")
+    title = "Qwen token probabilities"
+    if run==DIGIT_RUN:
+        title = "Written policy scores and value"
+        links = ("[Protocol](../../numeric-protocol.md) · [Design review](../../reviews/42-numeric-design.md) · "
+                 "[Settings](../../../protocol/numbers.toml)")
+        lesson = ("We test whether scores written in the released vocabulary retain enough precision for search. "
+                  "Tied ratings can hide strong legal choices. The hard digit enters search and the training loss. "
+                  "Expected digits supply a biased gradient. Compare each final adapter with its own start. "
+                  "The [other interface](../../language-protocol.md) uses different openings.")
+    parts = [f"# {title} in AlphaZero self-play",links,status or note(row,run),
              ("Use the released post-trained decoder and a fresh adapter. Every self-play decision for both "
              "colors uses search. AdamW updates LoRA. The [design](../../language-protocol.md) fixes the update schedule, signs, "
              "batch floor, opening separation, decision rule and comparison with uniform legal play.")]
     if opening:
         from .az_opening import markdown
         parts.append(markdown(opening))
-    if PAUSE.exists():
+    if run==NAME and PAUSE.exists():
         from .records import read_json
 
         parts.append(pause_note(read_json(PAUSE))+f" [Evidence](../../../results/checks/{PAUSE.name})")
-    if SCHEDULE.exists():
+    if run==NAME and SCHEDULE.exists():
         from .records import read_json
 
         record = read_json(SCHEDULE)
@@ -265,17 +306,23 @@ def write(row,folder,status=None,opening=None,early=None):
         from .az_diagnostics import table
 
         trace = row["audit"]["replay"]
-        parts.extend([(f"[Frozen record]({EVIDENCE}) · [Raw data]({HUB}) · "
-                      f"[Weights](https://huggingface.co/{CFG['model']})"),
+        errors = trace["maximum_error"]
+        parts.extend([(f"[Frozen record]({EVIDENCE.replace(NAME,run)}) · [Raw data]({HUB.replace(NAME,run)}) · "
+                      f"[Weights](https://huggingface.co/{settings(run)['model']})"),
                       (f"Retained training took {row['training']['seconds']/60:.2f} minutes. "
                       f"The independent CPU loss replay used {trace['examples']:,} examples over "
-                      f"{trace['steps']} updates. Maximum absolute error {trace['maximum_error']:.3g}."),
+                      f"{trace['steps']} updates. Maximum absolute error {max(errors.values()):.3g} over policy, "
+                      "value and summed losses."),
                       "## Training",training_table(row),table(row["observed"]["blocks"])])
+        if run==DIGIT_RUN:
+            parts.append(rating_table(row["observed"]["blocks"]))
         for k in ("training","evaluation"):
             if k in row:
                 if k=="evaluation":
                     parts.append(evaluation(row[k]))
-                parts.append(resources({"id":NAME+" "+k,"resources":row[k]["resources"]}))
+                if k=="training" and row[k].get("reset_count"):
+                    parts.append("Resource readings cover only the last process. Retained time includes saved earlier work.")
+                parts.append(resources({"id":run+" "+k,"resources":row[k]["resources"]}))
         rows = row["observed"]["blocks"]
         lesson += (f"\n\n{sum(r['empty'] for r in rows):,} of {sum(r['positions'] for r in rows):,} "
                    "root responses were empty. Every response includes the natural stop token. A win alone cannot "
@@ -283,7 +330,24 @@ def write(row,folder,status=None,opening=None,early=None):
         parts.extend(["## Examples","First nonempty position per mover outcome from the last block."])
         parts.extend(example(x,True) for x in row["observed"]["examples"].values())
     save(folder/"experiment.md","\n\n".join(parts))
-    save(folder/"learnings.md","# What the language experiment tests\n\n"+(status or note(row))+"\n\n"+lesson+"\n\n"+links)
+    save(folder/"learnings.md","# What the language experiment tests\n\n"+(status or note(row,run))+"\n\n"+lesson+"\n\n"+links)
+
+
+def rating_table(rows):
+    """Show all registered digit diagnostics computed from complete played positions."""
+    out = ["### Written scores on legal moves","",
+           "| Block | Distinct | All equal | Top rating tied | Top visits tied | Mean gap, moves / result | Outcome counts 0 to 8 |",
+           "|---:|---:|---:|---:|---:|---|---|"]
+    for row in rows:
+        a = row["ratings"]
+        counts = " / ".join(map(str,a["values"]))
+        out.append(f"| {row['block']} | {a['distinct']:.2f} | {a['constant']:.1%} | {a['rating_ties']:.1%} | "
+                   f"{a['visit_ties']:.1%} | {a['action_distance']:.3f} / {a['value_distance']:.3f} | {counts} |")
+    out.extend(["","Each root counts once. Distinct is the mean number of different ratings on legal moves "
+                "including pass. A tie means at least two actions shared the maximum. Gap is absolute distance "
+                "from the expected digit, averaged over legal moves within each position or measured on the "
+                "outcome digit, in units of one digit. Outcome counts are raw totals."])
+    return "\n".join(out)
 
 
 def training_table(row):
