@@ -64,7 +64,7 @@ def observe(state,move,d,seed,trials):
             "visited":choices*int(np.count_nonzero(counts)),"legal":choices*len(d["legal"])}
 
 
-def inspect(folder,record,measure=None):
+def inspect(folder,record,measure=None,*,selected_measure=None):
     """Bind the calculation to the exact public trajectory and selected training sample."""
     cfg = record["config"]
     job = Job(**cfg["job"])
@@ -105,7 +105,10 @@ def inspect(folder,record,measure=None):
                 or training["roots"]!=block["examples"] or predicted!=block["evaluations"]):
             raise ValueError("Incomplete decision record")
         # Optional analyses receive only complete, replayed and checksum-verified games.
-        if measure is not None:
+        if selected_measure is not None:
+            rows.append({"block":b,"sha256":block["raw_sha256"],"selection":block["selection_sha256"],
+                         **selected_measure(games,selected)})
+        elif measure is not None:
             rows.append({"block":b,"sha256":block["raw_sha256"],**measure(games)})
         else:
             rows.append({"block":b,"sha256":block["raw_sha256"],"all":dict(total),
