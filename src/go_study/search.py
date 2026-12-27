@@ -12,7 +12,6 @@ import numpy as np
 
 from .go import State
 from .registry import DESIGN
-from .verbal import CFG as AZ
 
 CFG = DESIGN["search"]
 
@@ -84,17 +83,8 @@ class Node:
         low, high = min(self.mean, safe.min()), max(self.mean, safe.max())
         return np.where(self.visits, (self.q - low) / max(high-low, 1e-8), 0.)
 
-    def az_scores(self, prior, root):
-        """Silver et al. Science supplementary methods p.17. See reports/reviews/30-alphazero.md."""
-        # The initial expansion of a child counted one simulation. A new root has none.
-        n = self.count + int(not root)
-        c = AZ["pb_init"] + math.log1p((n+1)/AZ["pb_base"])
-        return self.q + c*prior*math.sqrt(n)/(self.visits+1)
-
-    def puct(self, prior, rng, *, raw=False, root=False):
-        """Choose the prior leader on the initially tied, zero-visit AlphaZero root."""
-        if raw:
-            return tied_max(prior if root and not self.count else self.az_scores(prior,root), rng)
+    def puct(self, prior, rng):
+        """Keep the original Mctx scaling in the earlier protocol."""
         t = 1 + self.count
         c = CFG["pb_init"] + math.log1p((t+1) / CFG["pb_base"])
         return tied_max(self.scaled() + c * math.sqrt(t) * prior / (1 + self.visits), rng)
@@ -141,9 +131,9 @@ class Tree:
         self.evaluations = 1
         n = len(root.actions)
         self.prior = root.prior
-        if kind in ("puct", "alphazero") and train:
-            fraction = (AZ if kind=="alphazero" else CFG)["noise_fraction"]
-            alpha = AZ["dirichlet_alpha"] if kind=="alphazero" else CFG["concentration"]/n
+        if kind=="puct" and train:
+            fraction = CFG["noise_fraction"]
+            alpha = CFG["concentration"]/n
             eta = self.rng.dirichlet(np.full(n, alpha))
             self.prior = (1 - fraction)*root.prior + fraction*eta
         if kind == "gumbel":
@@ -160,9 +150,8 @@ class Tree:
         node = self.root
         path = []
         while True:
-            if self.kind in ("puct", "alphazero"):
-                i = node.puct(self.prior if node is self.root else node.prior, self.rng,
-                              raw=self.kind=="alphazero", root=node is self.root)
+            if self.kind=="puct":
+                i = node.puct(self.prior if node is self.root else node.prior, self.rng)
             elif node is self.root:
                 i = self.candidate(self.schedule[node.count])
             else:
@@ -177,6 +166,13 @@ class Tree:
                 return state, path
             node = child
 
+    def complete(self, path, child):
+        """Attach a batched prediction to the exact path that requested it."""
+        parent, idx = path[-1]
+        parent.children[idx] = child
+        self.evaluations += 1
+        backup(path, child.value)
+
     def decide(self):
         """Training samples from visits in PUCT. Gumbel acting and target use different formulas."""
         r = self.root
@@ -185,11 +181,9 @@ class Tree:
         else:
             if r.count != self.trials or r.visits.sum() != self.trials:
                 raise RuntimeError("Search traversal budget mismatch")
-            if self.kind in ("puct", "alphazero"):
+            if self.kind=="puct":
                 target = r.visits / self.trials
-                # The cutoff changes how an action is played. It never makes the visit target one-hot.
-                sample = self.train and (self.kind!="alphazero" or len(r.state.moves)<AZ["sampling_moves"])
-                move = self.rng.choice(len(target), p=target) if sample else tied_max(r.visits,self.rng)
+                move = self.rng.choice(len(target), p=target) if self.train else tied_max(r.visits,self.rng)
             else:
                 target = r.improved()
                 move = self.candidate(r.visits.max())
@@ -221,8 +215,13 @@ def choose(states: list[State], predict, seeds, kind="puct", train=False, trials
     trials = CFG["simulations"] if trials is None else trials
     if trials < 1:
         raise ValueError("Positive simulation count required")
-    trees = [Tree(node, seed, kind, train, trials)
-             for node, seed in zip(expand(states, predict), seeds, strict=True)]
+    roots = zip(expand(states,predict),seeds,strict=True)
+    if kind=="alphazero":
+        from .az_search import AlphaTree
+
+        trees = [AlphaTree(node,seed,train,trials) for node,seed in roots]
+    else:
+        trees = [Tree(node,seed,kind,train,trials) for node,seed in roots]
     for _ in range(trials if kind != "direct" else 0):
         pending = []
         for tree in trees:
@@ -232,8 +231,5 @@ def choose(states: list[State], predict, seeds, kind="puct", train=False, trials
         if pending:
             nodes = expand([s for _, s, _ in pending], predict)
             for (tree, _, path), child in zip(pending, nodes, strict=True):
-                parent, idx = path[-1]
-                parent.children[idx] = child
-                tree.evaluations += 1
-                backup(path, child.value)
+                tree.complete(path,child)
     return [tree.decide() for tree in trees]

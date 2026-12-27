@@ -7,16 +7,18 @@
 
 https://github.com/michaelnny/alpha_zero/blob/41ec8d65b3db3ef94949e006f25475c0a4624bb0/alpha_zero/core/mcts_v2.py#L56-L298
 The MIT notice is in hu_mcts.LICENSE. See reports/reviews/31-upstream.md for changes.
+Modified for float64 rewards, integer visits, explicit ties and seeded legal root noise.
+The prior and backup still use the original child-to-move sign convention.
 """
 
 import collections
 import math
-from typing import Any, Mapping
+from typing import Any
 
 import numpy as np
 
 
-class DummyNode(object):
+class DummyNode:
     """A place holder to make computation possible for the root node."""
 
     def __init__(self):
@@ -31,8 +33,8 @@ class Node:
     def __init__(
         self,
         to_play: int,
-        num_actions: np.ndarray,
-        move: int = None,
+        num_actions: int,
+        move: int | None = None,
         parent: Any = None,
     ) -> None:
         """
@@ -50,14 +52,12 @@ class Node:
         self.num_actions = num_actions
         self.is_expanded = False
 
-        self.child_W = np.zeros(num_actions, dtype=np.float32)
-        self.child_N = np.zeros(num_actions, dtype=np.float32)
-        self.child_P = np.zeros(num_actions, dtype=np.float32)
+        self.child_W = np.zeros(num_actions, dtype=np.float64)
+        self.child_N = np.zeros(num_actions, dtype=np.int32)
+        self.child_P = np.zeros(num_actions, dtype=np.float64)
 
-        self.children: Mapping[int, Node] = {}
+        self.children: dict[int, Node] = {}
 
-        # Number of virtual losses on this node, only used in 'parallel_uct_search'
-        self.losses_applied = 0
 
     def child_U(self, c_puct_base: float, c_puct_init: float) -> np.ndarray:
         """Returns a 1D numpy.array contains prior score for all child."""
@@ -89,17 +89,7 @@ class Node:
     def W(self, value):
         self.parent.child_W[self.move] = value
 
-    @property
-    def Q(self):
-        """Returns the mean action value Q(s, a)."""
-        if self.parent.child_N[self.move] > 0:
-            return self.parent.child_W[self.move] / self.parent.child_N[self.move]
-        else:
-            return 0.0
 
-    @property
-    def has_parent(self) -> bool:
-        return isinstance(self.parent, Node)
 
 
 def best_child(
@@ -108,6 +98,7 @@ def best_child(
     c_puct_base: float,
     c_puct_init: float,
     child_to_play: int,
+    choose_max,
 ) -> Node:
     """Returns best child node with maximum action value Q plus an upper confidence bound U.
     And creates the selected best child node if not already exists.
@@ -119,6 +110,7 @@ def best_child(
         c_puct_base: a float constant determining the level of exploration.
         c_puct_init: a float constant determining the level of exploration.
         child_to_play: the player id for children nodes.
+        choose_max: a local seeded tie breaker over masked scores.
 
     Returns:
         The best child node corresponding to the UCT score.
@@ -138,7 +130,10 @@ def best_child(
     # Exclude illegal actions, note in some cases, the max ucb_scores may be zero.
     ucb_scores = np.where(legal_actions == 1, ucb_scores, -9999)
 
-    move = np.argmax(ucb_scores)
+    # The unvisited root has zero exploration bonus on every edge. Use its prior for that tie.
+    if not node.N:
+        ucb_scores = np.where(legal_actions, node.child_P, -np.inf)
+    move = choose_max(ucb_scores)
 
     assert legal_actions[move] == 1
 
@@ -186,7 +181,7 @@ def backup(node: Node, value: float) -> None:
     """
 
     if not isinstance(value, float):
-        raise ValueError(f'Expect `value` to be a float type, got {type(value)}')
+        raise TypeError(f'Expect `value` to be a float type, got {type(value)}')
 
     while isinstance(node, Node):
         node.N += 1
@@ -195,13 +190,14 @@ def backup(node: Node, value: float) -> None:
         value = -1 * value
 
 
-def add_dirichlet_noise(node: Node, legal_actions: np.ndarray, eps: float = 0.25, alpha: float = 0.03) -> None:
+def add_dirichlet_noise(node: Node, legal_actions: np.ndarray, rng, eps: float = 0.25, alpha: float = 0.03) -> None:
     """Add dirichlet noise to a given node.
 
     Args:
         node: the root node we want to add noise to.
         legal_actions: a 1D bool numpy.array mask for all actions,
             where `1` represents legal move and `0` represents illegal move.
+        rng: a distinct random generator per tree.
         eps: epsilon constant to weight the priors vs. dirichlet noise.
         alpha: parameter of the dirichlet noise distribution.
 
@@ -219,8 +215,9 @@ def add_dirichlet_noise(node: Node, legal_actions: np.ndarray, eps: float = 0.25
     if not isinstance(alpha, float) or not 0.0 <= alpha <= 1.0:
         raise ValueError(f'Expect `alpha` to be a float in the range [0.0, 1.0], got {alpha}')
 
-    alphas = np.ones_like(legal_actions) * alpha
-    noise = legal_actions * np.random.dirichlet(alphas)
+    # OpenSpiel MCTSBot._apply_tree_policy draws on legal edges only, keeping the full mass.
+    noise = np.zeros_like(node.child_P)
+    noise[legal_actions] = rng.dirichlet(np.full(np.count_nonzero(legal_actions), alpha))
 
     node.child_P = node.child_P * (1 - eps) + noise * eps
 
