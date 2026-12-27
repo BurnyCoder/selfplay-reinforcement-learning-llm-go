@@ -1,6 +1,6 @@
 # Could the player anticipate a win?
 
-Search predicted self-play outcomes with lower mean squared error than the network alone in 12 of 12 blocks over full games and 7 of 12 in the opening. A second pass would have won immediately in 983 positions. Search visited pass in 500 and the player chose it in 486. Taking the first winning second pass for either side would have changed 69 of 1,168 results. The player with that opportunity later drew 36 games and lost 33. This replay measures decisions in the recorded games. Playing strength requires separate matches.
+Search predicted self-play outcomes with lower mean squared error than the network alone in 16 of 16 blocks over full games and 10 of 16 in the opening. A second pass would have won immediately in 1,160 positions. Search visited pass in 652 and the player chose it in 638. Taking the first winning second pass for either side would have changed 69 of 1,728 results. The player with that opportunity later drew 36 games and lost 33. This replay measures decisions in the recorded games. Playing strength requires separate matches.
 
 [Method and timeline](../../reviews/10-development-values.md) · [Block records](../../../results/checks/pilot-values.json) · [Verify after release](../../../docs/audit.md#outcome-predictions-and-second-passes)
 
@@ -24,8 +24,12 @@ The network predicts a signed outcome. Search averages it with the outcomes back
 | 10 | 128 | 63 | 21 | 44 | 0 | 3,148 | 1,280 | 0.656250 | 0.548584 | 0.520404 | 0.399640 | 0.610476 | 0.527500 |
 | 11 | 128 | 50 | 26 | 52 | 0 | 3,098 | 1,280 | 0.593750 | 0.558594 | 0.510268 | 0.393038 | 0.528592 | 0.537410 |
 | 12 | 128 | 45 | 13 | 70 | 0 | 3,089 | 1,280 | 0.453125 | 0.390625 | 0.428545 | 0.319923 | 0.414783 | 0.408634 |
+| 13 | 128 | 46 | 12 | 70 | 0 | 3,156 | 1,280 | 0.453125 | 0.382568 | 0.344716 | 0.284649 | 0.382525 | 0.376807 |
+| 14 | 144 | 34 | 34 | 76 | 0 | 3,408 | 1,440 | 0.472222 | 0.472222 | 0.437087 | 0.368008 | 0.478459 | 0.460420 |
+| 15 | 144 | 37 | 53 | 54 | 0 | 3,406 | 1,440 | 0.625000 | 0.612654 | 0.468174 | 0.394166 | 0.602662 | 0.572252 |
+| 16 | 144 | 39 | 27 | 78 | 0 | 3,405 | 1,440 | 0.458333 | 0.451389 | 0.438233 | 0.379436 | 0.533752 | 0.613955 |
 
-Opening means the first 10 moves or the whole game if shorter. The table covers 40,680 moves before sampling for training. A higher draw rate improves the zero reference automatically. Positions and playing policies change between blocks. A reduction in these errors alone cannot demonstrate learning.
+Opening means the first 10 moves or the whole game if shorter. The table covers 54,055 moves before sampling for training. A higher draw rate improves the zero reference automatically. Positions and playing policies change between blocks. A reduction in these errors alone cannot demonstrate learning.
 
 ## What would a second pass do?
 
@@ -45,6 +49,10 @@ A pass immediately after another pass ends the game. Counts below are decisions 
 | 10 | 72 / 64 / 63 / 0 | 107 / 78 / 44 / 0 | 763 / 109 / 21 / 0 | 43 |
 | 11 | 55 / 52 / 50 / 0 | 100 / 82 / 52 / 0 | 756 / 135 / 26 / 0 | 49 |
 | 12 | 58 / 45 / 45 / 0 | 115 / 76 / 70 / 0 | 760 / 51 / 13 / 0 | 62 |
+| 13 | 51 / 44 / 44 / 0 | 115 / 77 / 70 / 0 | 766 / 61 / 14 / 0 | 65 |
+| 14 | 36 / 33 / 33 / 0 | 110 / 84 / 76 / 0 | 857 / 66 / 35 / 0 | 69 |
+| 15 | 43 / 37 / 37 / 0 | 90 / 63 / 54 / 0 | 852 / 75 / 53 / 0 | 51 |
+| 16 | 47 / 38 / 38 / 0 | 112 / 79 / 78 / 0 | 859 / 76 / 28 / 0 | 63 |
 
 ## Count each game once
 
@@ -64,6 +72,10 @@ At the first opportunity for either color to win by ending play, replace the act
 | 10 | 65 | 55 | 8 | 0 | 0 |
 | 11 | 78 | 45 | 5 | 0 | 0 |
 | 12 | 83 | 34 | 11 | 0 | 0 |
+| 13 | 82 | 41 | 5 | 0 | 0 |
+| 14 | 111 | 31 | 2 | 0 | 0 |
+| 15 | 107 | 31 | 6 | 0 | 0 |
+| 16 | 105 | 32 | 7 | 0 | 0 |
 
 This exploratory rule applies to the saved prefix only. The result of alternative play after declining a drawn or losing pass is unknown. The [registered player](../../preregistration.md) does not have this intervention. [Explore each block](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#valueReplay).
 

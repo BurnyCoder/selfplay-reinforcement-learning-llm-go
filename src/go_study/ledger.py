@@ -1,4 +1,7 @@
 """Human-readable tables computed only from the registered design and checked game records."""
+from itertools import groupby
+from statistics import mean
+
 from .calibration import budget
 from .registry import DESIGN
 
@@ -110,6 +113,31 @@ def timing_table(records):
                       "Duration estimates must also include any extra groups needed to fill a block.")])
     else:
         lines.extend(["","The registered fallback requires another timing measurement."])
+    return "\n".join(lines)
+
+
+def learning_table(row):
+    """Keep the changing actor and its search teacher distinct in the reported minibatch means."""
+    if not row.get("metrics"):
+        return ""
+    lines = ["## Fitting the policy and value","",
+             "| Block | Updates | Total loss | Policy | Value MSE | KL | Network entropy | Target entropy | Top agreement |",
+             "|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    keys = ("loss","policy","value_mse","kl","entropy","target_entropy")
+    for block,updates in groupby(row["metrics"],key=lambda step:step["block"]):
+        steps = list(updates)
+        cells = " | ".join(f"{mean(m[key] for m in steps):.3f}" for key in keys)
+        agreement = mean(m["top1"] for m in steps)
+        lines.append(f"| {block} | {len(steps)} | {cells} | {agreement:.1%} |")
+    lines += ["",("Each cell averages the recorded minibatch means within a block. "
+                  "The [total loss](../../../src/go_study/learning.py) adds policy cross-entropy to the mean "
+                  "squared error (MSE) of the signed outcome estimate. [Entropy](https://docs.scipy.org/doc/"
+                  "scipy/reference/generated/scipy.stats.entropy.html) measures how spread out the legal move "
+                  "probabilities are, in nats. KL measures divergence from the target to the network. "
+                  "It equals policy cross-entropy minus target entropy before rounding. Top agreement compares "
+                  "the most likely legal moves, taking the [first maximum](https://docs.pytorch.org/docs/2.16/"
+                  "generated/torch.argmax.html) on ties. Agreement is a training measure, distinct from win rate. "
+                  "Both the positions and the targets can change between blocks.")]
     return "\n".join(lines)
 
 

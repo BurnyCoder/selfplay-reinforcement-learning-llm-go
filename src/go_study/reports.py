@@ -5,7 +5,7 @@ from statistics import mean
 from .analysis import check_panel_summary, study
 from .contrasts import report as paired_report
 from .evidence import frames
-from .ledger import block_table, match_table, pilot_table, runtime_table, timing_table
+from .ledger import block_table, learning_table, match_table, pilot_table, runtime_table, timing_table
 from .progress import HISTORY, history_text, scenarios, status_text
 from .records import read_json, write_json
 from .recovery import SUMMARY
@@ -301,6 +301,8 @@ The player has {row['trainable']:,} trainable entries out of {row['parameters']:
 ## Training blocks
 
 {block_table(row)}
+
+{learning_table(row)}
 
 {details}
 """)

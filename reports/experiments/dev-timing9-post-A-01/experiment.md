@@ -46,3 +46,13 @@ Positions include all completed game moves. Selected positions enter optimizatio
 | 3 | 5 / 5 / 6 | 180 | 0 | 1.133 |
 
 Root support counts distinct actions visited in a search, averaged across decisions. A two-move game ends with two immediate passes. These observations describe how the data were generated. Self-play results cannot measure improvement over a fixed opponent.
+
+## Fitting the policy and value
+
+| Block | Updates | Total loss | Policy | Value MSE | KL | Network entropy | Target entropy | Top agreement |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 33 | 4.319 | 3.283 | 1.036 | 2.827 | 2.828 | 0.456 | 9.3% |
+| 2 | 24 | 3.899 | 3.031 | 0.867 | 2.702 | 2.938 | 0.329 | 21.8% |
+| 3 | 25 | 3.537 | 2.729 | 0.808 | 2.675 | 2.734 | 0.054 | 29.0% |
+
+Each cell averages the recorded minibatch means within a block. The [total loss](../../../src/go_study/learning.py) adds policy cross-entropy to the mean squared error (MSE) of the signed outcome estimate. [Entropy](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.entropy.html) measures how spread out the legal move probabilities are, in nats. KL measures divergence from the target to the network. It equals policy cross-entropy minus target entropy before rounding. Top agreement compares the most likely legal moves, taking the [first maximum](https://docs.pytorch.org/docs/2.16/generated/torch.argmax.html) on ties. Agreement is a training measure, distinct from win rate. Both the positions and the targets can change between blocks.

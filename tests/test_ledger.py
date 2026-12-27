@@ -19,6 +19,21 @@ def test_timing_report_separates_board_calculation_and_position_rate():
     assert "20,000" in table and "5 / 1 / 10" in table
 
 
+def test_policy_fit_averages_and_sample_weights_are_separate_from_scores():
+    """The policy and its target can move in opposite directions. A last minibatch would hide it."""
+    from go_study.ledger import learning_table
+
+    first = {"block":1,"loss":2.0,"policy":1.5,"value_mse":.5,"kl":1.,"top1":.25,
+             "entropy":1.2,"target_entropy":.5}
+    second = {"block":1,"loss":1.,"policy":.9,"value_mse":.1,"kl":.2,"top1":.75,
+              "entropy":.6,"target_entropy":.7}
+    table = learning_table({"metrics":[first,second,first|{"block":2}]})
+    assert "| 1 | 2 | 1.500 | 1.200 | 0.300 | 0.600 | 0.900 | 0.600 | 50.0% |" in table
+    assert "| 2 | 1 | 2.000 | 1.500 | 0.500 | 1.000 | 1.200 | 0.500 | 25.0% |" in table
+    assert "win rate" in table
+    assert not learning_table({"metrics":[]})
+
+
 def test_show_search_first_and_keep_sensitivity_denominator_explicit():
     ids = [{"match_seed":2*k+(color==1),"opponent":bot,"opening_id":0,"color":color}
            for k,bot in enumerate(DESIGN["evaluation"]["settings"]) for color in (-1,1)]
