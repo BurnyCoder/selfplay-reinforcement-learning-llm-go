@@ -577,6 +577,10 @@ def manuscript(data,path,assets):
         from .decision_report import manuscript as trace_page
 
         trace_page(p,data["decisions"],assets)
+    if u:=data.get("uniform_audit"):
+        from .uniform_report import paper as uniform_page
+
+        uniform_page(p,u,assets)
     if data.get("duel"):
         from .duel_report import note as duel_note
         from .language_report import manuscript as language_page

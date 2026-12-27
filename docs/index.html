@@ -29,6 +29,13 @@
       <p class="small" id="progressNote">Reading verified results…</p>
     </div>
   </div>
+  <section id="checkpointTable" aria-labelledby="compareTitle" hidden>
+    <div class="kicker">Wins / draws / losses · 9×9</div>
+    <h2 id="compareTitle">Can trained Qwen beat its starting checkpoint?</h2>
+    <div id="comparisons" class="table" tabindex="0"></div>
+    <p id="comparisonNote" class="small"></p>
+    <p><a href="#randomPlay">Why could it lose to a random bot?</a> · <a href="#firstBlock">See the first training block</a></p>
+  </section>
   <section id="primary" aria-labelledby="primaryTitle">
     <div class="kicker">Primary experiment · Qwen3.5-0.8B · Post-trained</div>
     <h2 id="primaryTitle">One reason, two predictions, one move</h2>
@@ -371,6 +378,24 @@
       </div>
       <p class="small">Every game ends after two passes. The margin includes komi. A result against these initial weights cannot establish strength against other opponents.
         <a id="duelReport" href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/head-to-head/experiment.md">All openings and color scores ↗</a></p>
+    </div>
+    <div id="randomPlay" class="chart" hidden>
+      <div class="kicker">Earlier post-trained Qwen · Go heads</div>
+      <h3>Why could it lose to a random bot?</h3>
+      <p id="randomNote"></p>
+      <div id="randomCounts" class="table" tabindex="0"></div>
+      <p class="small">Pass counts exclude fixed openings and forced moves. Expected is the sum of the
+        chances of passing if an action were drawn uniformly at each Qwen turn. Behind and Capture count
+        passes while trailing on area or with a legal capture. Those descriptions can apply to the same turn.</p>
+      <p id="randomStory"></p>
+      <div class="bar"><label>Black <select id="randomChoice"></select></label></div>
+      <div class="matchedCase duelGrid">
+        <div><strong>White has just passed</strong><div id="randomOriginal"></div></div>
+        <div><strong id="randomTitle"></strong><div id="randomBoard"></div></div>
+      </div>
+      <p id="randomScore" aria-live="polite"></p>
+      <p class="small" id="randomMath"></p>
+      <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/50-uniform.md">Check the calculation and its limits ↗</a>
     </div>
     <div id="captureReplay" class="chart" hidden>
       <div class="kicker">Checkpoint matches · Search on both sides</div>

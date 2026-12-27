@@ -2,6 +2,9 @@
 
 **The goal is for Qwen trained by self-play reinforcement learning with Monte Carlo tree search (MCTS) to beat the same Qwen before Go training.** Both sides get the same search budget. They play each opening twice and swap colors. We retest the first trained checkpoint to win a majority of the games on a fresh set of openings. [Run plan](reports/runs.md#one-reason-and-one-move) · [Decision rule](reports/language-protocol.md#question-and-decision).
 
+<!-- begin checkpoint-results -->
+<!-- end checkpoint-results -->
+
 ## Primary experiment · Qwen as AlphaZero’s network
 
 **Qwen explains how it would approach the board in English, then its own vocabulary supplies both predictions that [AlphaZero](https://arxiv.org/pdf/1712.01815#page=3) needs.** On each new position, the model estimates which moves look promising and how well the player to move will do. Tree search uses both and plays **one move**. This happens for both colors during training, starting with [post-trained Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B).

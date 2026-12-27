@@ -572,7 +572,53 @@ function passExamples(examples) {
   panel.hidden=false;
 }
 
+// Both the published table and the board views come from the offline replay of archived matches.
+function evidenceGrid(id,headers,rows,links=[]){
+  const grid=make("table"),head=grid.createTHead().insertRow(),body=grid.createTBody();
+  for(const name of headers)head.append(make("th",name));
+  rows.forEach((row,i)=>{
+    const line=body.insertRow();
+    row.forEach((value,k)=>{
+      const cell=line.insertCell();
+      if(k===0&&links[i]){
+        const a=make("a",value);
+        a.href=links[i];
+        cell.append(a);
+      }else cell.textContent=value;
+    });
+  });
+  el(id).replaceChildren(grid);
+}
+
+function showMatches(m,d){
+  if(m){
+    evidenceGrid("comparisons",m.fields,m.rows.map(r=>m.keys.map(k=>r[k])),m.rows.map(r=>r.url));
+    put("comparisonNote",m.description+" A dash means no separate score in this row.");
+    el("checkpointTable").hidden=false;
+  }
+  if(!d)return;
+  put("randomNote",d.note);
+  put("randomStory",d.story);
+  put("randomMath",d.check);
+  evidenceGrid("randomCounts",["Qwen","W/D/L","Qwen passes","Bot passes","Expected","Behind","Capture"],d.rows);
+  const t=d.trial,picker=el("randomChoice");
+  picker.replaceChildren(new Option("Pass · played","0"));
+  t.choices.forEach((p,i)=>picker.add(new Option(p.action+" · legal capture",String(i+1))));
+  draw(t,"randomOriginal",false);
+  picker.onchange=()=>{
+    const r=t.choices[picker.selectedIndex-1];
+    draw(r||t,"randomBoard",false);
+    put("randomTitle",r?"After "+r.action+" · hypothetical":"After Black passes · observed");
+    put("randomScore",r?
+      "Black captures "+r.captures+". Current Black area margin "+sign(r.margin,0)+". White would play next. The eventual winner is unknown.":
+      "Black loses by "+(-t.margin)+" points. Two consecutive passes end the game.");
+  };
+  picker.onchange();
+  el("randomPlay").hidden=false;
+}
+
 function populate(){
+  showMatches(data.matches_summary,data.uniform_audit);
   passExamples(data.early_passes);
   if(data.primary_status)put("primaryStatus",data.primary_status);
   if(data.early_searches){
