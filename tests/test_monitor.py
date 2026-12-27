@@ -25,6 +25,28 @@ def test_monitor_reports_real_errors_but_tolerates_disconnected_tabs(tmp_path,ca
                 assert not output
 
 
+def test_explicit_close_delivers_the_full_response_and_reconnects(tmp_path):
+    """A short-lived HTTP/1.1 request must not leave the client holding an unusable socket."""
+    from go_study.monitor import SITE
+
+    with server(0,tmp_path/"unused.json") as service:
+        worker = threading.Thread(target=service.serve_forever,daemon=True)
+        worker.start()
+        client = http.client.HTTPConnection("127.0.0.1",service.server_port,timeout=5)
+        try:
+            for path in ("/index.html","/data/study.json"):
+                client.request("GET",path,headers={"Connection":"close"})
+                with client.getresponse() as response:
+                    assert response.status==200
+                    assert response.getheader("Connection")=="close" and response.will_close
+                    assert response.read()==(SITE/path[1:]).read_bytes()
+                assert client.sock is None
+        finally:
+            client.close()
+            service.shutdown()
+            worker.join(timeout=3)
+
+
 def test_live_and_no_private_exports(tmp_path):
     file = tmp_path/"live.json"
     file.write_text('{"run_id":"scripted"}',encoding="utf-8")
