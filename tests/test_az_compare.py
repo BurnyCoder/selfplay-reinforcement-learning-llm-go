@@ -71,3 +71,28 @@ def test_known_loss_can_lead_visits_but_not_be_sampled():
     out = pass_counts([game])
     assert out["lose"]==2 and out["lead"]==2 and out["played"]==1
     assert out["win"]==0 and out["won"]==0
+
+def test_matching_plots_and_shared_counts_reach_the_public_outputs(tmp_path):
+    import pymupdf
+    from test_az_plots import release
+
+    from go_study import az_plots, az_report
+    from go_study.paper import Paper
+    from go_study.verbal import NAME
+
+    sample = release(NAME,True)
+    p = predictions([{"key":["1"],"answers":[row(.1,-1.),row(.9,1.,label="also")]},
+                     {"key":["2"],"answers":[row(.8,.3),row(.1,.5,label="also")]}])
+    assert len(p["points"])==p["count"]==2
+    stage = {"shared":p,"passes":[pass_counts([]),pass_counts([])]}
+    sample.update(selfplay_comparison=stage,opening_comparison={"primary":p,"repeat":p})
+    az_plots.save(sample,tmp_path)
+    assert (tmp_path/f"shared-{NAME}.png").exists()
+    paper = Paper(tmp_path/"analysis.pdf","27 December 2026")
+    az_plots.pages(paper,sample,tmp_path)
+    paper.finish()
+    with pymupdf.open(tmp_path/"analysis.pdf") as doc:
+        assert len(doc)==4 and "shared inputs" in " ".join(page.get_text() for page in doc)
+    for result in (az_report.brief(sample),az_report.card(sample,"a"*40)):
+        assert "2 shared inputs" in result and "first block" in result.lower()
+        assert "primary openings" in result.lower() and "reserve openings" in result.lower()
