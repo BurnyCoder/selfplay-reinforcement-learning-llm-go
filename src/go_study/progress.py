@@ -97,7 +97,11 @@ def snapshot(live):
 
 def capture(source=LOGS/"live.json",path=HISTORY):
     """A repeat read of a single event never adds another observation."""
-    row = snapshot(read_json(source))
+    from .az_progress import attach
+
+    live = read_json(source)
+    row = snapshot(live)
+    attach(row,live["starting"]["settings"])
     items = read_json(path) if path.exists() else []
     if not items or items[-1]!=row:
         if items and datetime.fromisoformat(row["at"])<=datetime.fromisoformat(items[-1]["at"]):
@@ -139,6 +143,10 @@ def status_text(row,brief=False):
             ("cpu_percent","CPU","%"),("ram_gib","system RAM"," GiB")) if r.get(k) is not None]
         if parts:
             text += f" At {r['elapsed_s']/60:.1f} min in this process, "+", ".join(parts)+"."
+    if "selfplay" in row:
+        from .az_progress import render
+
+        text += render(row["selfplay"],brief)
     if not brief and (p:=row.get("pace")):
         noun = "block" if p["sample"]==1 else "blocks"
         text += (f" At {p['mean_seconds']/60:.1f} min per self-play block over {p['sample']} completed "

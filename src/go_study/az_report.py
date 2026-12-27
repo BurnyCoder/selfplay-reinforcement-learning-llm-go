@@ -240,13 +240,15 @@ def write(row,folder,status=None,opening=None,early=None):
 
         parts.append(paired_passes(early["games"],full=True))
     if row:
+        from .az_diagnostics import table
+
         trace = row["audit"]["replay"]
         parts.extend([(f"[Frozen record]({EVIDENCE}) · [Raw data]({HUB}) · "
                       f"[Weights](https://huggingface.co/{CFG['model']})"),
                       (f"Retained training took {row['training']['seconds']/60:.2f} minutes. "
                       f"The independent CPU loss replay used {trace['examples']:,} examples over "
                       f"{trace['steps']} updates. Maximum absolute error {trace['maximum_error']:.3g}."),
-                      "## Training",training_table(row)])
+                      "## Training",training_table(row),table(row["observed"]["blocks"])])
         for k in ("training","evaluation"):
             if k in row:
                 if k=="evaluation":
