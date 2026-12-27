@@ -318,7 +318,9 @@ configs:
 
 The viewer displays the **prospective job register**. Its train split contains assignments, not evidence that any job has finished. The scripted replay uses no model. See [verified results]({GIT}/blob/{revision}/results/study.json) and [the interactive site]({SITE}).
 
-The first training run uses post-trained Qwen3.5-0.8B on 9×9 with {data['simulations']}-simulation Monte Carlo tree search for both sides. A timing-only rule can select 7×7. Reinforcement learning uses the search visits as policy targets and the completed game as the reward, +1 for a win, 0 for a draw and -1 for a loss. The updated player generates the next block. We evaluate first with search, then without it. Base starts independently. Expert assistance is a separate later intervention.
+Language matches use search on both sides when comparing trained and starting checkpoints. Against uniform random play, only Qwen searches. After the corresponding release, run `uv run --no-sync go-study az verify --public` for the probability player or append `--digits` for the numeric version. The [CPU verifier]({GIT}/blob/{revision}/docs/audit.md#primary-language-player) uses `training-search.jsonl.zst` and, after evaluation, `evaluation-search.jsonl.zst` to replay all traversals from recorded predictions. It separately checks the original zero contribution and both updates to the adapter weights.
+
+The earlier training protocol starts with post-trained Qwen3.5-0.8B on 9×9 with {data['simulations']}-simulation Monte Carlo tree search for both sides. A timing-only rule can select 7×7. Reinforcement learning uses the search visits as policy targets and the completed game as the reward, +1 for a win, 0 for a draw and -1 for a loss. The updated player generates the next block. We evaluate first with search, then without it. Base starts independently. Expert assistance is a separate later intervention.
 
 ## Files and interpretation
 

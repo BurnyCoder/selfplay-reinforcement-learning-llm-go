@@ -252,6 +252,8 @@ Qwen generates an English explanation until the end of its message, without a le
 
 [Method]({GIT}/blob/{revision}/reports/{protocol}-protocol.md) · [Raw games]({HUB.replace(NAME,run)}) · [Results and example distributions]({GIT}/blob/{revision}/results/language/{run}.json)
 
+To audit the release on CPU, run `uv run --no-sync go-study az verify --public{" --digits" if run==DIGIT_RUN else ""}` from [this revision]({GIT}/tree/{revision}). No Qwen weights from the original full decoder are needed. The [verification guide]({GIT}/blob/{revision}/docs/audit.md#primary-language-player) describes what can be reconstructed from the adapters and recorded model outputs.
+
 ## Recorded self-play
 
 These are the first nonempty positions for each available mover outcome in the final block. These games were used for training.

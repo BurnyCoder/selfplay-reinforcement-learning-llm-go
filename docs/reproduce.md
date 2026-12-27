@@ -2,7 +2,7 @@
 
 [Research design](../reports/preregistration.md) · [Study settings](../protocol/study.toml) · [Job register](../protocol/jobs.csv) · [Run order](../reports/amendments.md)
 
-The [current primary player](../reports/language-protocol.md) generates an English reason and uses Qwen tokens for policy and value. The earlier reference player is post-trained Qwen3.5-0.8B with two new Go heads. Reinforcement learning uses 16-simulation Monte Carlo tree search for both colors in every self-play game. A complete game provides all rewards. We evaluate first with search, then without it. Base starts independently from its own published weights.
+The [current primary player](../reports/language-protocol.md) generates an English reason and uses Qwen tokens for policy and value. The earlier reference player is post-trained Qwen3.5-0.8B with two new Go heads. Reinforcement learning uses 16-simulation Monte Carlo tree search for both colors in every self-play game. A complete game provides all rewards. In the language experiments, both Qwen checkpoints use search throughout evaluation. Only the earlier comparison matrix includes a second test with search disabled. Base starts independently from its own published weights. After each language release, [one CPU command](audit.md#primary-language-player) retrieves the public data and adapters for verification.
 
 ## Primary language player
 
