@@ -35,6 +35,23 @@ def test_only_dated_throughput_survives():
         snapshot(bad)
 
 
+def test_show_active_batch_on_first_collection_without_exposing_results():
+    live = journal()
+    live["starting"]["settings"].update(volume=3072,parallel=16)
+    live["checkpoint"]["updates"] = 48
+    live["move"]["sequence"] = 20
+    active = snapshot(live)
+    assert active["positions"]==0 and "8/16 games active at move 50" in status_text(active)
+    assert "SECRET" not in json.dumps(active)
+    # Once the complete batch is counted, a previous move must not describe a running collection.
+    live["collected"] = {"block":2,"sequence":21,"positions":3011}
+    assert "games active" not in status_text(snapshot(live))
+    live["move"].update(sequence=22,active=1,ply=169)
+    assert "1/16 games active at move 169" in status_text(snapshot(live))
+    live["move"]["active"] = "SECRET"
+    assert "SECRET" not in json.dumps(snapshot(live))
+
+
 def test_estimate_uses_finished_selfplay_only_and_shows_the_actual_update_budget():
     live = journal()
     live["starting"]["settings"].update(volume=3072,blocks=16)
