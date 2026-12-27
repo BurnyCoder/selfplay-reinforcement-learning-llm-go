@@ -44,6 +44,23 @@ def test_both_budgets_are_audited_and_resume_cannot_reassign_players(tmp_path):
     rows = list(read_lines(space.raw/ARCHIVE))
     result = audit(spec,rows)
     assert len(rows)==len(result)==64
+    from go_study.duel_report import compact, figure, note, write
+
+    test = {"source":PILOT.run_id,"id":NAME,"weights":hashes,"size":7,"trials":2,
+            "games":result,"overlap":{"families":[],"remaining":16},"resources":{"elapsed_s":12},
+            "scores":summarize(result,[]),"sensitivity":summarize(result,[])}
+    data = compact(test,spec,hashes)
+    assert len(data["games"][0]["board"])==7 and "32" in note(data)
+    image = figure(data)
+    assert image.width==1440 and image.height>450
+    write(data,tmp_path/"output")
+    assert "Direct" in (tmp_path/"output/experiment.md").read_text(encoding="utf-8")
+    with pytest.raises(ValueError):
+        compact(dict(test,games=result[::-1]),spec,hashes)
+    with pytest.raises(ValueError):
+        compact(dict(test,scores={}),spec,hashes)
+    with pytest.raises(ValueError):
+        compact(test,spec,dict(hashes,final="unverified"))
     for i,g in enumerate(rows):
         assert g["mode"]==("puct" if i<32 else "direct")
         assert g["points"]==(1+g["color"]*g["winner"])/2
