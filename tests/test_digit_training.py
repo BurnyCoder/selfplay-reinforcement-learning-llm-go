@@ -1,5 +1,5 @@
 """Two-block scripted self-play with real search, actual digit parsing and temporary exports."""
-from dataclasses import replace
+from dataclasses import asdict, replace
 from hashlib import sha256
 
 import numpy as np
@@ -37,10 +37,13 @@ def test_numeric_training_exports_initial_intermediate_and_final(tmp_path,monkey
     spec = replace(specification(DIGIT_RUN),volume=64,parallel=4)
     actor = Digits()
     space = Workspace(tmp_path/"data",tmp_path/"state")
+    write_json(space.raw/"config.json",asdict(spec))
     stats = Runner(spec,actor,Quiet(),space).run()
     blocks = inspect_training(spec,space.raw,actor.codec,stats)["blocks"]
     for b in blocks:
         assert b["ratings"]["values"][4]==b["positions"]
+        assert 0<b["distinct_examples"]<=b["examples"]
+        assert -1<=b["mean_reward"]<=1
         assert b["visits"]==b["positions"]*spec.trials
     weights = [space.weights(k).read_bytes() for k in ("start","first","final")]
     assert len(set(weights))==3 and sha256(weights[0]).hexdigest()==start

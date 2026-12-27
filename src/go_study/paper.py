@@ -396,6 +396,11 @@ def manuscript(data,path,assets):
     p.p("Both players must beat their own starting weights under equal search and repeat that majority on "
         "reserved openings. Different opening families and self-play data prevent a causal comparison "
         "between these two runs. Uniform legal play is a separate reference [34][48].",9.5)
+    from . import az_plots
+
+    for key in ("az","numbers"):
+        if r:=data.get(key):
+            az_plots.pages(p,r,assets)
     p.page("Earlier protocol   /   Learning algorithm")
     p.head("3   Numerical model and self-play reinforcement learning")
     p.p("The model reads an absolute-color text board, turn, komi, board size, previous move and pass state. "

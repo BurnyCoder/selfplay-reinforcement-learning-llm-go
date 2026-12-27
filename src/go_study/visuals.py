@@ -249,9 +249,13 @@ def brief(data,poster):
 
 def figures(data,folder):
     folder.mkdir(parents=True,exist_ok=True)
+    from . import az_plots
     from .verbal import diagram
 
     diagram().save(folder/"language-az.png")
+    for key in ("az","numbers"):
+        if r:=data.get(key):
+            az_plots.save(r,folder)
     if opening:=data.get("language_opening"):
         from .az_opening import figure
 

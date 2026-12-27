@@ -182,14 +182,28 @@ def example(x,full=False):
             f"{x['visits'][x['move']]}/{sum(x['visits'])} visits and {x['policy'][x['move']]:.2%} prior probability.")
 
 
+def plots(row,prefix):
+    """Use only the assets associated with this experiment and its completed phases."""
+    from .az_plots import images
+
+    alt = {"training":"Losses, signed replay rewards and visited moves",
+           "examples":"Board, network favorite and move played by search",
+           "match":"Paired wins, draws, losses and point rates with opening intervals"}
+    return "\n\n".join(f"![{alt[name.split('-')[0]]} for {identity(row)}]({prefix}{name})" for name in images(row))
+
+
 def brief(row,status=None):
     """Use the first available example of each outcome, irrespective of how well it reads."""
     text = "**"+(status or note(row))+"**"
     if row:
         run = identity(row)
-        text += "\n\n"+"\n\n".join(example(x) for x in row["observed"]["examples"].values())
-        text += (f"\n\nFirst nonempty position per mover result in the last self-play block. "
-                 f"The result does not grade the reason or isolate the effect of this move. "
+        text += "\n\n"+plots(row,"docs/assets/")
+        if examples:=row["observed"]["examples"]:
+            text += "\n\n"+"\n\n".join(example(x) for x in examples.values())
+            text += "\n\nFirst occupied position per mover result in the last self-play block. "
+        else:
+            text += "\n\nNo occupied positions occurred in the last block. "
+        text += ("The result does not grade the reason or isolate the effect of this move. "
                  f"[Inputs and measurements]({link(run)}) · [Probabilities and visits]({EVIDENCE.replace(NAME,run)}) · "
                  f"[Adapters](https://huggingface.co/{settings(run)['model']})")
     return text
@@ -327,7 +341,8 @@ def write(row,folder,status=None,opening=None,early=None,*,run=NAME):
                       f"The independent CPU loss replay used {trace['examples']:,} examples over "
                       f"{trace['steps']} updates. Maximum absolute error {max(errors.values()):.3g} over policy, "
                       "value and summed losses."),
-                      "## Training",training_table(row),table(row["observed"]["blocks"])])
+                      "## Training",plots(row,"../../../docs/assets/"),training_table(row),
+                      table(row["observed"]["blocks"])])
         if run==DIGIT_RUN:
             parts.append(rating_table(row["observed"]["blocks"]))
         for k in ("training","evaluation"):
