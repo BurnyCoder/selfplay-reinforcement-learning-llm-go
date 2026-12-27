@@ -35,9 +35,15 @@ def predictions(groups):
     def extreme(x,y):
         return mean(x(p for p,_ in b[k])-y(p for p,_ in a[k]) for k in shared)
     def spread(i):
-        return max((max(values)-min(values) for actor in (a,b) for seq in actor.values()
-                    if len(seq)>1 for values in [[pair[i] for pair in seq]]),default=0.)
+        widths = []
+        for actor in (a,b):
+            for seq in actor.values():
+                if len(seq)>1:
+                    values = [pair[i] for pair in seq]
+                    widths.append(max(values)-min(values))
+        return max(widths,default=0.)
     return {"count":len(shared),"distinct":[len(a),len(b)],
+            "points":[[x[0],y[0],x[1],y[1]] for x,y in zip(before,after,strict=True)],
             "pass_rate":[mean(p for p,_ in xs) for xs in (before,after)],
             "value":[mean(v for _,v in xs) for xs in (before,after)],
             "decreased":sum(y[0]<x[0] for x,y in zip(before,after,strict=True)),
@@ -107,3 +113,50 @@ def comparison(d):
             f"{x:.2%} to {y:.2%}. It decreased on {d['decreased']:,}, increased on {d['increased']:,} "
             f"and stayed equal on {d['count']-d['increased']-d['decreased']:,}. "
             f"Mean value for the mover went from {a:+.3f} to {b:+.3f}.")
+
+def notes(row):
+    """Distinguish the self-selected game distribution from the held-out opening comparison."""
+    s = row["selfplay_comparison"]["shared"]
+    lines = ["Initial vs after the first block. "+comparison(s)+
+             " Both searches reached these inputs during self-play. Their prompts and legal sets matched. "
+             "The sample depends on the players’ choices and includes internal search positions. "
+             "These changes alone do not measure playing strength."]
+    for key,r in row.get("opening_comparison",{}).items():
+        name = "Primary" if key=="primary" else "Reserve"
+        lines.append(name+" openings, initial vs final as Black. "+comparison(r))
+    return lines
+
+
+def sensitivity(d):
+    """State the exact input support and the change across all observed readout choices."""
+    lo,hi = d["range"]
+    a,b = d["changed"]
+    return (f"The actors saw {d['distinct'][0]:,} and {d['distinct'][1]:,} distinct prompt and legal-set "
+            f"combinations. For {a} and {b} inputs respectively, repeated observations differed in pass "
+            f"probability or value. Largest within-input spreads were {d['max_pass']:.6g} and "
+            f"{d['max_value']:.6g}. The shared set included {d['overlap_changed']} such inputs. "
+            f"Using the most extreme recorded choices at each input gives a change in mean pass probability "
+            f"from {lo*100:+.3f} to {hi*100:+.3f} percentage points. This range describes sensitivity to "
+            "which readout is selected. It gives no sampling uncertainty.")
+
+
+def pass_rows(row):
+    """A unique maximum does not imply the player sampled it during self-play."""
+    return [[i,x["win"],x["won"],x["lose"],x["favorite"],x["lead"],x["played"],x["draw"],x["forced"]]
+            for i,x in enumerate(row["selfplay_comparison"]["passes"],1)]
+
+
+GUIDE = ("Exclude forced passes. Win and Loss count opportunities to end the game by passing with that "
+         "outcome. Won counts wins taken. Of the losing opportunities, Prior and Visits count sole first "
+         "places by unmodified probability and by visit count. Lost counts those actually played. "
+         "Draw counts drawing opportunities. During early self-play, moves are sampled from noisy search "
+         "visits, so the leader need not be played.")
+
+
+def report(row):
+    """Generate the full comparison for the per-experiment report."""
+    return "\n\n".join(["### Predictions on matching inputs",*notes(row),sensitivity(row["selfplay_comparison"]["shared"]),
+                        "### Second passes in self-play",
+                        "\n".join(["| Block | Win | Won | Loss | Prior | Visits | Lost | Draw | Forced |",
+                                   "|"+"---:|"*9,*("| "+" | ".join(map(str,r))+" |" for r in pass_rows(row))]),
+                        GUIDE,"[Sampling limits and timing](../../reviews/53-shared-positions.md)"])

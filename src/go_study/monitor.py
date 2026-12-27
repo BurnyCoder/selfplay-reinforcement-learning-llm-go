@@ -42,7 +42,7 @@ def server(port,live):
     from .verbal import DIGIT_RUN, NAME
 
     for run in (NAME,DIGIT_RUN):
-        for kind in ("first","training","examples","match"):
+        for kind in ("first","training","examples","match","shared"):
             name = f"assets/{kind}-{run}.png"
             allowed["/"+name] = SITE/name
     allowed["/"] = allowed["/index.html"]

@@ -110,10 +110,61 @@ def results(r):
     return s.raster()
 
 
+def shared_inputs(r):
+    """Equal axes, fixed limits and an identity line for each of the two readouts."""
+    d = r["selfplay_comparison"]["shared"]
+    s = Sheet(1440,810,CREAM)
+    s.rect(0,0,1440,116,INK)
+    s.label(42,43,"SELF-PLAY    /    "+title(r).upper(),19,MINT,True)
+    s.label(42,89,f"What changed on the same {d['count']:,} inputs?",37,PAPER,True)
+    for i,heading in enumerate(("Probability of passing","Value for the mover")):
+        x = 175+700*i
+        origin,width = 212,415
+        s.label(x+width/2,170,heading,29,INK,True,center=True)
+        s.rect(x,origin,width,width,PAPER)
+        for k in range(5):
+            n = k/4
+            label = f"{2*n-1:g}" if i else f"{n:.0%}"
+            s.line(x+width*n,origin,x+width*n,origin+width,"#c7d7d2")
+            s.line(x,origin+width*(1-n),x+width,origin+width*(1-n),"#c7d7d2")
+            s.label(x-47,origin+width*(1-n)+8,label,19,MUTED,center=True)
+            s.label(x+width*n,origin+width+33,label,19,MUTED,center=True)
+        s.label(x-50,origin-25,"After",18,INK,True,center=True)
+        s.label(x+width/2,697,"At initialization",21,INK,True,center=True)
+        s.line(x,origin+width,x+width,origin,INK,2)
+        for point in d["points"]:
+            a,b = point[2*i:2*i+2]
+            if i:
+                a,b = (a+1)/2,(b+1)/2
+            s.dot(x+width*a,origin+width*(1-b),6,GREEN if b<a else RUST if b>a else INK)
+    s.label(44,750,"Vertical axis shows the actor after the first block. Below the line means the prediction fell.",
+            24,INK,True,1340)
+    s.label(44,788,"Each point represents one shared prompt and legal set. Points can overlap. A decrease need not improve play.",
+            21,MUTED,width=1340)
+    return s.raster()
+
+
+def input_page(p,r,assets):
+    from .az_compare import GUIDE, notes, pass_rows, sensitivity
+
+    p.page("Shared positions   /   "+title(r))
+    p.head("Comparing the same inputs",16)
+    p.figure(assets/f"shared-{identity(r)}.png",810/1440)
+    for line in notes(r):
+        p.p(line,9)
+    p.p(sensitivity(r["selfplay_comparison"]["shared"]),9)
+    p.head("Second passes in self-play",14)
+    p.table(["Block","Win","Won","Loss","Prior","Visits","Lost","Draw","Forced"],pass_rows(r),[1/9]*9,16,8.2)
+    p.p(GUIDE,9)
+    source(p,r)
+
+
 def images(r):
     """The same names are used by the paper, web report, project page and experiment record."""
     run = identity(r)
     names = {f"training-{run}.png":chart}
+    if r.get("selfplay_comparison"):
+        names[f"shared-{run}.png"] = shared_inputs
     if selected(r):
         names[f"examples-{run}.png"] = positions
     if r.get("evaluation"):
@@ -223,6 +274,8 @@ def pages(p,r,assets):
         "return. Each played turn has equal weight. Longer games contribute more turns. Both mean squared "
         "errors (MSE) use the signed outcome from the current player’s perspective.",9)
     source(p,r)
+    if r.get("selfplay_comparison"):
+        input_page(p,r,assets)
     if not selected(r) and not r.get("evaluation"):
         return
     p.page("Language results   /   "+title(r))

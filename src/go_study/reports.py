@@ -1014,9 +1014,11 @@ def build():
         if cumulative:=process_totals(history,run):
             data[key+"_meter"] = cumulative
             data[tag] += " "+cost_note(cumulative)
-    from . import az_passes, match_overview, uniform_audit, uniform_report
+    from . import az_compare, az_passes, match_overview, uniform_audit, uniform_report
 
     for key in az_report.PLAYERS.values():
+        if data.get(key,{}).get("selfplay_comparison"):
+            data[key+"_comparison"] = az_compare.notes(data[key])
         if ev:=data.get(key,{}).get("evaluation"):
             data[key+"_passes"] = az_passes.display(ev["panels"])
 
