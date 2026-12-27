@@ -105,17 +105,17 @@ def table(d):
     if not (data:=d.get("captures")):
         return []
     lines = ["## Capture decisions","",
-             "The following examples use the trained player with search. We chose the largest capture made "
+             ("The following examples use the trained player with search. We chose the largest capture made "
              "in a win and the largest available capture left on the board when no stone was taken in a loss. "
              "We checked only the immediate board change. Taking more stones need not improve the final result. "
              "[Selection and limitations](../../reviews/26-captures.md) · "
-             f"[Saved outputs](../../../results/first-moves/{d['id']}.json).",""]
+             f"[Saved outputs](../../../results/first-moves/{d['id']}.json)."),""]
     for key in ("win","loss"):
         r = data["examples"].get(key)
         lines.extend([f"**{key.title()}** · "+(note(r) if r else "No qualifying move."),""])
-    lines += ["Counts use all turns after the opening, including passes. A capture opportunity means at least "
+    lines += [("Counts use all turns after the opening, including passes. A capture opportunity means at least "
               "one legal move removes an opposing stone. A self-capture includes the new stone. Each player "
-              "faces different positions. Longer games contribute more turns.","",
+              "faces different positions. Longer games contribute more turns."),"",
               "| Mode | Player | Turns | Captures / opportunities | Stones taken | Self-captures | Own stones removed |",
               "|---|---|---:|---:|---:|---:|---:|"]
     for mode,sides in data["counts"].items():
