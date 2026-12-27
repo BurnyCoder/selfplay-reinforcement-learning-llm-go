@@ -377,8 +377,8 @@ def write(row,folder,status=None,opening=None,early=None,*,run=NAME,first=None,l
         if az_restart.FILE.exists():
             resume = read_json(az_restart.FILE)
             parts.extend(["## Resuming the second block",az_restart.note(resume),az_restart.detail(resume),
-                          "[Paired searches](../../../results/checks/language-resume.json) · "
-                          "[Review](../../reviews/56-language-resume.md)"])
+                          ("[Paired searches](../../../results/checks/language-resume.json) · "
+                           "[Review](../../reviews/56-language-resume.md)")])
             lesson += "\n\n"+az_restart.note(resume)
         if az_depth.PREFIX.exists():
             parts.append(az_depth.prefix_note(read_json(az_depth.PREFIX))+
