@@ -22,9 +22,28 @@ The [first sampled search](results/checks/language-sampling.json) exhausted GPU 
 **How closely does it follow AlphaZero?** Both colors search every turn using [Michael Hu’s AlphaZero code](https://github.com/michaelnny/alpha_zero/blob/41ec8d65b3db3ef94949e006f25475c0a4624bb0/alpha_zero/core/mcts_v2.py#L56-L298) for tree selection, expansion, backup and visit targets. [What we reused and changed](reports/reviews/31-upstream.md) · [Comparison with the paper](reports/reviews/30-alphazero.md). The player explores with root noise in self-play and samples from visits for the opening 30 turns. In matches it uses no noise and plays a most visited move from the start. We sample positions from completed games and use [AdamW](https://docs.pytorch.org/docs/2.16/generated/torch.optim.AdamW.html) to fit the visit distribution and final result. The optimizer differs from AlphaZero’s momentum SGD. This local version uses 9×9, 16 search traversals and pretrained Qwen with LoRA. [Silver et al.](https://jeromehubert.ovh/Go/Text/AlphaGo/alphazero_preprint-7Dec2018.pdf#page=17) trained a 19×19 network from scratch with 800 simulations per move.
 
 <!-- begin language-az -->
-**Primary language experiment · training and matched results pending.**
+**Primary language experiment · 2026-12-27 11:40:36 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 0/2 blocks saved, 0 optimizer updates, 16/16 games active at move 1 in the current batch · in progress.**
 
 **What the diagram prompt got wrong.** Sampling until Qwen stopped. The empty-board response ended naturally after 268 tokens. Qwen gave pass 97.46% before search and estimated Black’s value at -0.518. In a later batch 11/15 replies ended and 4 were still in progress at the last snapshot. The longest unfinished prefix contained 6,046 tokens. The GPU ran out of memory before the first move. No training update followed. The board was empty. Qwen invented blocks for both colors and discussed checkmate, which is not a Go rule. White’s bonus is a score adjustment. [Exact response and memory use](reports/experiments/dev-language-post-L-sample-02/experiment.md).
+
+### The first completed search without a length limit
+
+Black’s first turn before any Go update. Qwen ended its own explanation after 305 tokens. It favored G3 (30.22%) and estimated win / draw / loss at 96.88% / 2.79% / 0.33% (value +0.965). Self-play sampled G1 from the root visit counts. That move received 1 of 16 visits. A single opening does not measure playing strength. [Prompt, exact output, policy and visits](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/results/checks/language-opening.json).
+
+<pre>
+
+1. **Define the condition.** A move is valid only if neither white nor black has reached a game state with two consecutive passes (i.e., no opponent stone touches both rows or columns, and all cells not in the same row/col are empty). After each player's turn, this must be checked for your color.
+2. **Assess potential moves from Black's perspective.** With 80 points available and roughly 70–85 spots unencircled so far, my goal would be to maximize points gained now and secure an even number of turns remaining (even + 80 = 140 more), which usually yields a strong positional advantage.
+3. **Select the most promising move.** Since my color is Black, I want to capture any valuable targets and avoid creating too much enclaven territory that could trap myself later on the board. The move should involve placing stones adjacent to existing ones strategically. For example, a sequence like `g6 g7` captures some edges while ensuring enough surrounding terrain remains open for long sequences or further attacks without getting stuck in corners.
+4. **Explain the outcome.** By playing well-considered lines like these right away, I prevent your next few moves from leading to two consecutive passes, thereby allowing many turns before you run into those restrictions again. If I make fewer moves per turn, I also increase the total chance of reaching the end of play naturally rather than forcing premature surrender through early double-pass traps.</pre>
+
+**Board check.** The board has 81 empty points plus the option to pass. Qwen says 80 points and suggests playing next to existing stones. There are none. Two consecutive passes end play regardless of the arrangement of stones. The explanation is unreliable.
+
+The parallel opening searches used 55 distinct prompts. In the first game, 16 moves tied for the most visits. On 16 of the 16 visited actions the backed-up value was negative for Black. The high initial value for Black does not agree with those immediate estimates. These are model predictions before play, not final results.
+
+![Opening move, all visited points and policy before and after search](docs/assets/first-language.png)
+
+<details><summary>Earlier greedy run and its full explanation</summary>
 
 ### The first uncapped explanation
 
@@ -42,6 +61,8 @@ Black should approach this position by:
 The final move and outcome estimate are not provided in the prompt.</pre>
 
 **Board check.** Qwen correctly calls the board empty, then invents a previous pass. The prompt says “Last move: none.”
+
+</details>
 
 **Why remove the cutoff?** The stopped 12-token run reached the cutoff on 44/44 root explanations. 5/16 self-play games finished before the pause, with 0 optimizer updates. On the first empty board, Qwen gave pass 76.7% and A1 2.3%. Search visited them 4 and 2 times in 16 traversals. Self-play sampled A1. These games are excluded from later training. The first response ended mid-sentence at ` With White having a strong advantage and two passes ending play in`. [All saved positions](results/checks/language-cap.json).
 
@@ -97,7 +118,7 @@ If none of the first three ordinary follow-ups wins a majority, we will test [Gu
 
 Latest record **dev-control-base-A-03**. It completed 32 games and 48 optimizer updates in 62.1 minutes of recorded block time. Scores against the fixed opponents are pending. This is development evidence only.
 
-**Last operational snapshot** · 2026-12-27 11:12:08 UTC · dev-language-post-L-sample-02 · 9×9 training with 16-simulation search, 0/2 blocks saved, 0 optimizer updates, 0 positions processed, minimum 256 per block · stopped with error. At 20.1 min in this process, GPU 30%, VRAM 8101.1 MiB, CPU 35.4%, system RAM 30.319 GiB.
+**Last operational snapshot** · 2026-12-27 11:40:36 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 0/2 blocks saved, 0 optimizer updates, 0 positions processed, minimum 256 per block, 16/16 games active at move 1 in the current batch · in progress. At 8.0 min in this process, GPU 26%, VRAM 2493.9 MiB, CPU 31.3%, system RAM 18.403 GiB.
 
 **Time estimate** · Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions. In dev-pilot-post-A-02, searched matches took 53.8 min and direct matches 3.2 min. Scaling from 8 to 16 games per batch for 582,656 outstanding study games gives 1,377 h of matches at fixed time per batch or 2,754 h at fixed time per game. Including training gives 99.2 or 156.6 continuous days, respectively. Neither scenario is a bound.
 <!-- end status -->
