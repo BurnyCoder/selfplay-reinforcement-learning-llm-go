@@ -102,9 +102,9 @@ def examples(d,*,all_stages=False):
 
 def write(d,root):
     """Store every response together with the original question and the raw evidence link."""
-    from .reports import SITE, resources, save
     from .language_probe import FILE
     from .records import read_json
+    from .reports import SITE, resources, save
 
     raw = read_json(FILE)
     path = root/NAME_TEXT

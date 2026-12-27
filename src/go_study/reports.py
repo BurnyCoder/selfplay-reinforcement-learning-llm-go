@@ -258,7 +258,6 @@ def study_text(data,*,goal=True):
         text += "\n\n**Last operational snapshot** · "+data["snapshot"]
     if data.get("duel"):
         from .duel_report import note
-
         from .language_report import baseline
 
         pilot = data["duel"]["source"]
