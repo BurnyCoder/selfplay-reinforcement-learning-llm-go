@@ -38,9 +38,29 @@ def note(d):
     lines = []
     for mode in MODES:
         s = d["scores"][mode]
-        lines.append(f"{LABEL[mode]} play gave the trained player {s['points']:g}/{s['games']} points "
-                     f"({s['score']:.2f}%, {s['wins']} wins, {s['draws']} draws, {s['losses']} losses).")
+        record = " / ".join(str(s[key]) for key in ("wins","draws","losses"))
+        label = "With search" if mode=="puct" else "Without search"
+        lines.append(f"{label} the trained player scored {s['points']:g}/{s['games']} points "
+                     f"({s['score']:.2f}%, wins / draws / losses = {record}).")
+    scores = [d["scores"][mode]["score"] for mode in MODES]
+    if max(scores)<50:
+        lines.append("The initial checkpoint scored higher in both modes.")
+    elif min(scores)>50:
+        lines.append("The trained checkpoint scored higher in both modes.")
     return " ".join(lines)+" This comparison uses one development seed."
+
+
+def pass_counts(d):
+    """Count passes by side on complete game histories. The fixed moves belong to neither network."""
+    counts = {}
+    for g in d["games"]:
+        start = len(d["openings"][g["opening_id"]])
+        for ply,move in enumerate(g["moves"][start:],start):
+            side = 1 if ply%2==0 else -1
+            key = g["mode"],"trained" if side==g["color"] else "initial",side
+            passed,total = counts.get(key,(0,0))
+            counts[key] = passed+int(move==d["size"]**2),total+1
+    return counts
 
 
 def figure(d):
@@ -98,6 +118,17 @@ def write(d,folder):
         moves = " ".join(coordinate(d["size"],x) for x in h)
         outcomes = [OUTCOME[r["points"]] for r in d["games"] if r["opening_id"]==i]
         lines.append(f"| {i+1} | {moves} | "+" | ".join(outcomes)+" |")
+    counts = pass_counts(d)
+    lines += ["","## Passes after the opening","",
+              ("This descriptive check was added after seeing the results. It counts every pass, including "
+               "a forced pass and the passes ending each game, over all moves by that player after the "
+               "opening. Longer games contribute more turns. The two checkpoints reach different boards. "
+               "These fractions cannot establish what caused a loss."),"",
+              "| Mode | Checkpoint | Black passes / turns | White passes / turns |","|---|---|---:|---:|"]
+    for mode in MODES:
+        for actor in ("initial","trained"):
+            ratios = [f"{p}/{n} ({100*p/n:.1f}%)" for p,n in (counts[mode,actor,c] for c in (1,-1))]
+            lines.append(f"| {LABEL[mode]} | {actor.title()} | "+" | ".join(ratios)+" |")
     lines += ["",f"Last evaluation process elapsed time {d['resources']['elapsed_s']/60:.1f} min. "+resources(d)]
     save(folder/"experiment.md","\n".join(lines))
     save(folder/"learnings.md","# What did the comparison show?\n\n"+note(d)+
