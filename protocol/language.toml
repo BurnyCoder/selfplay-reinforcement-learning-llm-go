@@ -1,5 +1,5 @@
 # Prospective language-first primary experiment, separate from the archived v1 jobs.
-run = "dev-language-post-L-eos-02"
+run = "dev-language-post-L-sample-02"
 revision = "2fc06364715b967f1860aea9cf38778875588b17"
 size = 9
 blocks = 2
@@ -25,3 +25,13 @@ pairs_per_length = 4
 uniform_pairs_per_length = 2
 bootstrap = 10000
 model = "BurnyCoder/qwen-go-selfplay-dev-language"
+
+# Recommended non-thinking text sampling on the pinned Qwen model card.
+# top_k filters the distribution at each draw. No setting bounds the number of draws.
+[sampling]
+top_k = 20
+temperature = 1.0
+top_p = 1.0
+min_p = 0.0
+presence_penalty = 2.0
+repetition_penalty = 1.0
