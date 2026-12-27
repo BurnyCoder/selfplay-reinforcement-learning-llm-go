@@ -99,6 +99,21 @@ def test_saved_replay_is_available_without_live_training(tmp_path):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
+def test_fit_status_uses_its_own_budget_and_never_claims_matches(tmp_path):
+    """Fitting a selected mini-batch is separate from collecting games and scoring matches."""
+    row = observation()
+    row.pop("move")
+    row["starting"]["phase"] = "fit"
+    row["starting"]["settings"] = {"job":{"run_id":row["run_id"]},"updates":128,"batch":4}
+    file = tmp_path/"view.json"
+    write_json(file,row)
+    with viewer(file) as page:
+        expect(page.locator("#operation")).to_contain_text("48 / 128")
+        expect(page.locator("#phaseDetail")).to_contain_text("4 positions")
+        expect(page.locator("#phaseDetail")).not_to_contain_text("simulations")
+        expect(page.locator("#lastBatch")).to_be_hidden()
+
+
 def test_local_match_reports_only_the_actual_batch(tmp_path):
     """A direct prediction should not look like a search or imply a completed opponent panel."""
     row = observation()

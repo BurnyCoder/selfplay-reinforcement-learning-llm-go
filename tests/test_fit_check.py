@@ -133,3 +133,20 @@ def test_fit_rejects_unreleased_or_incomplete_pilot(tmp_path,monkeypatch):
     monkeypatch.setattr(fit_run,"pilot_spec",lambda stage: SimpleNamespace(job=SimpleNamespace(run_id="fixture")))
     with pytest.raises(RuntimeError,match="evaluated"):
         fit_run.train()
+
+
+def test_reload_prediction_and_summary_must_match():
+    """Distinguish a bad fit from a corrupted record, and check the exact endpoint."""
+    from go_study.fit_check import check
+
+    d = {"rows":rows(),"trace":trace(),"final":prediction(),"reload":prediction(),
+         "summary":summarize(rows(),trace(),prediction())}
+    check(d)
+    for change in ("reload","summary"):
+        bad = deepcopy(d)
+        if change=="reload":
+            bad["reload"]["values"][0] = .5
+        else:
+            bad["summary"]["pass"] = False
+        with pytest.raises(ValueError):
+            check(bad)
