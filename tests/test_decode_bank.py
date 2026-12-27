@@ -57,3 +57,40 @@ def test_rebinding_after_active_width_changes(monkeypatch):
         bank(object(),cache,range(5))
     with pytest.raises(ValueError):
         bank(model,cache,range(17))
+
+def test_only_first_use_per_width_is_checked_and_clear_releases_the_bank(monkeypatch):
+    from go_study import decode_bank
+    from go_study.decode_session import Replay
+
+    records = []
+    objects = []
+
+    class Stub:
+        def __init__(self,model,cache,n):
+            objects.append(self)
+
+        def __call__(self,model,cache,x):
+            def step(x,mask,pos,cache):
+                cache[0] += 1
+                return x*2
+            return SimpleNamespace(width=len(x),reset=lambda c:None,step=step)
+
+    def eager(*,input_ids,cache,**kw):
+        cache[0] += 1
+        return SimpleNamespace(last_hidden_state=input_ids*2,cache=cache)
+
+    monkeypatch.setattr(decode_bank,"Bank",Stub)
+    log = SimpleNamespace(emit=lambda kind,**values:records.append((kind,values)))
+    replay = Replay(log,(1,2),mode="bank")
+    for width in (2,1,2):
+        history = [0]
+        x = torch.arange(width)[:,None]
+        h,k = replay.step(eager,x,None,None,history,first=True)
+        assert k==[1] and torch.equal(h,x*2)
+        replay.compact()
+    assert [r["width"] for _,r in records]==[2,1]
+    assert len(objects)==1 and replay.bank is objects[0]
+    replay.clear()
+    assert replay.bank is None and not replay.checked
+    replay.step(eager,torch.tensor([[2]]),None,None,[0],first=True)
+    assert len(objects)==2 and len(records)==3
