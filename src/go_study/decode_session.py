@@ -3,7 +3,7 @@ from copy import deepcopy
 
 import torch
 
-from .decode_check import FILE
+from .decode_check import EXPANDED, FILE
 from .decode_replay import Decoder
 from .decode_report import checked
 from .records import read_json
@@ -22,8 +22,9 @@ class Replay:
     def measured(cls,log,device):
         """A missing record, different torch build or other device keeps the ordinary implementation."""
         widths = ()
-        if FILE.is_file() and device.type=="cuda":
-            record = read_json(FILE)
+        source = EXPANDED if EXPANDED.is_file() else FILE
+        if source.is_file() and device.type=="cuda":
+            record = read_json(source)
             if (record["torch"]==str(torch.__version__) and record["gpu"]==torch.cuda.get_device_name(device)):
                 widths = checked(record)
         return cls(log,widths)
