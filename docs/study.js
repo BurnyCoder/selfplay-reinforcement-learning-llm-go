@@ -644,13 +644,27 @@ function populate(){
     put("cappedNote",data.stopped_language.summary+" First answer at cutoff · “"+data.stopped_language.reason.trim()+"…”");
     el("cappedNote").hidden=false;
   }
-  for(const [label,experiment] of [["Token probabilities",data.az],["Written scores",data.numbers]]){
+  // Keep the first two consecutive turns visible after the final model is released.
+  const stages=[
+    ["Token probabilities",data.az_first,data.az],["Token probabilities",data.az],
+    ["Written scores",data.numbers_first,data.numbers],["Written scores",data.numbers]
+  ];
+  for(const [label,experiment,complete] of stages){
     if(!experiment)continue;
-    const box=el("primaryExamples");
-    box.append(make("h3",label));
-    const charts=[["training","Losses, signed reward and search diversity"]];
+    const first=Boolean(experiment.summary),box=el("primaryExamples");
+    const heading=make("h3",label+(first?" · first self-play block":" · final self-play block"));
+    if(first)heading.id=experiment.case?"firstBlock":"numericBlock";
+    box.append(heading);
+    const charts=[];
+    if(first)box.append(make("p",experiment.summary),make("p",experiment.timing));
+    if(!complete)charts.push(["training","Losses, signed reward and search diversity"]);
     if(experiment.evaluation)charts.push(["match","Paired scores with opening intervals"]);
-    if(Object.keys(experiment.observed.examples).length)charts.push(["examples","Moves before and after search"]);
+    if(first&&experiment.case){
+      box.append(make("h4","Which point did White just occupy?"),make("p",experiment.case));
+      charts.push(["first","White plays G3 and Black then recommends the same occupied point"]);
+    }
+    if(!first&&Object.keys(experiment.observed.examples).length)
+      charts.push(["examples","Moves before and after search"]);
     for(const [key,caption] of charts){
       const a=make("a"),figure=make("img");
       figure.src="assets/"+key+"-"+experiment.training.run_id+".png";
@@ -659,7 +673,9 @@ function populate(){
       a.append(figure);
       box.append(a);
     }
-    for(const x of Object.values(experiment.observed.examples)){
+    // The consecutive-turn illustration applies only to the starting probability player.
+    const displayed=first&&!experiment.case?[]:Object.values(experiment.observed.examples);
+    for(const x of displayed){
       const sample=make("article"),score=x.reward===1?"Win":x.reward===-1?"Loss":"Draw";
       const cap=x.stop==="eos"?"":" [incomplete]";
       sample.append(make("h3",score+" for the mover · turn "+x.ply),
