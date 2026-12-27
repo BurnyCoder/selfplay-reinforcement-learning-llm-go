@@ -144,6 +144,13 @@ def test_pilot_value_selector_links_each_example_to_its_own_block(tmp_path):
     scores = read_json(DRAW_RESULT)["blocks"]
     with viewer(tmp_path/"absent.json",public=True) as page:
         expect(page.locator("#valueReplay")).to_be_visible(timeout=4500)
+        movie = page.locator("#drawMovie video")
+        expect(movie).to_be_visible()
+        assert movie.evaluate("v=>v.controls && !v.autoplay && v.preload==='none' && v.paused")
+        movie.evaluate("v=>v.play()")
+        page.wait_for_function("document.querySelector('#drawMovie video').currentTime > 0",timeout=6000)
+        assert movie.evaluate("v=>v.videoWidth===1280 && v.videoHeight===720")
+        movie.evaluate("v=>v.pause()")
         for row in d["blocks"]:
             page.locator("#valueBlock").select_option(str(row["block"]))
             expect(page.locator("#valueError")).to_contain_text(f'{row["all"]["network"]:.4f}')
