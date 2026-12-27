@@ -1,0 +1,17 @@
+# Review of the fixed-batch code before the diagnostic
+
+**27 December 2026.** This reviews the implementation, following the [prospective criteria](07-fixed-batch.md). The first post-trained pilot is still in training. There is no measured fixed-batch score. [Progress](../progress.md) supersedes this dated observation.
+
+## What would produce a misleading pass?
+
+Choosing boards for their easy predictions, using the trained player as a starting point, repeating the strongest label, selecting an early loss minimum or reporting only the mean could all hide a failure. The [sampling and scoring code](../../src/go_study/fit_check.py) derives player color from ply parity and reward from the scored game. It reads IDs in the pilot selection order. A draw, a forced action or an already chosen prompt is ineligible. Missing either color or either required signed outcome for that color stops the check. The design balances labels within color, without controlling for obvious proxies such as stone counts or game phase.
+
+The [worker](../../src/go_study/fit_run.py) verifies the pilot assignment, the hash of the original trainable weights and the source of the supervision. It uses the common [update path](../../src/go_study/model.py). Each batch is checked against the selected IDs and literal board inputs immediately after the update. The endpoint is a new prediction after the last update, followed by a fresh export reload. The retained evidence must reproduce the loss at every step and the final pass decision on a CPU. [Tests](../../tests/test_fit_check.py) include a case with low average error and a failed individual example, an illegal move with the largest score, a corrupted observation, an interrupted worker and a late failure after earlier perfect predictions. These are scripted tests, never evidence of model fit.
+
+A high positive target entropy can make it impossible to drive cross-entropy to zero. The [KL calculation](07-fixed-batch.md) deals with this. Initial gradient norms test whether the two output matrices receive a signal. [Gradient clipping](https://docs.pytorch.org/docs/2.16/generated/torch.nn.utils.clip_grad_norm_.html) occurs after those norms are recorded. The [diagnostic verifier](../../docs/audit.md#fixed-batch-diagnostic) verifies losses and recorded norms against the decision rule. It cannot recompute the gradients from the reduced trace alone.
+
+## What would produce a misleading comparison?
+
+Treating memorization as improvement in play would confuse in-sample fit with generalization. [Study assignments](../../protocol/jobs.csv) remain unchanged. The diagnostic has no match row and cannot count as a seed. Its export is never in the player's [registered checkpoint list](../../src/go_study/evaluation.py). The [public loader test](../../tests/test_public_player.py) checks that only an explicit request for the pilot's separate export can retrieve it.
+
+The [test inventory](../../results/checks/fit-ready-tests.json) covers release controls, the fit calculation, live status and reporting. A long suite exposed a reporting problem when [pytest added a formatted duration](https://github.com/pytest-dev/pytest/blob/main/src/_pytest/terminal.py#L1600-L1606). The [parser](../../src/go_study/evidence.py) accepts the documented suffix and now requires the passing summary to be the last line. [Additional regression cases](../../tests/test_evidence.py) cover this change. Retain the full per-example result regardless of whether the criteria are met.
