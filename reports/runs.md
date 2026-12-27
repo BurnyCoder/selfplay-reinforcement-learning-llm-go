@@ -28,11 +28,12 @@ These follow-ups take priority over the remaining fixed-opponent checks. The [or
 
 The [language probe](reviews/27-language-probe.md) compares the starting, first-block and final post-trained adapters without updating them. It reuses selected boards from the ordinary pilot. The original software produced coordinates from numerical scores. A separate prompt now asks for one recommendation with an English reason. Record even illegal and malformed responses. The probe never changes a match score.
 
-**Primary project experiment.** Use [post-trained Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) as the policy and value network. At every new nonterminal position it generates a short English reason. Its next-token probabilities give the legal policy and expected outcome. Standard AlphaZero-style search chooses one move. Learn with LoRA from actual visits and signed game outcomes. No new Go heads or shaping rewards. [Detailed protocol](language-protocol.md) · [Configuration](../protocol/language.toml) · [Change record](amendments.md).
+**Primary project experiment.** Use [post-trained Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) as the policy and value network. At every new nonterminal position it generates an English explanation until the model ends its message. Neither interface has a length cutoff. Its next-token probabilities give the legal policy and expected outcome. Standard AlphaZero-style search chooses one move. Learn with LoRA from actual visits and signed game outcomes. No new Go heads or shaping rewards. [Detailed protocol](language-protocol.md) · [Configuration](../protocol/language.toml) · [Change record](amendments.md).
 
 | Order | Player and data | Budget and comparison |
 |---|---|---|
-| First | `dev-language-post-L-02`, post-trained Qwen with fresh LoRA, own 9×9 games only | Two blocks, 16 search traversals every turn. Reuse updated weights in block two. |
+| Stopped | [Original language run](experiments/dev-language-post-L-02/experiment.md) | Paused before any optimizer step. Exclude all game prefixes. |
+| First | `dev-language-post-L-eos-02`, post-trained Qwen with fresh LoRA, own 9×9 games only | Two blocks, 16 search traversals every turn. Reuse updated weights in block two. |
 | Second | Final language player vs its identical starting interface | Equal 16-traversal search, 32 games. A majority triggers 32 more on reserved openings. |
 | Third | Both language exports separately vs uniform legal play | 16 games per export, paired by opening and color. |
 | Diagnostic | Change the reason at the same board and weights | Check whether policy and value change. No match-strength claim. |

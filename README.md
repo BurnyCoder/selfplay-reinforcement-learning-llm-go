@@ -4,12 +4,14 @@
 
 ## Primary experiment · Qwen as AlphaZero’s network
 
-**Qwen gives a short English reason, then its own vocabulary supplies both predictions that [AlphaZero](https://arxiv.org/pdf/1712.01815#page=3) needs.** On each new position, the model estimates which moves look promising and how well the player to move will do. Tree search uses both and plays **one move**. This happens for both colors during training, starting with [post-trained Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B).
+**Qwen explains how it would approach the board in English, then its own vocabulary supplies both predictions that [AlphaZero](https://arxiv.org/pdf/1712.01815#page=3) needs.** On each new position, the model estimates which moves look promising and how well the player to move will do. Tree search uses both and plays **one move**. This happens for both colors during training, starting with [post-trained Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B).
 
 | After the same reason | What we read from Qwen | What search uses |
 |---|---|---|
 | `Move:` | A score for each legal point and pass, each written as one existing token | Probabilities over legal moves. For example, ` ee` is the center E5 in [SGF coordinates](https://www.red-bean.com/sgf/go.html). |
 | `Outcome:` | The next-token probabilities restricted to ` win`, ` draw` and ` loss` | [Win probability minus loss probability](https://lczero.org/dev/lc0/search/alphazero/), always for the player to move. |
+
+**Qwen decides when the explanation is complete.** Both versions generate until Qwen emits its [end-of-message token](https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/2fc06364715b967f1860aea9cf38778875588b17/config.json). There is no token, word or sentence limit, and the model can discuss coordinates and alternatives. We save the exact words and fork both predictions from them. The [live monitor](http://127.0.0.1:8875/) shows the explanation as it develops. A longer answer can still be wrong.
 
 **Two ways to use Qwen tokens.** We will train the probability version above first. It preserves continuous predictions. In a separate experiment Qwen will write a numeric score for each point and pass, plus a numeric value. Search will read those numbers. Both versions use a reason first, the same search budget and exactly one played move. [Comparison and limits](reports/language-protocol.md#second-interface-written-numbers).
 
