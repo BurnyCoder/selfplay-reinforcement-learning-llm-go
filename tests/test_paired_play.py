@@ -146,15 +146,15 @@ def test_pass_counts_use_only_the_players_optional_decisions_after_the_opening()
     from go_study.paired_play import note_behavior
 
     notes = {}
-    moves = [0,1,2,3,7,49,8,10,9,11,12,13,14,49,49,18,49,49]
+    moves = [0,1,2,3,7,49,8,10,9,11,12,13,14,49,15,17,49,18,49,49]
     g = {"mode":"direct","checkpoint":"final","opponent":"uct","color":1,"size":7,
          "opening":moves[:4],"moves":moves}
     for side in (1,-1):
         # The final Qwen decision in each synthetic game has no possible placement.
-        decisions = [{"role":"player","legal":[49] if i>=12 else [move,49] if move!=49 else [0,49]}
+        decisions = [{"role":"player","legal":[49] if i>=14 else [move,49] if move!=49 else [0,49]}
                      if (-1)**i==side else {"role":"uct"} for i,move in enumerate(moves[4:])]
         note_behavior(notes,dict(g,color=side,decisions=decisions))
     row, = notes["behavior"]
-    assert row["games"]==2 and row["plies"]==28 and row["forced"]==2
-    assert row["black"]=={"choices":6,"passes":1,"early":5,"early_passes":0}
-    assert row["white"]=={"choices":6,"passes":2,"early":5,"early_passes":2}
+    assert row["games"]==2 and row["plies"]==32 and row["forced"]==2
+    assert row["black"]=={"choices":7,"passes":1,"early":5,"early_passes":0}
+    assert row["white"]=={"choices":7,"passes":2,"early":5,"early_passes":2}
