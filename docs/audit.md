@@ -182,3 +182,15 @@ uv run --no-sync go-study training-passes --folder ".runtime/public/runs/$run"
 ```
 
 This checks the [recorded measurements](../results/checks/training-passes.json) without modifying them. A maintainer can omit `--folder` to rebuild the measurements from the local raw files. Run `uv run --no-sync go-study report` to render the [table](../reports/experiments/dev-pilot-post-A-02/training-passes.md).
+
+## Decisions
+
+The [two examples](../reports/experiments/dev-pilot-post-A-02/decisions.md) trace actual search decisions. [Selection procedure](../reports/reviews/22-decisions.md) · [Recorded choices](../results/checks/decisions.json). To check them on CPU, download only the corresponding self-play block.
+
+```powershell
+$run = (Get-Content -Raw results/checks/decisions.json | ConvertFrom-Json).run_id
+uv run --no-sync hf download BurnyCoder/qwen-go-selfplay --repo-type dataset --include "runs/$run/blocks/02.jsonl.zst" --local-dir .runtime/public
+uv run --no-sync go-study decisions --folder ".runtime/public/runs/$run"
+```
+
+The verifier checks the game archive digest, repeats the stated selection, reconstructs the noisy root prior, checks visit counts, and scores both the real game and the alternative pass. It makes no new model calls. Maintainers can run `go-study decisions` without a directory to recreate the checked-in evidence from local raw data. The ordinary `go-study report` command renders all examples.

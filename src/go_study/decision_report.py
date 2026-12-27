@@ -32,7 +32,7 @@ def figure(rows):
     s = Sheet(1440,864,CREAM)
     s.rect(0,0,1440,110,INK)
     s.label(42,40,"QWEN   /   SELF-PLAY AFTER THE FIRST TRAINING BLOCK",21,MINT,True)
-    s.label(42,85,"One chance to win by passing. Two different decisions.",35,PAPER,True)
+    s.label(42,85,"Two chances to win by passing. One found, one missed.",35,PAPER,True)
     for i,r in enumerate(rows):
         y = 132+346*i
         color = GREEN if not i else RUST
