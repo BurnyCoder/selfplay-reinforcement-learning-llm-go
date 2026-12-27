@@ -8,6 +8,8 @@
 
 **Evaluation also starts with search enabled.** We compare the starting and trained players, then turn search off and repeat on identical openings. Do the players retain what they learned without looking ahead? That is the [preregistered primary test for Base](reports/preregistration.md#question-and-prediction). We measure the extra strength from search separately. [Execution order and rationale](reports/amendments.md).
 
+**Can the trained player beat its starting checkpoint?** The [separate pilot comparison](reports/reviews/16-head-to-head.md) puts them on the same board. Both get search first, then both play directly. They swap colors on every opening. Here the starting player already has the released post-trained Qwen weights and newly initialized Go heads. It has had no Go self-play updates. [How to reproduce the comparison](docs/audit.md#head-to-head).
+
 <!-- begin status -->
 **0/180 study runs evaluated** · 0/60 initial · 0/120 deferred · 0 study models trained · 180 evaluations outstanding · 2 development runs trained.
 
