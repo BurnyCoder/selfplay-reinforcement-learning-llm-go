@@ -58,7 +58,7 @@ def figure(d):
 
 def write(d,folder):
     """Preserve each exact input and the soft target. A tied maximum uses the first legal index."""
-    from .reports import save
+    from .reports import resources, save
 
     s = d["summary"]
     rows = ["| Prediction | Policy CE | Mean KL | Worst KL | Outcome MSE | Worst absolute error |",
@@ -90,6 +90,8 @@ We restored the pilot's initial adapters and heads on the same frozen Qwen decod
 The move distribution is normalized over legal actions only. Cross-entropy (CE) includes the uncertainty of the target distribution. KL is the excess over target entropy, in natural-log units. Mean squared error (MSE) measures the value error against the signed game result. A uniform baseline assigns the same probability to every legal move and predicts zero value. Its top move is undefined up to ties. [Equations](../../reviews/07-fixed-batch.md).
 
 Both head gradients must be finite and positive in norm. The initial policy and value gradient norms were {d['policy_grad']:.6g} and {d['value_grad']:.6g}. Every final KL must be at most {s['kl_limit']:.2f} and every absolute outcome error at most {s['value_limit']:.2f}. The largest absolute loss reconstruction error was {max(s['maximum_loss_error'].values()):.3g}. Elapsed time in the final process was {d['resources']['elapsed_s']:.1f} seconds including model loading, optimization and a fresh reload.
+
+{resources(d)}
 
 {(chr(10)*2).join(boards)}
 """)
