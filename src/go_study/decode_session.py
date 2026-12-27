@@ -28,12 +28,12 @@ class Replay:
             record = read_json(source)
             if (record["torch"]==str(torch.__version__) and record["gpu"]==torch.cuda.get_device_name(device)):
                 widths = checked(record)
-                from .partition_report import FILE as candidate, validated
+                from . import partition_report
 
-                if widths and candidate.is_file():
-                    current = read_json(candidate)
+                if widths and partition_report.FILE.is_file():
+                    current = read_json(partition_report.FILE)
                     if record["gpu"]==current["gpu"] and record["torch"]==current["torch"]:
-                        mode = validated(current)
+                        mode = partition_report.validated(current)
                         if mode in ("shared","exact"):
                             from .decode_partition import Partition
 
