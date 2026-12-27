@@ -188,6 +188,10 @@ def freeze(run):
     record = {"config":read_json(space.raw/"config.json"),"training":train,"reload":verified,
               "model":read_json(space.raw/"model.json"),"example":example}
     record["audit"] = audit(space,record)
+    if run.startswith("dev-search-"):
+        from .gumbel_audit import comparison
+
+        record["matched_search"] = comparison(spec,record,LOCAL)
     for key in ("calibration","teacher"):
         if (space.raw/f"{key}.json").exists():
             record[key] = read_json(space.raw/f"{key}.json")

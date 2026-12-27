@@ -12,7 +12,7 @@ PANELS = {"primary":"Tactical + UCT","four":"Four bots","five":"Four + KataGo"}
 def pilot_table(data,active=None):
     """Derive development effort from the same specs and match schedules used by the workers."""
     from .evaluation import matches, stages
-    from .study_lock import development_plan
+    from .study_lock import development_plan, development_spec
     from .training import BATCH
 
     done = {r["id"]:r for r in data["runs"]}
@@ -46,6 +46,32 @@ def pilot_table(data,active=None):
                   "with search first, then directly, on disjoint development openings against all settings. "
                   "See the [protocol](preregistration.md#pilot-and-final-lock), [source](../src/go_study/study_lock.py) "
                   "and [lock procedure](../docs/reproduce.md#study-lock). No row counts toward the study.")]
+    from .challenges import EXTRA, choose_repeat, next_case
+
+    observed = data.get("challenges",[])
+    eligible = next_case(observed)
+    lines += ["","### Conditional Gumbel training","",
+              ("These are separate development interventions with the same initial export as the corresponding "
+               "first-block player. Both actors at evaluation use ordinary PUCT first and direct play second. "
+               "The counts below exclude any repeat. [Decision rule](reviews/21-chess-transfer.md)."),"",
+              "| Run | Fitted positions | Updates | Head-to-head games | Status |",
+              "|---|---:|---:|---:|---|"]
+    for case in EXTRA:
+        spec = development_spec(case.stage,*choice)
+        rid = spec.job.run_id
+        n = sum(len(batch) for _,batch in case.plan(spec.size))
+        state = "Conditional"
+        if any(x["id"]==case.name for x in observed):
+            state = f"[Compared](experiments/{case.name}/experiment.md)"
+        elif rid in done:
+            state = f"[Training complete](experiments/{rid}/experiment.md)"
+        elif rid==active:
+            state = "Training"
+        elif choose_repeat(observed):
+            state = "Not triggered"
+        elif eligible==case:
+            state = "Next comparison"
+        lines.append(f"| {rid} | {spec.volume:,} | {spec.volume//BATCH:,} | {n:,} | {state} |")
     return "\n".join(lines)
 
 

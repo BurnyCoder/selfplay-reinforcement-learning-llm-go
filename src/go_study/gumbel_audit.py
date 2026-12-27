@@ -44,3 +44,47 @@ def verify(action,d,trials,seed):
     if action!=legal[eligible.argmax()]:
         raise ValueError("Gumbel move differs from final recommendation")
     return m
+
+def opening_support(path,block):
+    """Count the root candidates on each game's first move, with one vote per empty board."""
+    from .records import read_lines
+    from .registry import digest
+
+    if digest(path)!=block["raw_sha256"]:
+        raise ValueError("Invalid opening search archive")
+    total = n = 0
+    for g in read_lines(path):
+        if g["index"]!=n:
+            raise ValueError("Nonsequential self-play game")
+        total += int(np.count_nonzero(g["decisions"][0]["visits"]))
+        n += 1
+    if not n or n!=block["games"]:
+        raise ValueError("Incomplete set of opening searches")
+    return {"games":n,"distinct":total,"mean":total/n}
+
+
+def comparison(spec,record,folder):
+    """Check both model origins before comparing the two raw first-block archives."""
+    from .challenges import check_start, reference
+
+    paired = reference(spec)
+    check_start(spec,paired,record["reload"]["exports"]["start"])
+    for k in ("checkpoint","training","search","tokens"):
+        if record["model"][k]!=paired["model"][k]:
+            raise ValueError("Incompatible matched model settings")
+    result = {"reference":paired["config"]["job"]["run_id"]}
+    for kind,source in (("puct",paired),("gumbel",record)):
+        run = source["training"]["run_id"]
+        result[kind] = opening_support(folder/run/"blocks"/"01.jsonl.zst",source["training"]["blocks"][0])
+    return result
+
+
+def detail(d):
+    """Broader search and better play are separate questions."""
+    a,g = d["puct"],d["gumbel"]
+    return (f"The starting export matches the [ordinary search control](../{d['reference']}/experiment.md). "
+            "For the first search of each game, the mean number of moves visited was "
+            f"{a['mean']:.3f} for ordinary PUCT ({a['games']:,} games) and {g['mean']:.3f} for "
+            f"Gumbel ({g['games']:,} games). The first move uses the empty board. This checks exploration. "
+            "The separate [paired games](../../runs.md#head-to-head-priority) check strength. "
+            "[Verify](../../../docs/audit.md#matched-search-training).")

@@ -81,6 +81,9 @@ def main(argv=None):
     batches.add_argument("--folder",type=Path,help="Verify against a public pilot directory without writing")
     values = sub.add_parser("pilot-values",help="Compare the pilot's root predictions to its own game results")
     values.add_argument("--folder",type=Path,help="Verify against a public pilot directory without writing")
+    contrast = sub.add_parser("compare-search",help="Verify the matched Gumbel and PUCT opening counts")
+    contrast.add_argument("run",type=run_id)
+    contrast.add_argument("--folder",type=Path,help="Directory containing both public run folders")
     visits = sub.add_parser("root-visits",help="Reconstruct the first PUCT traversal on frozen games")
     visits.add_argument("run",type=run_id)
     visits.add_argument("--folder",type=Path,help="Verify against an independent public data download")
@@ -179,6 +182,19 @@ def main(argv=None):
         from .value_check import run
 
         print(json.dumps(run(args.folder),indent=2))
+        return
+    if args.command=="compare-search":
+        from .gumbel_audit import comparison
+        from .phases import load_spec
+        from .records import read_json
+        from .registry import RESULTS
+
+        saved = read_json(RESULTS/"runs"/f"{args.run}.json")
+        base = args.folder or LOCAL
+        result = comparison(load_spec(base/args.run),saved,base)
+        if result!=saved["matched_search"]:
+            raise ValueError("Mismatched first searches")
+        print(json.dumps(result,indent=2))
         return
     if args.command=="root-visits":
         from .root_visits import run
