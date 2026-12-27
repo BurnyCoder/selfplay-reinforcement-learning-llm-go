@@ -2,7 +2,7 @@
 import re
 from functools import cached_property, lru_cache
 
-from .go import KOMI
+from .go import KOMI, coordinate
 from .language_probe import chat, chat_tokenizer
 from .registry import DESIGN
 from .verbal import CFG
@@ -49,6 +49,10 @@ class Codec:
             raise ValueError("Repeated labels")
         self.suffixes = [self.ids(CFG[f"{k}_suffix"]) for k in ("move","outcome")]
         self.period, = self.ids(".")
+
+    def mapping(self):
+        return [{"action":m,"point":coordinate(9,m),"code":" "+point(m),"token_id":token}
+                for m,token in enumerate(self.moves)]
 
     def labels(self, cue, words):
         """Check the precise leading-space tokens in their actual suffix context."""

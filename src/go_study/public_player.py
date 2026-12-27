@@ -19,6 +19,12 @@ from .search import choose
 def repository(job):
     """Use a separate model repository for development and each registered arm."""
     start,arm = job["start"],job["arm"]
+    if arm=="L":
+        from .verbal import CFG, NAME
+
+        if start!="post" or job.get("run_id")!=NAME or job.get("band")!=0:
+            raise ValueError("Wrong language checkpoint")
+        return CFG["model"]
     if not any(j.start==start and j.arm==arm for j in jobs()):
         raise ValueError("Unregistered checkpoint family")
     role = "study" if job["band"] else "dev"
@@ -59,7 +65,9 @@ def compare_probe(expected,observed):
     for k in ("prompts","search_moves","visits"):
         if expected[k]!=observed[k]:
             raise ValueError(f"Different {k} in the public checkpoint probe")
-    for k in ("logits","values"):
+    if expected.get("reasons")!=observed.get("reasons") or expected.get("tokens")!=observed.get("tokens"):
+        raise ValueError("Different generated language")
+    for k in (("logits","values","wdl") if "wdl" in expected else ("logits","values")):
         a,b = np.asarray(expected[k]),np.asarray(observed[k])
         if a.shape!=b.shape or not np.allclose(a,b,atol=1e-5,rtol=1e-5):
             raise ValueError(f"Different {k} in the public checkpoint probe")
@@ -83,7 +91,9 @@ def play(run,name,moves):
     from .phases import probe
     from .training import Spec
 
-    frozen = read_json(RESULTS/"runs"/f"{run}.json")
+    from .verbal import NAME
+
+    frozen = read_json(RESULTS/("language" if run==NAME else "runs")/f"{run}.json")
     cfg = frozen["config"].copy()
     job = Job(**cfg.pop("job"))
     spec = Spec(job=job,**cfg)
@@ -94,7 +104,16 @@ def play(run,name,moves):
         log.emit("loading",stage="download and verify",run=run,checkpoint=name)
         export = checkpoint(frozen,name)
         fetch_originals(job,log)
-        player = Player(job,spec.size,log)
+        if run==NAME:
+            from .az_model import LanguagePlayer
+            from .encoding import snapshot
+
+            if not (snapshot(job.start)/"tokenizer_config.json").exists():
+                snapshot_download(DESIGN[job.start]["id"],revision=DESIGN[job.start]["revision"],cache_dir=CACHE,
+                                  allow_patterns=["tokenizer_config.json","chat_template.jinja"],token=False)
+            player = LanguagePlayer(spec,log)
+        else:
+            player = Player(job,spec.size,log)
         if player.codec.mapping()!=frozen["model"]["tokens"]:
             raise ValueError("Different token-to-move mapping")
         player.reload(export)
@@ -109,9 +128,11 @@ def play(run,name,moves):
                          prompt=state.prompt,visits=actual["visits"][0],value=actual["values"][0])
                 return
         seed = stable_seed(job.seed,"public",state.moves)
-        decision = choose([state],player.predict,[seed],"puct",train=False,trials=spec.trials)[0]
+        mode = "alphazero" if run==NAME else "puct"
+        decision = choose([state],player.predict,[seed],mode,train=False,trials=spec.trials)[0]
         point = coordinate(spec.size,decision.move)
-        log.emit("move",board=state.rows,prompt=state.prompt,turn=state.turn,action=point,
+        prompt = decision.text["prompt"] if decision.text else state.prompt
+        log.emit("move",board=state.rows,prompt=prompt,turn=state.turn,action=point,
                  moves=list(state.moves)+[decision.move],last=decision.move,ply=len(state.moves)+1,
                  game=run,**record(decision,state))
         log.emit("complete",action=point,visits=decision.visits.tolist(),value=decision.value)

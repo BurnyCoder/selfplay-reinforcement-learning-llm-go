@@ -135,6 +135,10 @@ def warmup(spec,player,log):
 def probe(player,spec):
     """A deterministic reload check on non-test positions after training. No score estimation."""
     states = [State(spec.size),replay(spec.size,[0,1]),replay(spec.size,[spec.size**2])]
+    if spec.job.search=="alphazero":
+        from .az_run import language_probe
+
+        return language_probe(player,spec,states)
     logits,values = player.predict(states)
     seeds = [stable_seed(spec.job.seed,"reload",i) for i in range(len(states))]
     choices = choose(states,player.predict,seeds,"puct",train=False,trials=spec.trials)
@@ -147,6 +151,14 @@ def train(spec,resume=False):
     from .model import Player
 
     record = require_release()
+    if spec.job.search=="alphazero":
+        from .az_model import LanguagePlayer
+
+        def create(log):
+            return LanguagePlayer(spec,log)
+    else:
+        def create(log):
+            return Player(spec.job,spec.size,log)
     if not spec.job.pilot and spec!=study_spec():
         raise ValueError("Changed registered assignment at training or resume")
     space = Workspace.for_job(spec.job)
@@ -167,14 +179,20 @@ def train(spec,resume=False):
             raise RuntimeError("Publish the previous phase before continuing")
     with Journal(spec.job.run_id) as log:
         log.emit("starting",phase="training",settings=asdict(spec),revision=record["github"])
-        player = Player(spec.job,spec.size,log)
+        player = create(log)
         enabled = selection(spec)
         if resume and read_json(space.raw/"model.json").get("inference_graphs",False)!=enabled:
             raise ValueError("Changed inference backend during recovery")
         if enabled:
             player.graphs = player.new_graphs(spec.parallel)
         if not resume:
-            write_json(space.raw/"model.json",metadata(spec,player,record["github"]))
+            info = metadata(spec,player,record["github"])
+            if spec.job.search=="alphazero":
+                from .verbal import CFG
+
+                info.update(language=CFG,outcome_ids=player.codec.outcomes,
+                            search={k:DESIGN["search"][k] for k in ("noise_fraction","concentration")})
+            write_json(space.raw/"model.json",info)
         if not spec.volume:
             warmup(spec,player,log)
         teacher = instructor = None
@@ -199,9 +217,13 @@ def train(spec,resume=False):
         del player
         gc.collect()
         torch.cuda.empty_cache()
-        reloaded = Player(spec.job,spec.size,log)
+        reloaded = create(log)
         reloaded.reload(space.weights("final"))
         observed = probe(reloaded,spec)
+        if spec.job.search=="alphazero":
+            from .public_player import compare_probe
+
+            compare_probe(expected,observed)
         for key in ("logits","values"):
             np.testing.assert_allclose(observed[key],expected[key],**TOLERANCE)
         if expected["search_moves"]!=observed["search_moves"] or expected["visits"]!=observed["visits"]:
