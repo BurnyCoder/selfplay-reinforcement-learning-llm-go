@@ -10,4 +10,6 @@
 
 **Cherry-picking.** A draw can move a points score above half without a majority of outright wins. The code uses only outright wins with search for qualification and preserves every earlier failure. The first qualifying candidate gets the reserved repeat, even if a later candidate has a higher score. Neither a large margin, an isolated color, nor a direct-play win can substitute for this criterion. Repetition on new openings is a check on opening dependence. A single training trajectory cannot support a population claim. The study bank stays unused.
 
+**Executable checks.** The [full test record](../../results/checks/challenge-tests.json) covers the scripted end-to-end matches, the checkpoint selector and the dashboard. The [audit guide](../../docs/audit.md#follow-up-games) gives the read-only reproduction command for each release. Test fixtures never enter the results table.
+
 **What remains uncertain.** The release checks cannot prevent latent familiarity with common positions from language pretraining. GPU batching can change floating-point ties after games diverge, as illustrated in the [pilot replay](13-batch-timing.md). A successful candidate might simply exploit one weak starting policy. Preserve the earlier fixed-opponent plan for a different check on transfer.
