@@ -38,6 +38,12 @@ def development_spec(stage,size,volume):
     """Only the main development player runs the full schedule. All later controls start over."""
     if stage=="main":
         return Spec(development("post","A",1,"pilot"),size,volume)
+    # Optional interventions mirror the *first* block of an already released player.
+    # Neither is a study job or a prerequisite for the original study lock.
+    if stage in ("search-post","search-base"):
+        start = stage.removeprefix("search-")
+        index = 1 if start=="post" else 2
+        return Spec(development(start,"G",index,"search"),size,volume,blocks=1)
     start,arm = stage.split("-")
     if (start,arm) not in {(x.start,x.arm) for x in jobs() if x.block_one=="pure"}:
         raise ValueError("No expert or unregistered pilot")

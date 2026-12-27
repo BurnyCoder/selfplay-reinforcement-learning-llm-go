@@ -14,7 +14,7 @@ from scipy.special import log_softmax
 
 from .go import State
 from .records import read_json, read_lines, write_lines
-from .registry import DESIGN, LOGS, digest
+from .registry import DESIGN, LOGS, digest, stable_seed
 
 BATCH = DESIGN["training"]["batch"]
 FIELDS = ("examples","prompts","logits","values")
@@ -93,10 +93,21 @@ def examples(folder,b,summary):
     order = read_json(selected)
     required = set(order)
     found = {}
+    config = None
     for g in read_lines(games):
         state = State(g["size"])
         for ply,(action,d) in enumerate(zip(g["moves"],g["decisions"],strict=True)):
             key = f"{g['id']}/{ply}"
+            if d["source"]=="pure" and g["search"]=="gumbel":
+                from .gumbel_audit import verify
+
+                # Verify unselected roots too. This check is shared by the public CPU replay.
+                config = config or read_json(folder/"config.json")
+                job = config["job"]
+                seed = stable_seed(job["seed"],job["start"],"self-play",b,g["index"],ply)
+                if job["search"]!="gumbel" or d["legal"]!=np.flatnonzero(state.legal).tolist():
+                    raise ValueError("Different Gumbel actor or legal moves")
+                verify(action,d,config["trials"],seed)
             if key in required:
                 target = np.asarray(d["target"],dtype=np.float64)
                 if d["source"]=="pure" and g["search"]=="puct":

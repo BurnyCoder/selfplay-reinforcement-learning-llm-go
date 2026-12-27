@@ -165,6 +165,8 @@ def test_development_table_separates_collection_from_training_and_inference():
     text = pilot_table(data,active=plan["main"].job.run_id)
     assert "49,152" in text and "768" in text and "192" in text
     assert "Logged in progress" in text
+    assert "dev-search-post-G-02" in text and "dev-search-base-G-03" in text
+    assert "Conditional" in text and "64" in text and "Gumbel" in text
     assert "verified" not in text.lower()
     for spec in plan.values():
         assert spec.job.run_id in text

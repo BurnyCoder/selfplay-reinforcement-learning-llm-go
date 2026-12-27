@@ -82,6 +82,8 @@ def collect(records):
                 "audit":raw.get("audit"),"teacher":raw.get("teacher"),"at":stamp,"model":raw["model"]["checkpoint"]["id"],
                 "trainable":sum(raw["model"]["trainable"].values()),"parameters":raw["model"]["parameters"],
                 "revision":raw["model"]["revision"],"graphs":raw["model"].get("inference_graphs",False)}
+        if raw.get("matched_search"):
+            item["matched_search"] = raw["matched_search"]
         if ev:
             from .paired_play import check as check_paired
 
@@ -155,7 +157,8 @@ def findings(data):
             result += ("Both players lost every game against the tactical bot and classical search "
                        "in both modes. These results cannot rank the two checkpoints. ")
     else:
-        result += "Verified match scores are pending. "
+        result += ("Only the separate head-to-head comparison is scheduled for this search intervention. "
+                   if last.get("matched_search") else "Scores against the fixed opponents are pending. ")
     if last["kind"]!="study":
         result += "This is development evidence only."
     elif c["evaluated"]:
@@ -290,13 +293,18 @@ def experiment(row,has_values=False):
     if row["evaluation"]:
         learned += f" Searched play {scores(row,'puct')}. Direct play {scores(row,'direct')}."
     elif kind!="timing":
-        learned += " Paired matches are pending."
+        learned += (" See the [head-to-head comparisons](../../runs.md#head-to-head-priority)."
+                    if row.get("matched_search") else " Fixed-opponent matches are pending.")
     if has_values:
         learned += " [Outcome predictions, ending decisions and examples](values.md)."
     if row["metrics"]:
         a,b = row["metrics"][0],row["metrics"][-1]
         learned += (f" First and last minibatch losses were {a['loss']:.4f} and {b['loss']:.4f}. "
                     "These batches differ. They cannot isolate the effect of learning.")
+    if matched:=row.get("matched_search"):
+        from .gumbel_audit import detail
+
+        learned += "\n\n"+detail(matched)
     if diagnostic:=row.get("search_diagnostics"):
         save(path/"search.md",search_report(diagnostic))
         learned += "\n\n"+search_note(diagnostic)+" [Opening analysis and all blocks](search.md)."

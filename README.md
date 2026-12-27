@@ -2,7 +2,7 @@
 
 **The goal is for Qwen trained by self-play reinforcement learning with Monte Carlo tree search (MCTS) to beat the same Qwen before Go training.** Both sides get the same search budget. They play each opening twice and swap colors. We retest the first trained checkpoint to win a majority of the games on a fresh set of openings. [Head-to-head run plan](reports/runs.md#head-to-head-priority) · [Decision rule](reports/reviews/17-recovery-matches.md).
 
-If none of the first three follow-ups wins a majority, we will test [Gumbel AlphaZero](https://openreview.net/pdf?id=bERaNdoegnO) earlier. It tries several candidate moves before spending more search on the most promising ones. We change how Qwen trains and give both players the same ordinary search in the match. [What we can learn from self-play chess](reports/reviews/21-chess-transfer.md).
+If none of the first three follow-ups wins a majority, we will test [Gumbel AlphaZero](https://openreview.net/pdf?id=bERaNdoegnO) earlier. It tries several candidate moves before spending more search on the most promising ones. We change how Qwen trains and give both players the same ordinary search in the match. [What we can learn from self-play chess](reports/reviews/21-chess-transfer.md) · [Conditional run matrix](reports/runs.md#conditional-gumbel-training) · [Check the algorithm](reports/reviews/24-gumbel-training.md).
 
 **First we train [post-trained Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) with search.** The model plays both Black and White on a 9×9 Go board. Before every self-play move, [AlphaZero-style Monte Carlo tree search](https://arxiv.org/pdf/1712.01815#page=3) tries 16 continuations, using Qwen’s move probabilities and estimated game outcome to guide the search.
 
@@ -19,9 +19,9 @@ If none of the first three follow-ups wins a majority, we will test [Gumbel Alph
 
 **0/180 study runs evaluated** · 0/60 initial · 0/120 deferred · 0 study models trained · 180 evaluations outstanding · 3 development runs trained.
 
-Latest record **dev-control-base-A-03**. It completed 32 games and 48 optimizer updates in 62.1 minutes of recorded block time. Verified match scores are pending. This is development evidence only.
+Latest record **dev-control-base-A-03**. It completed 32 games and 48 optimizer updates in 62.1 minutes of recorded block time. Scores against the fixed opponents are pending. This is development evidence only.
 
-**Last operational snapshot** · 2026-12-27 07:49:50 UTC · dev-match-base · 9×9 PUCT evaluation, final checkpoint vs start · in progress. At 11.0 min in this process, GPU 94%, VRAM 3869.1 MiB, CPU 30.4%, system RAM 20.278 GiB.
+**Last operational snapshot** · 2026-12-27 08:00:40 UTC · dev-match-base · 9×9 PUCT evaluation, final checkpoint vs start · in progress. At 21.8 min in this process, GPU 22%, VRAM 3873.1 MiB, CPU 60.5%, system RAM 20.67 GiB.
 
 **Time estimate** · Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions. In dev-pilot-post-A-02, searched matches took 53.8 min and direct matches 3.2 min. Scaling from 8 to 16 games per batch for 582,656 outstanding study games gives 1,377 h of matches at fixed time per batch or 2,754 h at fixed time per game. Including training gives 99.2 or 156.6 continuous days, respectively. Neither scenario is a bound.
 <!-- end status -->

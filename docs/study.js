@@ -412,7 +412,15 @@ function showDuel(original,more=[]){
 function showFirstMoves(d,i,mode){
   const block=el("firstMoves");
   block.hidden=!d.first_moves;
-  if(block.hidden)return;
+  if(block.hidden){
+    // Historical records may lack decision vectors. Remove stale boards as well as hiding the section.
+    for(const role of ["Trained","Initial"]){
+      el("first"+role).replaceChildren();
+      put("pick"+role,"");
+      put("stats"+role,"");
+    }
+    return;
+  }
   for(const role of ["Trained","Initial"]){
     const r=d.first_moves.find(x=>x.i===i && x.mode===mode && x.side===role);
     const visits=r.counts;

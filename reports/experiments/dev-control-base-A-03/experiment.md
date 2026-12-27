@@ -8,7 +8,7 @@ The player has 1,436,755 trainable entries out of 753,829,779 parameters, includ
 
 Sampled peaks for dev-control-base-A-03 on the local GPU process interval include GPU % 97, VRAM MiB 4085.1, CPU % 70.4, system RAM GiB 21.195, process GiB 2.591, GPU W 60.737. Estimated whole-GPU energy 43.8453 Wh. Electricity cost unknown without a tariff. These readings include other GPU use and exclude CPU energy. No cloud job was billed.
 
-Only paired matches can establish a change in measured playing strength. Paired matches are pending. First and last minibatch losses were 3.8692 and 3.6430. These batches differ. They cannot isolate the effect of learning.
+Only paired matches can establish a change in measured playing strength. Fixed-opponent matches are pending. First and last minibatch losses were 3.8692 and 3.6430. These batches differ. They cannot isolate the effect of learning.
 
 In the last block of dev-control-base-A-03, 0/320 opening decisions with alternatives put all 16 visits on the first move explored. This exploratory replay measures search behavior. It cannot establish a change in playing strength. [Opening analysis and all blocks](search.md).
 

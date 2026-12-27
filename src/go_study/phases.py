@@ -156,6 +156,10 @@ def train(spec,resume=False):
         raise RuntimeError("Use resume for existing data or select a fresh assignment")
     if resume and load_spec(space.raw)!=spec:
         raise ValueError("Changed resume configuration")
+    if spec.job.run_id.startswith("dev-search-"):
+        from .challenges import require_search_turn
+
+        require_search_turn(spec)
     if spec.job.pilot and spec.volume:
         prior = (timing_job(spec.size) if "pilot" in spec.job.run_id else pilot_spec("main").job)
         stage = "trained" if "pilot" in spec.job.run_id else "evaluated"

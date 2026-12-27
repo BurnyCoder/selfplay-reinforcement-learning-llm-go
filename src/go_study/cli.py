@@ -25,7 +25,7 @@ def main(argv=None):
     check = sub.add_parser("check",help="Run scripted games, mock updates, replay and match verification")
     check.add_argument("--folder",type=Path,default=ROOT/".runtime"/f"scripted-{time.time_ns()}")
     pilot = sub.add_parser("pilot",help="Run post-trained A calibration, the pilot or a later control")
-    pilot.add_argument("stage",help="time, main or a control such as base-A")
+    pilot.add_argument("stage",help="time, main, a control such as base-A or a conditional search-post or search-base trial")
     speed = sub.add_parser("throughput",help="Verify CUDA graph replay on the selected released timing model")
     speed.add_argument("run",type=run_id)
     lock = sub.add_parser("lock",help="Freeze the measured study conditions once, before the first study job")
@@ -36,7 +36,7 @@ def main(argv=None):
     match.add_argument("--play",action="store_true",help="Run or resume the development matches on CUDA")
     match.add_argument("--folder",type=Path,help="Verify against a downloaded pilot archive on CPU")
     challenge = sub.add_parser("challenge",help="Compare a trained Qwen checkpoint to its own start")
-    challenge.add_argument("key",type=run_id,help="base, post-first, post-final, or the qualifying repeat")
+    challenge.add_argument("key",type=run_id,help="base, post-first, post-final, post-g, base-g, or the qualifying repeat")
     operation = challenge.add_mutually_exclusive_group()
     operation.add_argument("--play",action="store_true",help="Play or resume the next verified pair on CUDA")
     operation.add_argument("--folder",type=Path,help="Verify using a public source run folder on CPU")
@@ -81,6 +81,9 @@ def main(argv=None):
     batches.add_argument("--folder",type=Path,help="Verify against a public pilot directory without writing")
     values = sub.add_parser("pilot-values",help="Compare the pilot's root predictions to its own game results")
     values.add_argument("--folder",type=Path,help="Verify against a public pilot directory without writing")
+    contrast = sub.add_parser("compare-search",help="Verify the matched Gumbel and PUCT opening counts")
+    contrast.add_argument("run",type=run_id)
+    contrast.add_argument("--folder",type=Path,help="Directory containing both public run folders")
     visits = sub.add_parser("root-visits",help="Reconstruct the first PUCT traversal on frozen games")
     visits.add_argument("run",type=run_id)
     visits.add_argument("--folder",type=Path,help="Verify against an independent public data download")
@@ -179,6 +182,19 @@ def main(argv=None):
         from .value_check import run
 
         print(json.dumps(run(args.folder),indent=2))
+        return
+    if args.command=="compare-search":
+        from .gumbel_audit import comparison
+        from .phases import load_spec
+        from .records import read_json
+        from .registry import RESULTS
+
+        saved = read_json(RESULTS/"runs"/f"{args.run}.json")
+        base = args.folder or LOCAL
+        result = comparison(load_spec(base/args.run),saved,base)
+        if result!=saved["matched_search"]:
+            raise ValueError("Mismatched first searches")
+        print(json.dumps(result,indent=2))
         return
     if args.command=="root-visits":
         from .root_visits import run

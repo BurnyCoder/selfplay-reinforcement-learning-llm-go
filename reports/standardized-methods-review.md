@@ -87,7 +87,7 @@ v_{\rm mix}=\frac{v+n\,\frac{\sum_{a\in V}p_aQ_a}{\sum_{b\in V}p_b}}{1+n},
 C_a=\begin{cases}Q_a&a\in V\\v_{\rm mix}&a\notin V.\end{cases}
 $$
 
-Use prior weights within the visited set. The visit count governs how much to trust their weighted mean. Following [Mctx's completion and scaling code](https://github.com/google-deepmind/mctx/blob/6c8e6b744fd87d4b1f478cee37284da5ff17c698/mctx/_src/qtransforms.py#L88-L194), guard against underflow, compute in float32 and set
+Use prior weights within the visited set. The visit count governs how much to trust their weighted mean. Following [Mctx's completion and scaling code](https://github.com/google-deepmind/mctx/blob/6c8e6b744fd87d4b1f478cee37284da5ff17c698/mctx/_src/qtransforms.py#L88-L194), guard against underflow and set the scale as follows. The initial review proposed float32. The [implemented search](../src/go_study/search.py) uses float64 for legal logits, probabilities and action values in NumPy and the float32 minimum positive normal for the prior floor. The [reference test](../tests/test_search.py) compares results within tolerance. The search uses
 
 $$
 \sigma_a=(50+\max_b N_b)c_{\rm scale}

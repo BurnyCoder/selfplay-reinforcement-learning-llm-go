@@ -4,7 +4,7 @@
 
 **Current goal · 27 December.** Make Qwen better at Go through self-play reinforcement learning with MCTS. Test this by playing the updated network against its own pre-RL checkpoint, with equal search and both colors. Keep failures, test Base and the earlier post-trained checkpoint, and require a fresh repeat of the first searched majority. [Order and definitions](runs.md#head-to-head-priority) · [Dated scope](amendments.md).
 
-**Training priority · 27 December.** If the three follow-up players fail to win a searched majority, bring the pure self-play Gumbel AlphaZero comparison forward. Start with the post-trained checkpoint, then Base if needed. Evaluate both sides with ordinary PUCT first. [Transfer from chess and decision rule](reviews/21-chess-transfer.md).
+**Training priority · 27 December.** If the three follow-up players fail to win a searched majority, bring the pure self-play Gumbel AlphaZero comparison forward. Start with the post-trained checkpoint, then Base if needed. Evaluate both sides with ordinary PUCT first. [Transfer from chess and decision rule](reviews/21-chess-transfer.md) · [Conditions and run IDs](runs.md#conditional-gumbel-training) · [Audit of the search and learning signals](reviews/24-gumbel-training.md).
 
 **Original registered question.** Test whether Qwen plays Go better without search after learning from its own games. Compare the base and post-trained versions of Qwen3.5, the effect of pretraining and the extra strength gained by searching ahead.
 

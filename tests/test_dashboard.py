@@ -90,7 +90,12 @@ def test_show_both_head_to_head_colors_for_the_same_opening(tmp_path):
               "scores":{mode:{"games":4,"points":2,"wins":2,"losses":2,"draws":0} for mode in ("puct","direct")}}
     with viewer(tmp_path/"absent.json",public=True) as page:
         expect(page.locator("#completed")).to_have_text(re.compile(r"\d+"))
+        # A record without first-move evidence may not inherit boards or captions from another run.
+        expect(page.locator("#firstMoves svg")).to_have_count(2)
         page.evaluate("d=>showDuel(d)",record)
+        expect(page.locator("#firstMoves")).to_be_hidden()
+        expect(page.locator("#pickTrained")).to_be_empty()
+        expect(page.locator("#statsInitial")).to_be_empty()
         page.locator("#duelMode").select_option("direct")
         page.locator("#duelOpening").select_option("1")
         expect(page.locator("#duelMoves")).to_contain_text("C1 B1")
@@ -116,6 +121,11 @@ def test_compare_uses_one_selected_run_for_every_opening_and_score(tmp_path):
         expect(page.locator("#headToHead")).to_be_visible()
         page.evaluate("d=>showDuel(d[0],[d[1]])",[d,later])
         expect(page.locator("#duelCase")).to_have_value("dev-match-base")
+        expect(page.locator("#headToHead svg")).to_have_count(4)
+        for side in ("Initial","Trained"):
+            row = next(x for x in d["first_moves"] if x["mode"]=="puct" and x["side"]==side and not x["i"])
+            expect(page.locator("#pick"+side)).to_contain_text(row["move"])
+            expect(page.locator("#stats"+side)).to_contain_text(f"{row['q']:+.3f}")
         expect(page.locator("#duelSummary")).to_contain_text("32 wins")
         expect(page.locator("#duelWhite")).to_contain_text("Win")
         page.select_option("#duelCase",d["id"])
