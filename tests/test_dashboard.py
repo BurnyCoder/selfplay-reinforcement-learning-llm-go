@@ -283,6 +283,28 @@ def test_paired_move_and_score_labels_change_together(tmp_path):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
+def test_language_replay_text_is_exact_and_selectable(tmp_path):
+    """The historic action and a separate generated recommendation can disagree."""
+    answer = "Move: B1\nReason: Some <b>text</b>."
+    example = {"label":"A","active":"first","board":["......."]*7,"played":"A1",
+               "answers":{"first":{"answer":answer,"prompt":"Board","finding":"legal","stop":"eos"},
+                          "start":{"answer":"bad","prompt":"Board","finding":"unparsed","stop":"limit"}}}
+    with viewer(tmp_path/"absent.json",public=True) as page:
+        page.wait_for_function("() => typeof data !== 'undefined' && data?.counts")
+        page.evaluate("d=>languageReplay(d)",{"boards":[example],"note":"test"})
+        expect(page.locator("#languageStage")).to_have_value("first")
+        assert page.locator("#languageAnswer").text_content()==answer
+        expect(page.locator("#languagePrompt")).to_have_text("Board")
+        expect(page.locator("#languageHistory")).to_contain_text("A1")
+        expect(page.locator("#languageBoard svg")).to_have_count(1)
+        page.select_option("#languageStage","start")
+        expect(page.locator("#languageAnswer")).to_have_text("bad")
+        expect(page.locator("#languageCheck")).to_contain_text("unparsed")
+        page.evaluate("languageReplay(null)")
+        expect(page.locator("#languageAnswer")).to_have_text("")
+        expect(page.locator("#languageResults")).to_be_hidden()
+
+
 def test_show_capture_without_changing_the_actual_outcome(tmp_path):
     """Mark a one-move alternative explicitly and keep its missing search value unknown."""
     action = {"name":"D1","p":.1,"visits":16,"q":-.2,"action":3,"stones":0}

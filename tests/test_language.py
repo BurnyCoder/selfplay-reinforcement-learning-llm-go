@@ -51,3 +51,33 @@ def test_archive_requires_every_pair_in_order_and_rechecks_response():
     data["rows"].pop()
     with pytest.raises(ValueError):
         verify(data)
+
+def test_distinguish_initial_qwen_and_the_uniform_bot():
+    from go_study.language_report import baseline
+
+    d = read_json(RESULTS/"study.json")
+    text = baseline(d)
+    assert "1/8" in text and "0/8" in text
+    assert "245/316" in text and "18/271" in text
+    assert text.index("1/8")<text.index("0/8")<text.rindex("1/8")
+
+
+def test_language_report_keeps_bad_answers_and_the_right_adapter():
+    from go_study.language_report import compact, examples, note
+
+    data = {"source":PILOT.run_id,"limit":LIMIT,"rows":[]}
+    run = read_json(RESULTS/"runs"/f"{PILOT.run_id}.json")
+    boards = cases()
+    for stage in STAGES:
+        for i,b in enumerate(boards):
+            answer = f"Move: pass\nReason: {stage} {i}" if i!=1 else f"invalid {stage} {i}"
+            data["rows"].append({"stage":stage,"case":i,"export":run["reload"]["exports"][stage],
+                "question":instruction(b["state"]),"prompt":"chat","answer":answer,"token_ids":[4,5],
+                "stop":"eos","check":analyze(b,answer)})
+    summary = compact(data)
+    assert "6/9" in note(summary)
+    display = examples(summary)
+    assert all(t in display for t in ("first 0","invalid first 1","final 2"))
+    assert "final 0" not in display and "first 2" not in display
+    assert "final 0" in examples(summary,all_stages=True)
+    assert "first 2" in examples(summary,all_stages=True)
