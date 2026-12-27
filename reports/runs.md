@@ -2,6 +2,8 @@
 
 [Machine-readable assignments](../protocol/jobs.csv) · [Design](../protocol/study.toml) · [Execution rules](preregistration.md) · [Progress](progress.md)
 
+**Primary experiment going forward · 27 December.** [One reason and one move](#one-reason-and-one-move) comes first after the Base match. The original, score-only pilot and the original registered study keep their own outcomes and denominators. [Change history](amendments.md).
+
 ## Head-to-head priority
 
 **Can self-play reinforcement learning with MCTS make Qwen beat its own pre-RL checkpoint at Go?** The opponent starts with exactly the same released text weights, Go heads and adapters as its paired candidate before its first update. Use equal search on both sides, then repeat without search. Swap colors and keep draws. The [prospective follow-up rule](reviews/17-recovery-matches.md) requires a majority of outright wins with search, followed by another majority on reserved development openings. Show match points alongside wins. Never count an inference-only advantage as an improvement learned through training.
@@ -24,7 +26,7 @@ These follow-ups take priority over the remaining fixed-opponent checks. The [or
 
 The [language probe](reviews/27-language-probe.md) compares the starting, first-block and final post-trained adapters without updating them. It reuses selected boards from the ordinary pilot. The original software produced coordinates from numerical scores. A separate prompt now asks for one recommendation with an English reason. Record even illegal and malformed responses. The probe never changes a match score.
 
-**Next training job after the Base match.** Insert a separate post-trained development experiment before the remaining ordinary checkpoint matches. Generate a short reason followed by one action on each real turn. Include search in self-play and on both sides of the comparison with the same initial player. Learn from game outcomes and checkable properties of the move. Keep all ordinary match conditions and the preregistered matrix separate. The previous ordinary results were known at this change. [Amendments](amendments.md).
+**Primary training and evaluation.** Start from the released post-trained Qwen before the remaining ordinary checkpoint matches. The language model already produces text. A random initialization of its numerical Go layers gives it no guarantee of strong play. Test the exact starting player and its trained version separately against a uniform-random legal opponent on identical openings and colors. Neither direction is assumed. The main outcome is the trained player's wins against its own start with identical search. Generate a short reason followed by one action on each real turn. Include search in self-play and on both sides of the comparison with the same initial player. Learn from game outcomes and checkable properties of the move. Keep all ordinary match conditions and the preregistered matrix separate. The previous ordinary results were known at this change. [Amendments](amendments.md).
 
 ## Latest verified results
 

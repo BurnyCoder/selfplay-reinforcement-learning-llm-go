@@ -20,8 +20,11 @@
   <div class="lead">
     <div><div class="eyebrow"><span class="spot"></span> Qwen3.5 · Reinforcement learning</div>
     <h1>Can Qwen learn Go<br>by <em>playing itself?</em></h1>
-    <p>Can training make Qwen beat its own starting checkpoint? We train with self-play and tree search on 9×9, then give both players equal search and swap colors. <a href="#headToHead">See the games</a>.</p></div>
-    <div class="scorecard"><p class="kicker">Study progress</p><div class="count"><b id="completed">–</b> <span id="denominator"></span></div>
+    <p>Our primary experiment asks Qwen for a short English reason and one move. Can it beat
+      random play before Go training? Can learning from its own 9×9 games make it beat its initial
+      weights under equal search? <a href="#languageProbe">Language test</a> ·
+      <a href="#headToHead">Earlier games without text</a>.</p></div>
+    <div class="scorecard"><p class="kicker">Original registered study</p><div class="count"><b id="completed">–</b> <span id="denominator"></span></div>
       <progress id="progress" aria-label="Completed study evaluations" value="0" max="1"></progress>
       <p class="small" id="progressNote">Reading verified results…</p>
     </div>

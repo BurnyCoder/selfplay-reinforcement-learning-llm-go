@@ -272,9 +272,11 @@ def study_text(data,*,goal=True):
     if data.get("projection"):
         text += "\n\n**Time estimate** · "+data["projection"]
     if goal:
-        text = ("**Development goal** · Can Qwen trained by self-play reinforcement learning with MCTS "
+        text = ("**Primary experiment going forward** · Qwen gives a reason and one move in MCTS self-play. "
+                "Can it beat uniform random play before Go training? Can reinforcement learning make it "
                 "beat its own starting checkpoint with equal search on both sides? Test both colors and "
-                "try to repeat the first majority of wins on new openings. "
+                "repeat the first searched majority on new openings. "
+                f"[Language experiment]({GIT}/blob/main/reports/runs.md#one-reason-and-one-move) · "
                 f"[Head-to-head schedule]({GIT}/blob/main/reports/runs.md#head-to-head-priority)\n\n"+text)
     return text
 

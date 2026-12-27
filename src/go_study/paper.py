@@ -190,12 +190,13 @@ def manuscript(data,path,assets):
         "retains. The preregistered endpoint concerns the probability that a Base training seed improves "
         f"by at least {data['threshold']} percentage points against two fixed opponents [16][18]. "
         f"{c['evaluated']} of {c['jobs']} assignments have complete match records [20]. "
-        +("The primary result is pending." if not data["assessment"]["decisions"]["base-A"]["p"]
+        +("The original registered result is pending." if not data["assessment"]["decisions"]["base-A"]["p"]
           else "Section 5 reports the preregistered test."),9.7,18)
     p.head("1   Motivation and contribution")
-    p.p("Our development goal is to train Qwen through self-play so it beats its own initial network "
-        "under equal search. After the pilot loss we specified a repeat of the first majority of wins "
-        "on fresh openings. This exploratory goal is separate from the registered fixed-opponent test [16][20].")
+    p.p("After the pilot loss we prioritized a player that gives a reason and one move per turn. "
+        "We ask whether it beats uniform random play before Go training and whether training lets it "
+        "beat its own start with equal search. The earlier score-only comparisons and the original "
+        "registered test retain their own criteria [16][18][20].")
     p.p("A better search algorithm can win more games without improving its underlying player. Conversely, "
         "a learned policy might reuse the results of earlier searches on unfamiliar positions. We separate "
         "these effects by matching openings, opponents, colors and initializations and by evaluating the same "
