@@ -29,7 +29,7 @@ Wins, draws and losses refer to the trained player. A draw earns half a point. E
 |---|---:|---:|---:|---:|---:|
 | [Base, first block](dev-match-base/experiment.md) | 48 | 11/0/21 | 11/32 | 1/0/31 | 1/32 |
 
-[Primary language player](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-language-post-L-plain-02/experiment.md) · Primary language experiment · 2026-12-27 14:34:35 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates, 16/16 games entering move 2 in the current batch · in progress.
+[Primary language player](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-language-post-L-plain-02/experiment.md) · Primary language experiment · 2026-12-27 14:48:55 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates, 13/16 games entering move 5 in the current batch · in progress. At the 14:48:09 UTC save for this block, 3/16 games had ended, with 71 moves and 1,136 simulations across all started games.
 
 [Written move scores and value](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-language-post-N-digits-02/experiment.md) · Numeric experiment · training and matched results pending.
 
@@ -70,6 +70,8 @@ Taking the first winning second pass for Qwen would have changed 6 of 192 pilot 
 In the last block of dev-timing9-post-A-01, 160/160 opening decisions with alternatives put all 16 visits on the first move explored. The second traversal repeated that move 160/160 times with the recorded value term and 19/160 times with that term set to zero. Removing it prevented 141 repeats and introduced 0. This exploratory replay measures search behavior. It cannot establish a change in playing strength. [Positions and paired counts](dev-timing9-post-A-01/search.md).
 
 In the last block of dev-pilot-post-A-02, 1,065/1,440 opening decisions with alternatives put all 16 visits on the first move explored. The second traversal repeated that move 1,439/1,440 times with the recorded value term and 1,435/1,440 times with that term set to zero. Removing it prevented 4 repeats and introduced 0. This exploratory replay measures search behavior. It cannot establish a change in playing strength. [Positions and paired counts](dev-pilot-post-A-02/search.md).
+
+The earlier post-trained player lost all 8 searched games against a uniform random bot. Qwen passed on 201/270 turns with a choice (74.4%). The bot passed on 8/273 (2.9%). On Qwen’s exact positions, one independent uniform choice per turn would give 6.36 expected passes. Qwen was behind on the current area count for 173 passes. On 114 it could have captured a stone. Those counts can overlap. [Recorded choices](uniform-opponent/experiment.md) · [Test of the search rule](../reviews/50-uniform.md)
 
 Among the pilot's training positions with a legal placement, White passed on 104/1,518 turns in the first block and 920/1,476 in the last. Even in White victories in the last block, 145/247 selected White turns were passes. Search assigned pass 59.0% of visits on those turns. A win label alone would retain many passes. [Training targets](dev-pilot-post-A-02/training-passes.md).
 

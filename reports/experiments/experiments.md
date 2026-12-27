@@ -2,9 +2,18 @@
 
 **Primary experiment** · Qwen fills the role of AlphaZero’s network. After a complete English explanation, Qwen’s own vocabulary gives a legal policy and a value for the mover. MCTS selects one move. AdamW updates only LoRA from root visits and game outcomes. First use the probabilities of Qwen tokens, then test a second player that writes numeric scores and a value in tokens. Can it beat uniform random play before Go training? Can reinforcement learning make it beat its own starting checkpoint with equal search on both sides? Test both colors and repeat the first searched majority on new openings. [Language experiment](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/runs.md#one-reason-and-one-move) · [Head-to-head schedule](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/runs.md#head-to-head-priority)
 
-**Primary language experiment · 2026-12-27 14:34:35 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates, 16/16 games entering move 2 in the current batch · in progress.** [Evidence](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-language-post-L-plain-02/experiment.md)
+**Primary language experiment · 2026-12-27 14:48:55 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates, 13/16 games entering move 5 in the current batch · in progress. At the 14:48:09 UTC save for this block, 3/16 games had ended, with 71 moves and 1,136 simulations across all started games.** [Evidence](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-language-post-L-plain-02/experiment.md)
 
 **Numeric experiment · training and matched results pending.** [Written scores](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-language-post-N-digits-02/experiment.md)
+
+| Training condition | Updates | Vs start, search | Vs start, direct | Start vs bot | Trained vs bot |
+|---|---:|---:|---:|---:|---:|
+| [English, token probabilities](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-language-post-L-plain-02/experiment.md) | 4 so far | Pending | — | Pending | Pending |
+| [English, written scores](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-language-post-N-digits-02/experiment.md) | Pending | Pending | — | Pending | Pending |
+| [Post-trained, Go heads](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/head-to-head/experiment.md) | 768 | 0/0/32 | 1/1/30 | 1/0/7 | 0/0/8 |
+| [Base, first block](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-match-base/experiment.md) | 48 | 11/0/21 | 1/0/31 | — | — |
+
+Each cell shows wins / draws / losses for the named player. “Start” means the same model before Go reinforcement learning. Each checkpoint pair swaps colors with equal search budgets. Direct play disables search on both sides. The bot chooses uniformly among legal moves including pass. Only Qwen searches in the bot columns. Training volumes and openings differ between rows. A dash means no separate score in this row.
 
 **Latest head-to-head** · Base, first block against its own start. Wins/draws/losses with search 11/0/21 (34.38% of points), without search 1/0/31 (3.12%). No searched majority for a trained player in the completed follow-ups.
 
@@ -16,7 +25,7 @@
 
 Latest record **dev-control-base-A-03**. It completed 32 games and 48 optimizer updates in 62.1 minutes of recorded block time. Scores against the fixed opponents are pending. This is development evidence only.
 
-**Last operational snapshot** · 2026-12-27 14:34:35 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates, 256 examples used by AdamW, minimum 256 per block, 16/16 games entering move 2 in the current batch · in progress. At 55.5 min in this process, GPU 83%, VRAM 3682.7 MiB, CPU 33%, system RAM 19.846 GiB. At 131.2 min per self-play block over 1 completed block, projected remaining training time was 2.06 h. Game lengths vary. Evaluation and publication take additional time.
+**Last operational snapshot** · 2026-12-27 14:48:55 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates, 256 examples used by AdamW, minimum 256 per block, 13/16 games entering move 5 in the current batch · in progress. At 69.8 min in this process, GPU 77%, VRAM 3748.6 MiB, CPU 28.6%, system RAM 19.908 GiB. At the 14:48:09 UTC save for this block, 3/16 games had ended, with 71 moves and 1,136 simulations across all started games. Completed games supplied 6 signed training targets. Each batch must finish before updates, even after reaching the position minimum. At 131.2 min per self-play block over 1 completed block, projected remaining training time was 1.82 h. Game lengths vary. Evaluation and publication take additional time.
 
 **Time estimate** · Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions. In dev-pilot-post-A-02, searched matches took 53.8 min and direct matches 3.2 min. Scaling from 8 to 16 games per batch for 582,656 outstanding study games gives 1,377 h of matches at fixed time per batch or 2,754 h at fixed time per game. Including training gives 99.2 or 156.6 continuous days, respectively. Neither scenario is a bound.
 
@@ -51,6 +60,8 @@ A game is a full alternating trajectory through two passes. An update fits one e
 [Chat recommendations and legality checks](dev-language-probe-post-A-02/experiment.md).
 
 [Two self-play decisions and their exact alternatives](dev-pilot-post-A-02/decisions.md).
+
+[Against a random bot](uniform-opponent/experiment.md) · [Lessons](uniform-opponent/learnings.md)
 
 The initial post-trained player met the fixed-batch criteria after 128 updates on 4 positions. The largest policy KL was 5.801e-05 nats and the largest absolute outcome error was 0.0003008. These positions were used for training. The test measures memorization. [Positions and learning notes](fixed-batch/experiment.md).
 
