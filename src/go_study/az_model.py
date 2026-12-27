@@ -14,7 +14,7 @@ from .az_numbers import DigitCodec, hard_scores
 from .az_tokens import Codec, point, scores
 from .calibration import development
 from .decode_flow import Active, Queue
-from .decode_memory import batches, checkpoint_training
+from .decode_memory import batches, branch_length, checkpoint_training
 from .decode_session import Replay
 from .learning import project_rows
 from .model import Player, load_decoder
@@ -120,8 +120,13 @@ class LanguagePlayer(Player):
         self.memo.clear()
         return super().update(examples,optimizer,micro)
 
+    def microbatches(self, examples, micro):
+        """Avoid replicating a long answer as padding. Never change which examples enter AdamW."""
+        for group in super().microbatches(examples,micro):
+            yield from batches(group,size=lambda row:branch_length(self.codec,row["prompt"]))
+
     def inputs(self, prompts):
-        """Right pad the two forks. Causality isolates all positions before padding."""
+        """Right pad the continuations. Causality isolates all positions before padding."""
         pairs = [row for q in prompts for row in self.codec.branches(q["prompt"],q["tokens"])]
         width = max(map(len,pairs))
         ids = [row + [self.codec.tok.pad_token_id]*(width-len(row)) for row in pairs]
@@ -184,11 +189,8 @@ class LanguagePlayer(Player):
     def score_answers(self,ready):
         """Apply the very same two vocabulary queries to any group of complete answers."""
         items = [{"prompt":q,"tokens":tokens} for q,tokens in ready.items()]
-        suffix = max(map(len,self.codec.suffixes))
-        def size(item):
-            return len(self.codec.ids(item["prompt"]))+len(item["tokens"])-1+suffix
-        # A long answer should not force every other position to allocate equally long padding.
-        for group in batches(items,size=size):
+        # Use the same grouping estimate for inference and gradient accumulation.
+        for group in batches(items,size=lambda q:branch_length(self.codec,q)):
             self._read(group)
 
     def output_fields(self):

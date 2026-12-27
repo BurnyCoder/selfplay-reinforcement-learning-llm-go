@@ -1,6 +1,11 @@
 """Limit simultaneous padded work. No reply is shortened, discarded or split between positions."""
 
 
+def branch_length(codec,q):
+    """Include the original question and the longer cue. Only the message terminator is removed."""
+    return len(codec.ids(q["prompt"]))+len(q["tokens"])-1+max(map(len,codec.suffixes))
+
+
 def batches(rows,work=4096,*,size=len):
     """Form adjacent groups of paired readouts. Long pairs run alone, at full length."""
     if work<=0:
