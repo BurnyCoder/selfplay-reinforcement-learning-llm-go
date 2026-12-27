@@ -25,3 +25,9 @@ Show all moves and the first moves of each game separately. Use the [same openin
 ## Limits
 
 Predictions are made before updates on the block. The weights and the distribution of positions can both change across blocks. Repeated openings, within-game dependence, feedback from the policy to the observed outcomes and the [restart](08-recovery.md) all limit interpretation. These errors differ from training loss measured on a shuffled sample during optimization. Keep every block, with no hypothesis test on the individual moves, no generalization claim and no cherry-picking the best block.
+
+## Follow-up after inspecting the first three blocks · 00:57 UTC
+
+A large change in drawn games prompted a rules check. I saw the margins, samples of drawn boards and a count of distinct drawn endings. To distinguish an artifact of scoring from choices near termination, inspect every decision after a pass. A second consecutive pass would end play under [Tromp–Taylor rules 8–10](https://tromp.github.io/go.html) with the study's board size and komi. Classify that hypothetical result for the player to move. Count opportunities, forced passes, searches that visited pass, and pass actions actually sampled. Verify that every visited terminal edge has exactly the signed result of ending immediately. Recheck each final area score independently with [sgfmill](https://mjw.woodcraft.me.uk/sgfmill/doc/1.1.1/boards.html#sgfmill.boards.Board.area_score). Count distinct final draw boards by exact occupancy, without symmetry reduction.
+
+A recorded draw or loss with legal moves available need not be a mistake. Better play on the alternatives remains unknown. Opportunity counts condition on positions the actors chose to reach. They do not measure the effect of replacing a pass with another move or the skill of an opponent.
