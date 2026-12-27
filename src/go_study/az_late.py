@@ -120,8 +120,8 @@ def markdown(data,full=False):
         action = row["placement"]
         lines.append(f"**{row['status']}.** {row['description']} The probability of pass went from "
                      f"{passed['raw']:.2%} to {passed['mixed']:.2%} after noise. For {action} it went from "
-                     f"{played['raw']:.3%} to {played['mixed']:.2%}. Search visited pass {passed['visits']} "
-                     f"times and {action} {played['visits']} times. {row['issue']}")
+                     f"{played['raw']:.3%} to {played['mixed']:.2%}. Pass received {passed['visits']} visits "
+                     f"and {action} received {played['visits']}. {row['issue']}")
         if row.get("mechanism"):
             lines.append(row["mechanism"])
         title = f"{row['actor']} · {row['tokens']} tokens · Qwen’s explanation before search"
