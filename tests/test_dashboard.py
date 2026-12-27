@@ -153,7 +153,9 @@ def test_live_paired_opening_is_playing_before_any_batch_finishes(tmp_path):
         expect(page.locator("#operation")).to_contain_text("First batch")
         expect(page.locator("#phaseDetail")).to_contain_text("trained Black")
         expect(page.locator("#lastBatch")).to_be_hidden()
-        row["move"].update(turn=1,ply=6)
+        # A real move advances both clocks. The monitor ignores duplicate snapshots.
+        row["at"] = datetime.now(UTC).isoformat()
+        row["move"].update(turn=1,ply=6,at=row["at"])
         write_json(file,row)
         expect(page.locator("#phaseDetail")).to_contain_text("trained White",timeout=6000)
 
