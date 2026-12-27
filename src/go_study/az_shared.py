@@ -132,9 +132,9 @@ def note(data):
             or not 0<=d["changed"]<=d["eligible"] or not 0<=d["affected_draws"]<=d["draws"]):
         raise ValueError("Inconsistent terminal preview")
     return (f"CPU check on the primary player’s first {d['positions']} positions. "
-            f"{d['changed']} policy targets would change. A pass let the opponent win immediately on "
-            f"{d['reply']} visited first passes. A second pass would lose on {d['loss']} visited cases "
-            f"and win on {d['win']}. The two implementations agreed on all {data['checks']} sampled "
+            f"{d['changed']} policy targets would change. At {d['reply']} positions, search tried a "
+            f"pass that would allow the opponent to win by passing. At {d['loss']} others a second pass "
+            f"would lose, and at {d['win']} it would win. The two checks agreed on all {data['checks']} sampled "
             f"positions, including repeats. This check made no network updates and measured no wins.")
 
 

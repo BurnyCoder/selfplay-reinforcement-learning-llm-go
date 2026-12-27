@@ -127,7 +127,10 @@ class Paper:
             self.check()
             self.c.showPage()
         self.num += 1
-        self.text(self.left,35,"HYPERCURIOUS LAB     /     "+section.upper(),8,"Bold",GREEN)
+        title = "HYPERCURIOUS LAB     /     "+section.upper()
+        # Reserve a gap before the date even in the longer appendix headings.
+        size = min(8,(431-self.left)/stringWidth(title,"Bold",1))
+        self.text(self.left,35,title,size,"Bold",GREEN)
         self.text(441,35,self.day,8,"Body",MUTED)
         self.rule(46)
         self.rule(self.height-43,"#bccdc5")
@@ -427,7 +430,7 @@ def manuscript(data,path,assets):
     from . import az_plots
 
     if preview:=data.get("terminal_preview"):
-        p.page("Conditional experiment   /   Learning from the end of a game")
+        p.page("Conditional experiment   /   Pass targets")
         p.head("When can the policy target be proved wrong?",15)
         p.p("The prospective protocol changes the learner only if the probability player misses an "
             "outright majority against its start in either panel. It keeps a fully searched first "
@@ -808,7 +811,8 @@ def manuscript(data,path,assets):
                          f"{a['value']:+.3f}",f"{b['value']:+.3f}"))
         p.table(["Game","Ply","Paired","Prior","Retry","Visits","Prior v","Retry v"],rows,
                 [.11,.09,.13,.12,.12,.17,.13,.13],18,8.5)
-        p.p("Game is the zero-based index in this batch. Paired requires the exact same history. "
+        p.p("The table covers the first interruption. Game is the zero-based index in this batch. "
+            "Paired requires the exact same history. "
             "Prior and retry show the two selected moves and v gives the signed mover prediction. "
             "Visits compares all edge counts, including unplayed moves. A player can make the same "
             "choice despite changes in the search [55].",9.6)

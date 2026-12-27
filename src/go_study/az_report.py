@@ -350,7 +350,9 @@ def write(row,folder,status=None,opening=None,early=None,*,run=NAME,first=None,l
         from .records import read_json
 
         preview = read_json(az_shared.PROJECTED)
-        parts.extend(["## Before training",lesson,az_shared.note(preview),az_shared.detail(preview["sample"]),
+        summary = az_shared.note(preview)
+        parts.extend(["## Before training",lesson,*([] if summary in parts[2] else [summary]),
+                      az_shared.detail(preview["sample"]),
                       "[CPU replay](../../../results/checks/terminal-projection.json)"])
         if row:
             for block,counts in row["terminal_replay"].items():
