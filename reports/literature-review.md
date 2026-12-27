@@ -230,3 +230,7 @@ Read the methods, results and appendices of these three papers. Each answers a d
 - [Bengio, Léonard and Courville, 2013](https://arxiv.org/pdf/1308.3432v1#page=7), §§3–5 and Appendix A. Their straight-through estimator copies a gradient across an otherwise hard decision. Their analysis of an unbiased estimator applies to a different stochastic binary construction. We use a biased derivative with a deterministic categorical forward choice. Results on gated digit classification do not establish that it will work for Go.
 
 The [prospective protocol](numeric-protocol.md) specifies how to test whether a written number format actually works, including the case where the decoder assigns every move the same digit.
+
+## Sharing one frozen network across opponents
+
+[Chen et al., Punica](https://arxiv.org/pdf/2310.18547v1#page=3), §§2–5 and 7, separate a shared pretrained projection from the low-rank updates for many requests. The serving experiments measure latency, throughput and resource use. Their results with Llama models and random adapter weights do not establish that adapter selection preserves playing strength. Our [evaluation design](reviews/45-evaluation-storage.md) must maintain two different players and a fixed training history for each game.
