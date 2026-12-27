@@ -396,6 +396,9 @@ def build():
                      for r in data["runs"])
         if not closed:
             data["snapshot"] = status_text(last)
+    # The manuscript date is the latest dated evidence, including reviewed operational snapshots.
+    # Preserve the completion timestamp as a separate field for all claims about finished runs.
+    data["as_of"] = max(data["at"],history[-1]["at"]) if history else data["at"]
     write_json(RESULTS/"study.json",data)
     write_json(DOCS/"data"/"study.json",data)
     from .paper import manuscript

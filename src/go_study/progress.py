@@ -108,7 +108,7 @@ def status_text(row,brief=False):
         if "examples" in row and not brief:
             detail += f", {row['examples']:,}/{row['target_examples']:,} training positions processed"
         if row["volume"] and row["finished"]<row["blocks"] and row["positions"]:
-            detail += f", {row['positions']:,} positions collected toward {row['volume']:,} in this block"
+            detail += f", {row['positions']:,} collected for a {row['volume']:,}-position sample in this block"
     text = f"{stamp} · {row['id']} · {size}×{size} {detail} · {row['state']}."
     if not brief and (p:=row.get("pace")):
         noun = "block" if p["sample"]==1 else "blocks"

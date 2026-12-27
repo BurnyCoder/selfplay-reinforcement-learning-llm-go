@@ -35,8 +35,9 @@ def pilot_table(data,active=None):
             state = f"[{label}](experiments/{rid}/experiment.md)"
         if rid==active:
             state = "Logged in progress" if not r else "Evaluation in progress"
-        names = {"lora":"LoRA","full":"Full text model","heads":"Heads only"}
-        lines.append(f"| {rid} | {names[job.update]}, {job.output} | {s.blocks} | {train:,} | "
+        names = {"lora":"LoRA","full":"Full text model","heads":"Frozen text model"}
+        output = "Go heads" if job.output=="head" else "move tokens and value head"
+        lines.append(f"| {rid} | {names[job.update]}, {output} | {s.blocks} | {train:,} | "
                      f"{train//BATCH:,} | {games:,} | {state} |")
     lines += ["",("Every training decision uses standard search. Each evaluation checks the start and finish "
                   "with search first, then directly, on disjoint development openings against all settings. "
