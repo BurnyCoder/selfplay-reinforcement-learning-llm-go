@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 import torch
 
-from go_study.az_model import LanguagePlayer
+from go_study.az_model import LanguagePlayer, specification
 from go_study.az_replay import draw
 from go_study.az_tokens import history
 from go_study.go import State, replay
@@ -43,18 +43,23 @@ def test_replay_is_position_uniform_and_uses_earlier_games():
     assert ids.count("later/0")/len(ids)==pytest.approx(.25,abs=.02)
 
 
-def test_momentum_with_coupled_l2_on_adapters_only():
-    p = torch.nn.Parameter(torch.tensor([2.]))
-    actor = type("Synthetic",(),{"learnable":lambda self:{"text.lora_A":p}})()
+def test_adamw_on_adapters_only():
+    """Compare bias-corrected moments and independent decay against the scalar update."""
+    p = torch.nn.Parameter(torch.tensor([2.],dtype=torch.float64))
+    actor = type("Synthetic",(),{"learnable":lambda self:{"text.lora_A":p},"job":specification().job})()
     opt = LanguagePlayer.optimizer(actor)
-    assert isinstance(opt,torch.optim.SGD)
-    expected,velocity = 2.,0.
-    for grad in (1.,-2.):
-        p.grad = torch.tensor([grad])
+    assert isinstance(opt,torch.optim.AdamW)
+    assert CFG["optimizer"]=="AdamW"
+    expected,m,v = 2.,0.,0.
+    for step,grad in enumerate((0.,1.,-2.,0.),1):
+        p.grad = torch.tensor([grad],dtype=p.dtype)
         opt.step()
-        velocity=.9*velocity+grad+.0001*expected
-        expected -= .02*velocity
-        assert p.item()==pytest.approx(expected)
+        m,v = .9*m+.1*grad, .999*v+.001*grad**2
+        expected *= 1-1e-4*.01
+        expected -= 1e-4*(m/(1-.9**step))/(math.sqrt(v/(1-.999**step))+1e-8)
+        assert p.item()==pytest.approx(expected,rel=1e-13)
+        assert opt.state[p]["exp_avg"].item()==pytest.approx(m)
+        assert opt.state[p]["exp_avg_sq"].item()==pytest.approx(v)
 
 
 def test_history_reconstructs_seven_prior_positions_including_captures_and_passes():
