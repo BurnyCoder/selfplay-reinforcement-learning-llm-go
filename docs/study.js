@@ -374,7 +374,9 @@ function showDuel(d){
   mode.onchange=opening.onchange=()=>{
     const i=opening.selectedIndex,s=d.scores[mode.value];
     put("duelMoves","Opening moves · "+d.openings[i].map(m=>point(m,d.size)).join(" "));
-    put("duelSummary","Trained player · "+s.points+" / "+s.games+" points · "+s.wins+" wins, "+s.draws+" draws, "+s.losses+" losses");
+    const tally=(value,word,plural=word+"s")=>value+" "+(value===1?word:plural);
+    put("duelSummary","Trained player · "+s.points+" / "+s.games+" points · "+
+      [tally(s.wins,"win"),tally(s.draws,"draw"),tally(s.losses,"loss","losses")].join(", "));
     for(const side of [1,-1]){
       const color=side===1?"Black":"White";
       const r=d.games.find(g=>g.opening_id===i && g.mode===mode.value && g.color===side);

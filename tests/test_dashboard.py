@@ -95,6 +95,10 @@ def test_show_both_head_to_head_colors_for_the_same_opening(tmp_path):
         expect(page.locator("#duelMoves")).to_contain_text("C1 B1")
         expect(page.locator("#duelBlack")).to_contain_text("Win")
         expect(page.locator("#duelWhite")).to_contain_text("Loss")
+        expect(page.locator("#duelSummary")).to_contain_text("2 wins, 0 draws, 2 losses")
+        record["scores"]["direct"].update(points=1.5,wins=1,draws=1)
+        page.evaluate("d=>showDuel(d)",record)
+        expect(page.locator("#duelSummary")).to_contain_text("1 win, 1 draw, 2 losses")
         assert page.locator("#headToHead svg").count()==2
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 

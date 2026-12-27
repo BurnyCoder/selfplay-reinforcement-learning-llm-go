@@ -54,7 +54,16 @@ def test_both_budgets_are_audited_and_resume_cannot_reassign_players(tmp_path):
     image = figure(data)
     assert image.width==1440 and image.height>450
     write(data,tmp_path/"output")
-    assert "Direct" in (tmp_path/"output/experiment.md").read_text(encoding="utf-8")
+    text = (tmp_path/"output/experiment.md").read_text(encoding="utf-8")
+    assert "Direct" in text and "Passes after the opening" in text
+    # The initial checkpoint always passes. Color swaps must not transfer its moves to its opponent.
+    from go_study.duel_report import pass_counts
+
+    counts = pass_counts(data)
+    for mode in ("puct","direct"):
+        for color in (1,-1):
+            passes,turns = counts[mode,"initial",color]
+            assert passes==turns and turns>0
     with pytest.raises(ValueError):
         compact(dict(test,games=result[::-1]),spec,hashes)
     with pytest.raises(ValueError):
@@ -81,6 +90,17 @@ def test_both_budgets_are_audited_and_resume_cannot_reassign_players(tmp_path):
     decision["visits"] = [0]*50
     with pytest.raises(ValueError):
         audit(spec,rows)
+
+
+def test_post_opening_passes_use_actual_turn_and_checkpoint():
+    """Treat the opening as fixed. Count every later move, including the two final passes."""
+    from go_study.duel_report import pass_counts
+
+    data = {"size":7,"openings":[[1,2]],"games":[
+        {"mode":"direct","opening_id":0,"color":-1,"moves":[1,2,49,3,4,49,49]},
+        {"mode":"puct","opening_id":0,"color":1,"moves":[1,2,5,49,49]}]}
+    assert pass_counts(data)=={("direct","trained",-1):(1,2),("direct","initial",1):(2,3),
+                               ("puct","trained",1):(1,2),("puct","initial",-1):(1,1)}
 
 
 def test_points_scored_from_final_weights_and_families_filtered_as_pairs():

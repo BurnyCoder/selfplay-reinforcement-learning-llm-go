@@ -7,6 +7,8 @@
 
 Latest record **dev-pilot-post-A-02**. It completed 1,728 games and 768 optimizer updates in 334.4 minutes of recorded block time. Primary pair with search 0.00% → 0.00% (+0.00 pp). Direct play 0.00% → 0.00% (+0.00 pp). Both players lost every game against the tactical bot and classical search in both modes. These results cannot rank the two checkpoints. This is development evidence only.
 
+**Post-trained pilot against its own starting weights** · With search the trained player scored 0/32 points (0.00%, wins / draws / losses = 0 / 0 / 32). Without search the trained player scored 1.5/32 points (4.69%, wins / draws / losses = 1 / 1 / 30). The initial checkpoint scored higher in both modes. This comparison uses one development seed.
+
 **Time estimate** · Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions. In dev-pilot-post-A-02, searched matches took 53.8 min and direct matches 3.2 min. Scaling from 8 to 16 games per batch for 582,656 outstanding study games gives 1,377 h of matches at fixed time per batch or 2,754 h at fixed time per game. Including training gives 99.2 or 156.6 continuous days, respectively. Neither scenario is a bound.
 
 These readings cover the last training process only. Earlier intervals and work lost to a checkpoint failure are separate. Sampled peaks for dev-pilot-post-A-02 on the local GPU process interval include GPU % 97, VRAM MiB 4186.0, CPU % 79.1, system RAM GiB 21.058, process GiB 2.565, GPU W 61.339. Estimated whole-GPU energy 227.9794 Wh. Electricity cost unknown without a tariff. These readings include other GPU use and exclude CPU energy. No cloud job was billed.
@@ -26,6 +28,8 @@ Across all reported blocks, 675 of 765 drawn games ended without a stone removed
 In the first 4 pilot blocks, 16,746 of 50,956 repeat predictions differed from the first reading of the same prompt under fixed weights. In 119 cases the two readings shared no highest-scoring legal move. Comparing each prompt with its first reading at the same batch size gave 0 differences in 31,458 repeats. These are network scores inside search. The actual player samples from visit counts. [Batch size and legal moves](reviews/13-batch-timing.md).
 
 A checkpoint write failed in block 2 of dev-pilot-post-A-02. We repeated 48 updates on the same positions in the same order. The highest-scoring legal move differed on 96 of 3,072 positions (3.125%). Only the resumed updates feed the next player. This measures sensitivity during training. [Restart analysis and time cost](reviews/08-recovery.md).
+
+[Checkpoint matches by opening, color and mode](experiments/head-to-head/experiment.md) · [Interpretation](experiments/head-to-head/learnings.md).
 <!-- end status -->
 
 [Live run instructions](../docs/reproduce.md) · [Frozen evidence](../results/study.json) · [Experiment history](experiments/experiments.md)
@@ -62,6 +66,10 @@ The [post-trained pilot](reviews/dev-pilot-post-A-02.md) completed the full self
 
 The [public snapshot](../results/progress.json) records the current checkpoint, opponent, batch completion count, sample time and device readings. Partial batches supply no public score. The [live monitor](../docs/reproduce.md) follows the local journal between releases. The [two evaluation time scenarios](../docs/audit.md#time-and-resource-estimates) use complete pilot timings and account for the extra interim checks in the [register](../protocol/jobs.csv). The [tests](../results/checks/public-progress-tests.json) cover missing timings, incomplete releases and the mobile display.
 
+### 27 December 2026 · Matched opponents and direct checkpoint comparison
+
+The [fixed opponents](experiments/dev-pilot-post-A-02/experiment.md#matched-evaluation) left both players at the bottom of the primary panel. The separate [head-to-head matches](experiments/head-to-head/experiment.md) favored the original checkpoint in both modes. The decrease in [self-play loss](experiments/dev-pilot-post-A-02/experiment.md#fitting-the-policy-and-value) did not predict an improvement here. [Independent review](reviews/dev-pair-post-A-02.md) · [Interactive results](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#headToHead). The next check isolates fitting a small fixed sample before changing the starting decoder.
+
 ## Operating history
 
 [Recorded snapshots](../results/progress.json) · [Capture and estimates](../src/go_study/progress.py) · [Local monitor](../docs/reproduce.md#local-dashboard)
@@ -71,6 +79,7 @@ These are dated observations of the worker. They exclude scores, targets and gam
 <!-- begin history -->
 | Observation (UTC) | Elapsed min | GPU % | GPU W | GPU Wh | VRAM MiB | Peak MiB | CPU % | RAM GiB |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2026-12-27 06:17:34 UTC · dev-pair-post-A-02 · 9×9 DIRECT evaluation, final checkpoint vs start, 64/64 games recorded · finished. | 6.5 | 0 | 2.87 | 5.2878 | 3885.1 | 3885.1 | 0.0 | 20.319 |
 | 2026-12-27 06:05:00 UTC · dev-pilot-post-A-02 · 9×9 DIRECT evaluation, final checkpoint vs kata64, 192/192 games recorded · finished. | 57.6 | 0 | 5.052 | 35.6257 | 2402.2 | 2402.2 | 60.0 | 21.215 |
 | 2026-12-27 05:45:44 UTC · dev-pilot-post-A-02 · 9×9 PUCT evaluation, final checkpoint vs uct, 56/192 games recorded · in progress. | 38.3 | 18 | 35.064 | 24.0291 | 2402.2 | 2402.2 | 36.7 | 20.772 |
 | 2026-12-27 05:44:06 UTC · dev-pilot-post-A-02 · 9×9 PUCT evaluation, final checkpoint vs tactical, 48/192 games recorded · in progress. | 36.7 | 7 | 25.623 | 22.9475 | 2402.2 | 2402.2 | 30.5 | 20.26 |

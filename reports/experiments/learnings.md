@@ -33,6 +33,8 @@ In the first 4 pilot blocks, 16,746 of 50,956 repeat predictions differed from t
 
 A checkpoint write failed in block 2 of dev-pilot-post-A-02. We repeated 48 updates on the same positions in the same order. The highest-scoring legal move differed on 96 of 3,072 positions (3.125%). Only the resumed updates feed the next player. This measures sensitivity during training. [Restart analysis and time cost](../reviews/08-recovery.md).
 
+[Checkpoint matches by opening, color and mode](head-to-head/experiment.md) · [Interpretation](head-to-head/learnings.md).
+
 - [dev-timing9-post-A-01](dev-timing9-post-A-01/learnings.md) · timing
 - [dev-pilot-post-A-02](dev-pilot-post-A-02/learnings.md) · development
 <!-- end runs -->
