@@ -33,3 +33,13 @@ def test_verify_the_terminal_outcome_prompt_and_expected_search_value(field):
         g["decisions"][-1]["text"]["reason"] = "Very plausible explanation."
     with pytest.raises(ValueError):
         early(data)
+
+def test_escape_answers_without_losing_trailing_spaces_or_leaving_executable_markup():
+    from html import unescape
+
+    from go_study.az_report import verbatim
+
+    answer = "\nA line.  \n<pre> next & more\t \n\nDone  "
+    text = verbatim(answer)
+    assert unescape(text)==answer
+    assert "<pre>" not in text and all(s==s.rstrip() for s in text.splitlines())
