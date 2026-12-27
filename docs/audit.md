@@ -92,6 +92,12 @@ uv run --no-sync go-study pilot-values --folder ".runtime/public/runs/$run"
 
 Use the same downloaded pilot folder as above. Run `uv run --no-sync go-study pilot-draws --folder ".runtime/public/runs/$run"`. This independently checks the [score identity and prediction](../reports/reviews/14-drawn-games.md) against the final boards, a second scoring implementation and the sampled position identifiers. The first public [prediction](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/pull/45) separates the already visible games from later blocks of the same pilot. The command checks files and prints results without running a model.
 
+### Check the game video
+
+Run `uv run --no-sync pytest -q tests/test_draw_video.py` with [FFmpeg installed](reproduce.md#local-setup). The [video test](../tests/test_draw_video.py) decodes the released [WebM](assets/draw.webm) and compares the color at every intersection in every frame with a separate [sgfmill](https://mjw.woodcraft.me.uk/sgfmill/doc/1.1.1/boards.html) replay. It checks the marker for each placement, the sequence of passes, the final hold and a separately rendered stream. This catches a wrong board orientation or a dropped pass even when the [summary counts](../results/checks/pilot-draws.json) are correct. It cannot verify the model's original logits.
+
+[Playback checks](../tests/test_dashboard.py) include a jump to the last second. The local server initially sent the whole file even when the browser requested bytes. The browser could play it but could not seek. The [server tests](../tests/test_monitor.py) now check [partial responses](https://www.rfc-editor.org/rfc/rfc9110.html#section-14.1.2) on the video separately from full responses for JSON and HTML. See the [complete test record](../results/checks/video-tests.json).
+
 ## Repeated network predictions
 
 The [actor replay](../reports/reviews/13-batch-timing.md) compares repeated board prompts within a fixed training block. It reconstructs searches with the original inputs and scores. With the [pilot folder](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay/tree/main/runs/dev-pilot-post-A-02) including `actor-batches.jsonl.zst`, run `uv run --no-sync go-study pilot-batches --folder $pilot`. A prediction can come from a node deep in the tree. A different best legal move at that node does not establish a different self-play move.
