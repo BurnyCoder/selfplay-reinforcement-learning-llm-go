@@ -18,7 +18,10 @@ def validation(path):
     """Extract portable node IDs, elapsed seconds and counts. Keep machine paths out of publications."""
     text = path.read_text(encoding="utf-8")
     tests = re.findall(r"^(tests/[^\n]+?) PASSED",text,re.MULTILINE)
-    final = re.search(r"^=+ (\d+) passed in ([0-9.]+)s =+$",text,re.MULTILINE)
+    # pytest adds a timedelta once the session lasts a minute. Only the last line can certify it.
+    # https://github.com/pytest-dev/pytest/blob/main/src/_pytest/terminal.py#L1600-L1606
+    elapsed = r"(\d+(?:\.\d+)?)s(?: \((?:\d+ days?, )?\d+:\d\d:\d\d\))?"
+    final = re.search(r"^=+ (\d+) passed in "+elapsed+r" =+\Z",text.rstrip(),re.MULTILINE)
     if final is None or int(final[1]) != len(tests) or len(tests)!=len(set(tests)):
         raise ValueError("Expected a complete pytest -v transcript")
     return {"passed":len(tests),"seconds":float(final[2]),"tests":tests}
