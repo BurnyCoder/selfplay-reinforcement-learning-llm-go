@@ -207,6 +207,15 @@ def raw_files(run):
         # A checked, reduced trace of uncommitted updates stays separate from the retained data.
         verify(folder)
         include.add(DISCARDED)
+    # The optional match archive has its own schedule and stays out of the endpoint scores.
+    duel = RESULTS/"checks"/"head-to-head.json"
+    if duel.exists() and (item:=read_json(duel))["source"]==run:
+        from .head_to_head import ARCHIVE
+
+        path = folder/ARCHIVE
+        if path.is_symlink() or not path.resolve().is_relative_to(LOCAL.resolve()) or digest(path)!=item["sha256"]:
+            raise ValueError("Changed head-to-head archive")
+        include.add(ARCHIVE)
     # Only the reduced, replayed opening trace is public. Do not copy the journal.
     summary = RESULTS/"search"/f"{run}.json"
     if summary.exists() and (observed:=read_json(summary)).get("early"):
