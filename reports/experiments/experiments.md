@@ -2,7 +2,7 @@
 
 **Primary experiment** · Qwen fills the role of AlphaZero’s network. After a complete English explanation, Qwen’s own vocabulary gives a legal policy and a value for the mover. MCTS selects one move. AdamW updates only LoRA from root visits and game outcomes. First use the probabilities of Qwen tokens, then test a second player that writes numeric scores and a value in tokens. Can it beat uniform random play before Go training? Can reinforcement learning make it beat its own starting checkpoint with equal search on both sides? Test both colors and repeat the first searched majority on new openings. [Language experiment](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/runs.md#one-reason-and-one-move) · [Head-to-head schedule](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/runs.md#head-to-head-priority)
 
-**Primary language experiment · 2026-12-27 12:19:31 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 0/2 blocks saved, 0 optimizer updates · paused.** [Evidence](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-language-post-L-plain-02/experiment.md)
+**Primary language experiment · 2026-12-27 12:46:25 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 0/2 blocks saved, 0 optimizer updates · in progress.** [Evidence](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-language-post-L-plain-02/experiment.md)
 
 **Latest head-to-head** · Base, first block against its own start. Wins/draws/losses with search 11/0/21 (34.38% of points), without search 1/0/31 (3.12%). No searched majority for a trained player in the completed follow-ups.
 
@@ -14,7 +14,7 @@
 
 Latest record **dev-control-base-A-03**. It completed 32 games and 48 optimizer updates in 62.1 minutes of recorded block time. Scores against the fixed opponents are pending. This is development evidence only.
 
-**Last operational snapshot** · 2026-12-27 12:19:31 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 0/2 blocks saved, 0 optimizer updates, 0 examples used by AdamW, minimum 256 per block · paused. At 15.2 min in this process, GPU 96%, VRAM 3067.5 MiB, CPU 15.9%, system RAM 17.682 GiB.
+**Last operational snapshot** · 2026-12-27 12:46:25 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 0/2 blocks saved, 0 optimizer updates, 0 examples used by AdamW, minimum 256 per block · in progress. At 3.9 min in this process, GPU 75%, VRAM 2871.3 MiB, CPU 50.3%, system RAM 18.555 GiB.
 
 **Time estimate** · Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions. In dev-pilot-post-A-02, searched matches took 53.8 min and direct matches 3.2 min. Scaling from 8 to 16 games per batch for 582,656 outstanding study games gives 1,377 h of matches at fixed time per batch or 2,754 h at fixed time per game. Including training gives 99.2 or 156.6 continuous days, respectively. Neither scenario is a bound.
 

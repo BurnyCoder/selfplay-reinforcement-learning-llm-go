@@ -115,14 +115,23 @@ def note(row):
                  else " No majority on the repeat.")
 
 
+def verbatim(answer):
+    """Preserve Qwen's Markdown line breaks inside a safe preformatted HTML block."""
+    import re
+    from html import escape
+
+    def spaces(match):
+        return "".join(f"&#{ord(c)};" for c in match.group())
+
+    return re.sub(r"[ \t]+$",spaces,escape(answer,quote=False),flags=re.MULTILINE)
+
+
 def example(x,full=False):
     """Quote the exact pre-search text. Keep the final score separate from the search choice."""
     result = {1:"win",0:"draw",-1:"loss"}[x["reward"]]
     prompt = "\n\n```text\n"+x["prompt"]+"\n```" if full else ""
     # Quote multiline generated text as data. It must not be interpreted as Markdown or HTML.
-    from html import escape
-
-    reason = escape(x["reason"],quote=False)
+    reason = verbatim(x["reason"])
     return (f"**Eventual {result} for the mover** · `{x['game']}`, turn {x['ply']}."+prompt+
             f"\n\nQwen before search\n\n<pre>{reason}</pre>\n\nFavorite move {x['favorite']}. "
             f"Win / draw / loss " + " / ".join(f"{p:.2%}" for p in x["wdl"])+
@@ -198,7 +207,7 @@ def evaluation(ev):
     return "\n".join(text)
 
 
-def write(row,folder,status=None,opening=None):
+def write(row,folder,status=None,opening=None,early=None):
     """Use the same measurements for the experiment index, detailed record and lessons."""
     from .reports import resources, save
 
@@ -226,6 +235,10 @@ def write(row,folder,status=None,opening=None):
         parts.append(schedule_note(record)+f" [Boundary](../../../results/checks/{SCHEDULE.name}) · "
                      "[Schedule review](../../reviews/39-continuous-search.md)")
         parts.append("Process through the second pause. "+resources(record))
+    if early:
+        from .az_early import markdown as paired_passes
+
+        parts.append(paired_passes(early["games"],full=True))
     if row:
         trace = row["audit"]["replay"]
         parts.extend([(f"[Frozen record]({EVIDENCE}) · [Raw data]({HUB}) · "

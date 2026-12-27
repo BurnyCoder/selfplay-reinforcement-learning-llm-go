@@ -80,6 +80,7 @@ REFS = [
     ("First searched move. Exact prompts, vocabulary predictions and visits.",BASE+"results/checks/language-opening.json"),
     ("Decoder partitions and changing batches.",BASE+"reports/experiments/partition-check/experiment.md"),
     ("Turn history and scheduling checks.",BASE+"reports/reviews/39-continuous-search.md"),
+    ("Terminal self-play decisions, exact prompts and English responses.",BASE+"results/checks/language-schedule.json"),
 ]
 
 
@@ -323,6 +324,22 @@ def manuscript(data,path,assets):
                 "test uses the same scheduling rule for both players [46].",9.1)
             if flow:=data.get("flow"):
                 p.p(flow["summary"]+" [46]",9.1)
+    if cases:=data.get("early_passes"):
+        p.page("Primary experiment   /   Two passes")
+        p.head("When passing won and when it lost",16)
+        p.p(cases["summary"]+" [47]",9.6)
+        p.figure(assets/"early-passes.png",758/1440)
+        p.p("The first pass gave the opponent the option of ending play with a winning score. The second pass "
+            "actually ended the game. Search can back up this result exactly. The prose came before search "
+            "and did not have to name the move selected. No expert or English reward was used [34][47].",9.4)
+        game = cases["games"][0]
+        p.head("The shorter game, both explanations in full",12)
+        for key in ("prior","last"):
+            row = game[key]
+            p.p(f"{row['actor']} on move {row['ply']} · {row['tokens']} tokens · margin {row['score']:+g} [47]",
+                9.2,color=GREEN)
+            # Vera omits the nonbreaking hyphen. Only the PDF rendering uses an ordinary hyphen.
+            p.p(row["answer"].replace("\u2011","-"),8.7,9,literal=True)
     if opening:=data.get("language_opening"):
         p.page("Primary experiment   /   First full search")
         p.head("From an English plan to one move",16)

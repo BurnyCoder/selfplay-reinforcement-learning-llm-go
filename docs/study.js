@@ -542,7 +542,37 @@ function showPair(d){
   el("headToHead").hidden=false;
 }
 
+function passExamples(examples) {
+  const panel=el("passExamples"),picker=el("passGame"),a=el("passPrior"),b=el("passLast");
+  if(!examples||!examples.games.length)return;
+  put("passIntro",examples.summary);
+  picker.replaceChildren(...examples.games.map((e,i)=>new Option(e.moves.join(" → ")+" · "+e.winner+" won by "+e.margin,i)));
+  function show(key){
+    const game=examples.games[Number(picker.value)],r=game[key];
+    a.textContent=game.prior.actor+" · first pass";
+    b.textContent=game.last.actor+" · second pass";
+    a.setAttribute("aria-pressed",String(key==="prior"));
+    b.setAttribute("aria-pressed",String(key==="last"));
+    draw({board:r.board},"passBoard",false);
+    put("passVerdict","Turn "+r.ply+" · "+r.actor+(r.score>0?" won":" lost")+" by "+Math.abs(r.score));
+    put("passPolicy","Pass probability "+num(100*r.policy)+"% · "+r.visits+"/"+r.budget+
+        " visits · mean return for passing "+sign(r.q,3)+" from "+r.actor+"’s perspective.");
+    put("passAccuracy",key==="last"?game.issue:"A pass gave the other player a chance to end the game immediately. The first pass alone did not end it.");
+    put("passTitle",r.actor+" before search · "+r.tokens+" generated tokens");
+    put("passResponse",r.answer);
+    el("passResponse").scrollTop=0;
+    put("passData",r.prompt+"\n\n"+JSON.stringify({game:game.id,previous:r.last,legalActions:r.legal,
+      policyPass:r.policy,rootValue:r.value,meanReturnPass:r.q,signedFinalMargin:r.score},null,2));
+  }
+  a.onclick=()=>show("prior");
+  b.onclick=()=>show("last");
+  picker.onchange=()=>show("last");
+  show("last");
+  panel.hidden=false;
+}
+
 function populate(){
+  passExamples(data.early_passes);
   if(data.primary_status)put("primaryStatus",data.primary_status);
   if(data.decode){
     const timing=data.flow||data.partition||data.compact_decode||data.decode;

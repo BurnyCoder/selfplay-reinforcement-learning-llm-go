@@ -71,6 +71,25 @@
       <p id="openingCheck"></p>
       <details><summary>Opening position, prompt and all move probabilities</summary><pre id="openingRaw"></pre></details>
     </article>
+    <article id="passExamples" hidden>
+      <h3>Why did both players pass?</h3>
+      <p id="passIntro"></p>
+      <label>Self-play game <select id="passGame"></select></label>
+      <div class="passCase">
+        <div id="passBoard"></div>
+        <div>
+          <div class="caseActions">
+            <button type="button" id="passPrior" aria-controls="passResponse"></button>
+            <button type="button" id="passLast" aria-controls="passResponse"></button>
+          </div>
+          <h4 id="passVerdict"></h4>
+          <p id="passPolicy"></p>
+          <p id="passAccuracy"></p>
+        </div>
+      </div>
+      <h4 id="passTitle"></h4><pre class="response" id="passResponse"></pre>
+      <details><summary>Full prompt, token and score details</summary><pre id="passData"></pre></details>
+    </article>
     <p class="small" id="cappedNote" hidden></p>
     <p class="small" id="decodeNote" hidden></p>
     <div id="primaryExamples" hidden>
