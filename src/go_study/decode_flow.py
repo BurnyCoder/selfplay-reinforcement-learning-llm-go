@@ -97,6 +97,7 @@ class Queue:
     def __init__(self,actor):
         self.actor,self.batch = actor,None
         self.complete = {}
+        self.fresh = 0
         self.next_log = time.monotonic()+2
 
     def idle(self):
@@ -129,6 +130,7 @@ class Queue:
             raise ValueError("Active answer has no waiting tree")
         keys = [q for q in dict.fromkeys(prompts.values()) if q not in actor.memo and q not in active]
         ready = {q:t for q in keys if actor.answers and (t:=actor.answers.read(q)) is not None}
+        self.fresh = len(ready)
         if ready:
             actor.log.emit("recovered_text",prompts=list(ready),tokens=list(ready.values()),
                            reasons=[actor.codec.decode(t[:-1]) for t in ready.values()])
@@ -150,5 +152,6 @@ class Queue:
         if not self.complete:
             raise RuntimeError("Queue failed to produce a complete answer")
         actor.score_answers(self.complete)
+        self.fresh = len(self.complete)
         self.complete.clear()
         return [i for i,q in prompts.items() if q in actor.memo]
