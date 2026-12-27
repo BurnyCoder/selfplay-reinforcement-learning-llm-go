@@ -42,7 +42,7 @@ def pilot_table(data,active=None):
         output = "Go heads" if job.output=="head" else "move tokens and value head"
         lines.append(f"| {rid} | {names[job.update]}, {output} | {s.blocks} | {train:,} | "
                      f"{train//BATCH:,} | {games:,} | {state} |")
-    lines += ["",("Every training decision uses standard search. Each evaluation checks the start and finish "
+    lines += ["",("The preceding rows train with ordinary PUCT. Each evaluation checks the start and finish "
                   "with search first, then directly, on disjoint development openings against all settings. "
                   "See the [protocol](preregistration.md#pilot-and-final-lock), [source](../src/go_study/study_lock.py) "
                   "and [lock procedure](../docs/reproduce.md#study-lock). No row counts toward the study.")]

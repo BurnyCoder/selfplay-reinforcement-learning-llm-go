@@ -84,6 +84,11 @@ def test_gumbel_labels_are_distributions(tmp_path):
     setup = setup_run(tmp_path)
     spec = replace(setup.spec, job=replace(setup.spec.job, search="gumbel", arm="G"))
     runner = Runner(spec, Scripted(), Quiet(), setup.space)
-    runner.run()
+    summary = runner.run()
+    from go_study.audit import examples
+
+    for block in summary["blocks"]:
+        # Runs the independent root verifier on both a start and an updated scripted actor.
+        assert len(examples(setup.space.raw,block["block"],block))==spec.volume
     for game in read_lines(setup.space.games(1)):
         assert all(np.isclose(sum(row["target"]), 1) for row in game["decisions"])

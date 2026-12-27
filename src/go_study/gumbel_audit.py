@@ -45,6 +45,7 @@ def verify(action,d,trials,seed):
         raise ValueError("Gumbel move differs from final recommendation")
     return m
 
+
 def opening_support(path,block):
     """Count the root candidates on each game's first move, with one vote per empty board."""
     from .records import read_lines

@@ -133,6 +133,7 @@ def test_scheduled_checkpoints_and_budgets_are_bound_to_source(tmp_path):
             play_matches(spec,space,Quiet(),None,None,hashes,archive=case.archive,
                          plan=replace(case,repeat=True).plan(7),checkpoint=case.checkpoint)
 
+
 def test_search_training_follows_three_failures_and_stops_at_first_win():
     """Only a failure of all scheduled players can advance to an altered search."""
 
@@ -174,6 +175,7 @@ def test_matched_search_arms_use_same_actor_initialization_and_only_one_block():
         source["config"]["job"]["seed"]+=1
         with pytest.raises(ValueError):
             check_start(g,source,"a"*64)
+
 
 def test_extra_training_is_conditional_and_replayable(monkeypatch):
     """Neither an outstanding original game nor a majority may be bypassed."""
