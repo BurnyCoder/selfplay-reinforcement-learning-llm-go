@@ -124,8 +124,12 @@ def test_diagnostic_can_pause_without_repeating_an_update(tmp_path):
 
 def test_fit_rejects_unreleased_or_incomplete_pilot(tmp_path,monkeypatch):
     """The diagnostic cannot run on the timing player or an unevaluated pilot."""
+    from types import SimpleNamespace
+
     from go_study import fit_run
 
     monkeypatch.setattr(fit_run,"RESULT",tmp_path/"absent.json")
+    monkeypatch.setattr(fit_run,"RESULTS",tmp_path)
+    monkeypatch.setattr(fit_run,"pilot_spec",lambda stage: SimpleNamespace(job=SimpleNamespace(run_id="fixture")))
     with pytest.raises(RuntimeError,match="evaluated"):
         fit_run.train()
