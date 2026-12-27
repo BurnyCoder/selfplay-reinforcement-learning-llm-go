@@ -19,7 +19,7 @@ def test_keep_color_pairs_modes_and_depths_together():
     """Correlated results at a given opening must cancel when subtracting modes."""
     d = {"openings":[[0]*i for i in [4,4,6,6]],"games":[]}
     for mode,c,i in product(["puct","direct"],[1,-1],range(4)):
-        d["games"].append(dict(mode=mode,color=c,opening_id=i,points=float(c==1 or i==0)))
+        d["games"].append({"mode":mode,"color":c,"opening_id":i,"points":float(c==1 or i==0)})
     result = paired(d)
     assert result["puct"]==result["direct"]==(62.5,50.,75.)
     assert result["difference"]==(0.,0.,0.)
