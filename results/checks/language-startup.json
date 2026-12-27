@@ -1,0 +1,58 @@
+[
+  {
+    "at": "2026-12-27T10:33:22.597Z",
+    "event": "starting",
+    "run_id": "dev-language-post-L-eos-02",
+    "sequence": 1,
+    "phase": "training",
+    "settings": {
+      "job": {
+        "number": 0,
+        "run_id": "dev-language-post-L-eos-02",
+        "band": 0,
+        "seed_index": 0,
+        "seed": 91000002,
+        "start": "post",
+        "arm": "L",
+        "block_one": "pure",
+        "parent_games": "",
+        "output": "language",
+        "update": "lora",
+        "search": "alphazero",
+        "endpoint_games": 0,
+        "interim_games": 0
+      },
+      "size": 9,
+      "volume": 256,
+      "blocks": 2,
+      "parallel": 16,
+      "micro": 2,
+      "trials": 16,
+      "offload": false
+    },
+    "revision": "0949f1e1d4991a6ee69b287bc4c9bbfe54b7dea9"
+  },
+  {
+    "at": "2026-12-27T10:33:31.666Z",
+    "event": "loading",
+    "run_id": "dev-language-post-L-eos-02",
+    "sequence": 2,
+    "stage": "text architecture",
+    "start": "post"
+  },
+  {
+    "at": "2026-12-27T10:33:31.712Z",
+    "event": "loading",
+    "run_id": "dev-language-post-L-eos-02",
+    "sequence": 3,
+    "stage": "text weights",
+    "file": "model.safetensors-00001-of-00001.safetensors"
+  },
+  {
+    "at": "2026-12-27T10:33:39.201Z",
+    "event": "error",
+    "run_id": "dev-language-post-L-eos-02",
+    "sequence": 4,
+    "message": "ValueError: Tokenizer and model disagree on end-of-message"
+  }
+]
