@@ -25,7 +25,7 @@ def sample():
                 visits[a],q[a] = 3,-.25
             moves["roots"].append({"mode":mode,"opening_id":0,"move":a,
                                    "role":"player" if color==1 else "start","value":.1,
-                                   "policy":policy,"visits":visits,"q":q,"legal":sorted(state.placements)+[49]})
+                                   "policy":policy,"visits":visits,"q":q,"legal":sorted(state.placements)})
     return val,moves
 
 
@@ -36,6 +36,7 @@ def test_both_policies_are_read_as_black_and_direct_has_no_search_estimate():
     assert moves[0]["top"]=="G1" and moves[0]["q"]==-.25 and moves[1]["side"]=="Initial"
     assert moves[2]["q"] is None and moves[2]["visits"]==0 and moves[3]["side"]=="Initial"
     assert moves[0]["board"]==moves[1]["board"] and moves[1]["p"]==.4
+    assert sum(moves[1]["counts"])==3 and sum(moves[-1]["counts"])==0
     message = note(moves)
     assert "E1" in message and "F1" in message and "1/1" in message
 

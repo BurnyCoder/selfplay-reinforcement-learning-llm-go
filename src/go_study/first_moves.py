@@ -44,7 +44,7 @@ def describe(d,roots):
                      "action":a,"move":coordinate(s.size,a),"value":r["value"],"p":float(p[a]),
                      "top":coordinate(s.size,top),"top_p":float(p[top]),"top_visits":int(v[top]),
                      "visits":int(v[a]),"q":float(q[a]) if v[a] else None,
-                     "ties":int(np.count_nonzero(rank==rank[a]))})
+                     "counts":r["visits"],"ties":int(np.count_nonzero(rank==rank[a]))})
     return rows
 
 
