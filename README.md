@@ -6,6 +6,9 @@
 
 **Is this AlphaGo with an LLM?** The closest comparison is [AlphaGo Zero](https://www.nature.com/articles/nature24270) and [AlphaZero](https://arxiv.org/pdf/1712.01815#page=3). Qwen is the neural network inside the search. It scores moves and estimates outcomes. Software runs the search and enforces the rules. The original [AlphaGo](https://courses.csail.mit.edu/6.803/pdf/2016%20go.pdf) also learned from human games. Our player starts from language pretraining and gets its new Go experience entirely from self-play. We cannot rule out Go knowledge in that pretraining.
 
+<!-- begin methods -->
+<!-- end methods -->
+
 **Search comes first, even on the first training turn.** [Gumbel AlphaZero](https://openreview.net/pdf?id=bERaNdoegnO) tries several moves to avoid spending the entire budget on one. On the real turn, Qwen generates a reason, predicts whether it will capture and chooses a single visited move. The claim and move are checked against the board. The verified game result, two auxiliary rewards and the search targets train the player. A small tactical bonus favors capturing over self-capture. Only wins, draws and losses count in evaluation. [Prospective method and limits](reports/language-protocol.md) · [Settings](protocol/language.toml).
 
 **Can this player already beat random play? Does training help?** The released [post-trained Qwen](https://huggingface.co/Qwen/Qwen3.5-0.8B) already knows how to produce language. We will measure how often it beats the same uniform-random bot before and after Go training. The main test is whether the updated player beats its own starting checkpoint with equal search and both colors. We know neither answer yet.

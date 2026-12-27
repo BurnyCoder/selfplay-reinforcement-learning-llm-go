@@ -380,6 +380,12 @@ def render_reports(data,history=()):
     # The README opens with the goal in plain language. Keep it once on each surface.
     update(ROOT/"README.md","status",study_text(data,goal=False))
     update(ROOT/"README.md","scores",comparison)
+    methods = ["| System | Neural network | How it learns Go | Who chooses the move? | English reason? |",
+               "|---|---|---|---|---|"]
+    for row in data["methods"]:
+        methods.append(f"| [{row['name']}]({row['link']}) | {row['network']} | {row['training']} | "
+                       f"{row['choice']} | {row['reason']} |")
+    update(ROOT/"README.md","methods","\n".join(methods))
     diagram = ""
     if data["runs"]:
         from .diagnostics import interpretation, pilot_comparison, pilot_row
@@ -752,7 +758,9 @@ def build():
                 if "captures" in roots:
                     pair["captures"] = capture_report(pair,roots["captures"])
     from . import language_probe, language_report
+    from .verbal import compare
 
+    data["methods"] = compare()
     if language_probe.FILE.exists():
         raw = read_json(language_probe.FILE)
         data["language"] = language_report.compact(raw)

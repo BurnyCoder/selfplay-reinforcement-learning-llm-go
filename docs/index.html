@@ -22,7 +22,7 @@
     <h1>Can Qwen learn Go<br>by <em>playing itself?</em></h1>
     <p>Our primary experiment asks Qwen for a short English reason and one move. Can it beat
       random play before Go training? Can learning from its own 9×9 games make it beat its initial
-      weights under equal search? <a href="#languageProbe">Language test</a> ·
+      weights under equal search? <a href="#methods">Compare methods</a> · <a href="#languageProbe">Language test</a> ·
       <a href="#headToHead">Earlier games without text</a>.</p></div>
     <div class="scorecard"><p class="kicker">Original registered study</p><div class="count"><b id="completed">–</b> <span id="denominator"></span></div>
       <progress id="progress" aria-label="Completed study evaluations" value="0" max="1"></progress>
@@ -136,6 +136,19 @@
         <p id="tracePlay"></p></details>
       <a class="small" href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/22-decisions.md">How these examples were selected ↗</a>
     </div>
+    <div id="methods" class="chart">
+      <div class="kicker">Neural networks and tree search</div>
+      <h3>Is it AlphaGo with a language model?</h3>
+      <p>Qwen scores positions inside the tree. The referee applies Go rules. In the new player,
+        Qwen also generates a reason before choosing one move that search actually explored.</p>
+      <div class="table" tabindex="0" role="region" aria-label="Comparison of Go players">
+        <table><thead><tr><th>System</th><th>Neural network</th><th>Go training</th><th>Move choice</th><th>English reason</th></tr></thead>
+          <tbody id="methodRows"></tbody>
+        </table>
+      </div>
+      <p class="small">MCTS means Monte Carlo tree search. RL means reinforcement learning.
+        A rollout simulates a continuation. Earlier results below come from the numerical player.</p>
+    </div>
     <div id="languageProbe" class="chart">
       <div class="kicker">Separate chat prompt · One recommendation</div>
       <h3>What would Qwen say about this board?</h3>
@@ -244,7 +257,7 @@
   <section id="results">
     <div class="kicker">02 / Paired evaluation</div>
     <h2>What changes after training?</h2>
-    <p>We evaluate with search first, then turn it off on the same openings. A positive change means more match points against the tactical bot and classical tree search. The primary test uses <strong>Base A in direct play</strong>. It asks how often a seed gains at least five percentage points.</p>
+    <p>We evaluate with search first, then turn it off on the same openings. A positive change means more match points against the tactical bot and classical tree search. The original preregistered test uses <strong>Base A in direct play</strong>. It asks how often a seed gains at least five percentage points.</p>
     <div class="verdict" id="decision"></div>
     <div id="headToHead" class="chart" hidden>
       <div class="kicker">Exploratory · Matched checkpoint pairs</div>
