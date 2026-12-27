@@ -21,4 +21,4 @@ def test_late_text_and_figure_are_computed_from_the_archive():
         assert case["action"] in detail and case["answer"].strip()[:28] in detail
         assert ", ".join(case["sequence"]) in detail
         assert f"{case['played']['mixed']:.2%}" in detail
-    assert az_late.figure(record).size==(1440,758)
+    assert az_late.figure(record).size==(1440,1039)
