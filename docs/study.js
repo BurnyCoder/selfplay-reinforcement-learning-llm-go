@@ -273,6 +273,14 @@ function valueReplay(){
   if(data.draws){
     el("drawGraph").src="assets/draws.png";
     el("drawReplay").hidden=false;
+    // Keep the illustrated game fixed when the block selector changes. Load media only on demand.
+    // https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/video
+    if(data.draws.blocks.some(b=>b.examples?.both)){
+      const movie=el("drawMovie").querySelector("video");
+      movie.poster="assets/draw-cover.png";
+      movie.src="assets/draw.webm";
+      el("drawMovie").hidden=false;
+    }
   }
   el("valueDetails").href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/"+
     encodeURIComponent(d.run_id)+"/values.md";

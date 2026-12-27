@@ -19,7 +19,7 @@ def server(port,live):
     https://docs.python.org/3/library/http.server.html
     """
     allowed = {"/"+p.relative_to(SITE).as_posix():p for p in SITE.rglob("*")
-               if p.is_file() and p.suffix in {".html",".css",".js",".png",".jpg",".json",".gif",".svg",".md"}
+               if p.is_file() and p.suffix in {".html",".css",".js",".png",".jpg",".json",".gif",".svg",".md",".webm"}
                and p.resolve().is_relative_to(SITE.resolve())}
     allowed["/"] = allowed["/index.html"]
 

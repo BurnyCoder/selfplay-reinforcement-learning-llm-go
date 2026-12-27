@@ -30,7 +30,7 @@ def allowed(name):
     if ("\\" in name or path.is_absolute() or any(p.startswith(".") for p in path.parts)
             or name.startswith("results/local/") or ".." in path.parts):
         return False
-    if name in ("README.md","pyproject.toml","uv.lock","AGENTS.md"):
+    if name in ("README.md","pyproject.toml","uv.lock","AGENTS.md","docs/assets/draw.webm"):
         return True
     return bool(path.parts and path.suffix in TYPES.get(path.parts[0],set()))
 
@@ -136,7 +136,7 @@ def project_files():
         file = ROOT/name
         if file.is_symlink() or not file.resolve().is_relative_to(ROOT.resolve()):
             raise ValueError("Linked publication input")
-        if file.suffix not in {".pdf",".png",".gif"}:
+        if file.suffix not in {".pdf",".png",".gif",".webm"}:
             text = file.read_text(encoding="utf-8")
             if sensitive(text):
                 raise ValueError(f"Possible credential in {name}")

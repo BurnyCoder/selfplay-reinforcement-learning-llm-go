@@ -156,6 +156,10 @@ def report(d):
         moves = " ".join(coordinate(ex["size"],m) for m in ex["moves"])
         lines += ["",f"### Example game with {label}","",(f"`{ex['id']}`. Black plays first. "
                   f"The moves alternate, including passes. {moves}")]
+        if key=="both":
+            from .draw_video import transcript
+
+            lines += ["",transcript(ex)]
     return "\n".join(lines)
 
 
