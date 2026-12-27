@@ -23,8 +23,9 @@ def sample():
             visits,q = [0]*50,[0.]*50
             if mode=="puct":
                 visits[a],q[a] = 3,-.25
-            moves["roots"].append({"role":"player" if color==1 else "start","value":.1,
-                                   "policy":policy,"visits":visits,"q":q,"legal":list(state.placements)+[49]})
+            moves["roots"].append({"mode":mode,"opening_id":0,"move":a,
+                                   "role":"player" if color==1 else "start","value":.1,
+                                   "policy":policy,"visits":visits,"q":q,"legal":sorted(state.placements)+[49]})
     return val,moves
 
 

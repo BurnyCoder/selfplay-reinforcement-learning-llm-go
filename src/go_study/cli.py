@@ -40,6 +40,9 @@ def main(argv=None):
     operation = challenge.add_mutually_exclusive_group()
     operation.add_argument("--play",action="store_true",help="Play or resume the next verified pair on CUDA")
     operation.add_argument("--folder",type=Path,help="Verify using a public source run folder on CPU")
+    first = sub.add_parser("first-moves",help="Compare both Black players on every matched opening")
+    first.add_argument("run",type=run_id)
+    first.add_argument("--folder",type=Path,help="Verify against the signed-out match archive folder")
     fit = sub.add_parser("fit-check",help="Check whether the pilot can memorize four fixed examples")
     action = fit.add_mutually_exclusive_group()
     action.add_argument("--train",action="store_true",help="Run or resume the development diagnostic on CUDA")
@@ -98,6 +101,11 @@ def main(argv=None):
         from .challenges import verify
 
         print(json.dumps(verify(args.key,args.folder),indent=2))
+        return
+    if args.command=="first-moves":
+        from .first_moves import run
+
+        print(json.dumps(run(args.run,args.folder),indent=2))
         return
     if args.command=="fit-check" and not args.train:
         from .fit_check import verify
