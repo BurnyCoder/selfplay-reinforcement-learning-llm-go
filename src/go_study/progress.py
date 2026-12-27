@@ -141,7 +141,7 @@ def status_text(row,brief=False):
         if "target_updates" in row:
             steps += f"/{row['target_updates']:,}"
         detail = (f"{phase} with {row['trials']}-simulation search, {row['finished']}/{row['blocks']} "
-                  f"blocks saved, {steps} optimizer updates")
+                  f"blocks saved, {steps} optimizer update"+("" if steps=="1" else "s"))
         if row.get("minimum") and not brief:
             detail += f", {row['examples']:,} examples used by AdamW, minimum {row['minimum']} per block"
         elif "examples" in row and not brief:

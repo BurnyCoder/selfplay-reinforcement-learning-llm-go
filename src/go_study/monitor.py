@@ -38,6 +38,13 @@ def server(port,live):
     allowed = {"/"+p.relative_to(SITE).as_posix():p for p in SITE.rglob("*")
                if p.is_file() and p.suffix in {".html",".css",".js",".png",".jpg",".json",".gif",".svg",".md",".webm"}
                and p.resolve().is_relative_to(SITE.resolve())}
+    # Training can create additional charts after launch. Predeclare exactly their public names.
+    from .verbal import DIGIT_RUN, NAME
+
+    for run in (NAME,DIGIT_RUN):
+        for kind in ("first","training","examples","match"):
+            name = f"assets/{kind}-{run}.png"
+            allowed["/"+name] = SITE/name
     allowed["/"] = allowed["/index.html"]
 
     class View(BaseHTTPRequestHandler):
@@ -60,7 +67,7 @@ def server(port,live):
                     row["progress"] = snapshot(row)
                 body = encoded(row).encode("utf-8")
                 content = "application/json"
-            elif key in allowed:
+            elif key in allowed and allowed[key].is_file() and allowed[key].resolve().is_relative_to(SITE.resolve()):
                 body = allowed[key].read_bytes()
                 content = mimetypes.guess_type(allowed[key].name)[0] or "application/octet-stream"
             else:

@@ -284,7 +284,7 @@ def evaluation(ev):
     return "\n".join(text)
 
 
-def write(row,folder,status=None,opening=None,early=None,*,run=NAME):
+def write(row,folder,status=None,opening=None,early=None,*,run=NAME,first=None):
     """Use the same measurements for the experiment index, detailed record and lessons."""
     from .reports import resources, save
 
@@ -309,6 +309,25 @@ def write(row,folder,status=None,opening=None,early=None,*,run=NAME):
              ("Use the released post-trained decoder and a fresh adapter. Every self-play decision for both "
              "colors uses search. AdamW updates LoRA. The [design](../../language-protocol.md) fixes the update schedule, signs, "
              "batch floor, opening separation, decision rule and comparison with uniform legal play.")]
+    if first:
+        from . import az_first
+        from .az_depth import report as searches
+        from .az_diagnostics import table
+
+        parts.extend(["## First block",az_first.summary(first),first.get("timing") or az_first.time_note(first),
+                      (f"[Data](../../../results/checks/{az_first.path(run).name}) · "
+                       "[Independent review](../../reviews/49-long-learner.md)")])
+        if not row:
+            parts.extend([f"![Training](../../../docs/assets/training-{run}.png)",training_table(first),
+                          table(first["observed"]["blocks"]),searches(first)])
+            if run==DIGIT_RUN:
+                parts.append(rating_table(first["observed"]["blocks"]))
+        lesson += "\n\nFirst block · "+az_first.summary(first)+" [Evidence](experiment.md#first-block)"
+        if run==NAME:
+            parts.extend(["### Starting player on consecutive turns",az_first.occupied(first),
+                          f"![Consecutive turns](../../../docs/assets/first-{run}.png)"])
+            parts.extend(example(first["observed"]["examples"][k],True) for k in ("1","-1"))
+            lesson += "\n\n"+az_first.occupied(first)
     if opening:
         from .az_opening import markdown
         parts.append(markdown(opening))

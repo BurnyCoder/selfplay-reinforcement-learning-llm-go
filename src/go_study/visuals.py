@@ -254,6 +254,11 @@ def figures(data,folder):
 
     diagram().save(folder/"language-az.png")
     for key in ("az","numbers"):
+        if first:=data.get(key+"_first"):
+            if not data.get(key):
+                az_plots.chart(az_plots.training(first)).save(folder/f"training-{first['training']['run_id']}.png")
+            if first["case"]:
+                az_plots.positions(first,starting=True).save(folder/f"first-{first['training']['run_id']}.png")
         if r:=data.get(key):
             az_plots.save(r,folder)
     if opening:=data.get("language_opening"):

@@ -386,19 +386,25 @@ def render_reports(data,history=()):
     az = data.get("az")
     status = data.get("primary_status",az_report.note(az))
     opening = data.get("language_opening")
-    az_report.write(az,report/az_report.NAME,status,opening,data.get("early_passes"))
+    from . import az_first
+
+    az_report.write(az,report/az_report.NAME,status,opening,data.get("early_passes"),first=data.get("az_first"))
     extra_records = [(f"[Primary language experiment]({az_report.NAME}/experiment.md) · "
                      f"[Lessons]({az_report.NAME}/learnings.md)")]
     entry = az_report.brief(az,status)
+    if first:=data.get("az_first"):
+        entry += "\n\n"+az_first.brief(first,complete=bool(az))
     if diagnostic:=data.get("early_searches"):
         entry += (f"\n\n{diagnostic} [Saved visits](results/checks/language-search-prefix.json) · "
                   "[How the replay works](reports/reviews/48-search-replay.md).")
     numbers = data.get("numbers")
     numeric = az_report.DIGIT_RUN
     n_status = data.get("numeric_status",az_report.note(numbers,numeric))
-    az_report.write(numbers,report/numeric,n_status,run=numeric)
+    az_report.write(numbers,report/numeric,n_status,run=numeric,first=data.get("numbers_first"))
     extra_records.append(f"[Written move scores and value]({numeric}/experiment.md) · [Lessons]({numeric}/learnings.md)")
     entry += "\n\n"+az_report.brief(numbers,n_status)
+    if first:=data.get("numbers_first"):
+        entry += "\n\n"+az_first.brief(first,complete=bool(numbers))
     if not numbers:
         entry += f" [Protocol](reports/numeric-protocol.md) · [Progress]({az_report.link(numeric)})"
     if widths:=data.get("input_widths"):
@@ -517,6 +523,9 @@ def render_reports(data,history=()):
     diagnostics = [r["search_diagnostics"] for r in data["runs"] if r.get("search_diagnostics",{}).get("early")]
     insights = [f"[Primary language player]({az_report.LINK}) · {status}",
                 f"[Written move scores and value]({az_report.link(numeric)}) · {n_status}"]
+    for first in (data.get("az_first"),data.get("numbers_first")):
+        if first:
+            insights.append(first["summary"]+f" [Evidence]({az_report.link(az_report.identity(first))}#first-block)")
     for language_row in (az,numbers):
         if not language_row:
             continue
@@ -936,8 +945,13 @@ def build():
     if decode_report.EXPANDED.exists():
         data["compact_decode"] = decode_report.describe(read_json(decode_report.EXPANDED))
         data["as_of"] = max(data["as_of"],data["compact_decode"]["completed"])
-    from . import az_depth, az_width
+    from . import az_depth, az_first, az_width
 
+    for run,key in az_report.PLAYERS.items():
+        if az_first.path(run).exists():
+            first = az_first.surface(run,data.get(key))
+            data[key+"_first"] = first
+            data["as_of"] = max(data["as_of"],first["at"])
     if az_depth.PREFIX.exists():
         data["early_searches"] = az_depth.prefix_note(read_json(az_depth.PREFIX))
     if az_width.FILE.exists():

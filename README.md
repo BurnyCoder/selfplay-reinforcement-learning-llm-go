@@ -22,7 +22,38 @@ The [first sampled search](results/checks/language-sampling.json) exhausted GPU 
 **How closely does it follow AlphaZero?** Both colors search every turn using [Michael Hu’s AlphaZero code](https://github.com/michaelnny/alpha_zero/blob/41ec8d65b3db3ef94949e006f25475c0a4624bb0/alpha_zero/core/mcts_v2.py#L56-L298) for tree selection, expansion, backup and visit targets. [What we reused and changed](reports/reviews/31-upstream.md) · [Comparison with the paper](reports/reviews/30-alphazero.md). The player explores with root noise in self-play and samples from visits for the opening 30 turns. In matches it uses no noise and plays a most visited move from the start. We sample positions from completed games and use [AdamW](https://docs.pytorch.org/docs/2.16/generated/torch.optim.AdamW.html) to fit the visit distribution and final result. The optimizer differs from AlphaZero’s momentum SGD. This local version uses 9×9, 16 search traversals and pretrained Qwen with LoRA. [Silver et al.](https://jeromehubert.ovh/Go/Text/AlphaGo/alphazero_preprint-7Dec2018.pdf#page=17) trained a 19×19 network from scratch with 800 simulations per move.
 
 <!-- begin language-az -->
-**Primary language experiment · 2026-12-27 14:28:36 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates · in progress.**
+**Primary language experiment · 2026-12-27 14:34:35 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates, 16/16 games entering move 2 in the current batch · in progress.**
+
+Block one used the starting player. It played 16 games and searched 284 turns with 4,544 simulations. For 3,450 distinct root and leaf prompts Qwen generated 1,161,911 tokens, median 188, longest 7,902, excluding end markers. Qwen favored the mover on 280/284 turns. Mean squared error on the final result was 1.619 for the network, 1.024 for the average search return and 1.000 for a constant zero prediction. Then 4 AdamW steps on 256 replay draws (171 distinct turns) changed 30/30 LoRA modules. This verifies an update. Strength needs separate games.
+
+[Block record](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/results/checks/dev-language-post-L-plain-02-first.json) · [Checks and timing](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-language-post-L-plain-02/experiment.md#first-block)
+
+![First block training losses and replay rewards](docs/assets/training-dev-language-post-L-plain-02.png)
+
+White played G3 (gg) on turn 2. On the next turn Black wrote “I want to play gg.” White already occupied that point. The legal mask gave it zero probability and search never visited it. Black’s highest legal prior was J1. MCTS played D2. White eventually won. The result cannot tell us whether either explanation helped.
+
+![White occupies G3, then Black recommends it](docs/assets/first-dev-language-post-L-plain-02.png)
+
+<details><summary>Read both starting-player answers</summary>
+
+**Eventual win for the mover** · `dev-language-post-L-plain-02/b01/g0000000`, turn 2.
+
+Qwen before search
+
+<pre> As you play this turn, your immediate objective is to create a strong shape for **O's (White)** through an aggressive cross-pattern connection. By playing at the center intersection **(5,4)**, your goal is not just to extend lines vertically or horizontally on both sides, but to force Black into confusion by simultaneously cutting off their main body and threatening a sharp fork in one direction. This forces Black (Black) to respond, preventing them from effectively counterattacking with a thick wall, thereby establishing two long connected groups while giving White the initiative on the next move. The key is maintaining flexibility in movement options after pressing out Black's stones to avoid committing them all away from the attack line.</pre>
+
+Favorite move G3. Win / draw / loss 88.52% / 8.30% / 3.17%. Value +0.854. Search chose ` gg` (G3) with 1/16 visits and 16.79% prior probability.
+
+**Eventual loss for the mover** · `dev-language-post-L-plain-02/b01/g0000000`, turn 3.
+
+Qwen before search
+
+<pre>
+White will likely push the board into an extreme shape with very few liberties and no "giving away" points. This creates a huge advantage for Black by increasing the value of empty stones you control, potentially setting up future chains or winning material (since 9x9 points = White gets 7 extra = Black gets only normal territory + your own stones in this game). I want to play **gg**.</pre>
+
+Favorite move J1. Win / draw / loss 90.38% / 3.20% / 6.41%. Value +0.840. Search chose ` dh` (D2) with 1/16 visits and 0.17% prior probability.
+
+</details>
 
 Before the first update, an independent CPU replay reproduced all 237 moves and 3,792 simulations through the 13:35:51 UTC save. On 111/237 turns (46.8%), each simulation chose a different root move. In 109 of those turns every visited edge had a negative return for the mover. Search averaged 1.21 edges per simulation. These exploratory measurements describe the starting player. [Saved visits](results/checks/language-search-prefix.json) · [How the replay works](reports/reviews/48-search-replay.md).
 
@@ -189,7 +220,7 @@ If none of the first three ordinary follow-ups wins a majority, we will test [Gu
 
 Latest record **dev-control-base-A-03**. It completed 32 games and 48 optimizer updates in 62.1 minutes of recorded block time. Scores against the fixed opponents are pending. This is development evidence only.
 
-**Last operational snapshot** · 2026-12-27 14:28:36 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates, 256 examples used by AdamW, minimum 256 per block · in progress. At 49.5 min in this process, GPU 18%, VRAM 2879.6 MiB, CPU 20.7%, system RAM 19.583 GiB. At 131.2 min per self-play block over 1 completed block, projected remaining training time was 2.16 h. Game lengths vary. Evaluation and publication take additional time.
+**Last operational snapshot** · 2026-12-27 14:34:35 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates, 256 examples used by AdamW, minimum 256 per block, 16/16 games entering move 2 in the current batch · in progress. At 55.5 min in this process, GPU 83%, VRAM 3682.7 MiB, CPU 33%, system RAM 19.846 GiB. At 131.2 min per self-play block over 1 completed block, projected remaining training time was 2.06 h. Game lengths vary. Evaluation and publication take additional time.
 
 **Time estimate** · Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions. In dev-pilot-post-A-02, searched matches took 53.8 min and direct matches 3.2 min. Scaling from 8 to 16 games per batch for 582,656 outstanding study games gives 1,377 h of matches at fixed time per batch or 2,754 h at fixed time per game. Including training gives 99.2 or 156.6 continuous days, respectively. Neither scenario is a bound.
 <!-- end status -->

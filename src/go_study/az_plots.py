@@ -37,7 +37,7 @@ def selected(r):
     return [rows[str(v)] for v in OUTCOMES if str(v) in rows]
 
 
-def positions(r):
+def positions(r,*,starting=False):
     """Draw the pre-action board. A ring shows the move selected by search, unless it passed."""
     s = Sheet(1440,722,CREAM)
     s.rect(0,0,1440,98,INK)
@@ -55,7 +55,8 @@ def positions(r):
         a = x["move"]
         s.label(center,586,f"Played  {x['action']}   ·   {x['visits'][a]} / {sum(x['visits'])} visits",25,GREEN,True,390,True)
         s.label(center,621,f"Prior on this move   {x['policy'][a]:.2%}",20,INK,center=True)
-    s.label(720,695,"First occupied board per mover result in the last block. The outcome cannot grade the explanation.",
+    stage = "first" if starting else "last"
+    s.label(720,695,f"First occupied board per mover result in the {stage} block. The outcome cannot grade the explanation.",
             22,INK,True,1360,True)
     return s.raster()
 
@@ -132,6 +133,33 @@ def source(p,r):
     y = p.height-p.y
     p.c.linkURL(link(identity(r)),(p.left,y-3,p.left+p.w,y+10),relative=0,thickness=0)
     p.y += 10
+
+
+def first_pages(p,r,assets,*,complete):
+    """Retain the actual starting choices when later training curves replace the partial figure."""
+    run = identity(r)
+    if not complete:
+        p.page("Language results   /   First block")
+        p.head(title(r)+" before the next self-play block",15)
+        p.p(r["summary"],9.3)
+        p.figure(assets/f"training-{run}.png",850/1440)
+        p.p(r["timing"],9)
+        p.p("The top panels show each optimizer step. Each point in the bottom panels summarizes a whole "
+            "block. Rewards average sampled final results for the player to move, including repeats. "
+            "The other panel counts distinct visited moves per root. Match evaluation is pending.",9)
+        source(p,r)
+    if r["case"]:
+        p.page("Self-play   /   Starting player")
+        p.head("When an explanation recommends an occupied point",15)
+        p.p(r["case"],9.4)
+        p.figure(assets/f"first-{run}.png",722/1440)
+        for x in selected(r):
+            side = "Black" if x["turn"]==1 else "White"
+            p.head(f"{side} on turn {x['ply']}   /   full answer before search",11)
+            p.p(x["reason"].strip(),8.7,literal=True)
+        p.p("The ring marks the move actually played. We kept the first occupied position for each "
+            "mover outcome, then inspected those answers. This case does not estimate an error rate.",9)
+        source(p,r)
 
 
 def pages(p,r,assets):

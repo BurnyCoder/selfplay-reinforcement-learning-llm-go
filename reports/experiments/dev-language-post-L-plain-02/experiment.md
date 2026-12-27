@@ -2,9 +2,112 @@
 
 [Protocol](../../language-protocol.md) · [Implementation check](../../reviews/30-alphazero.md) · [Settings](../../../protocol/language.toml)
 
-Primary language experiment · 2026-12-27 14:28:36 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates · in progress.
+Primary language experiment · 2026-12-27 14:34:35 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates, 16/16 games entering move 2 in the current batch · in progress.
 
 Use the released post-trained decoder and a fresh adapter. Every self-play decision for both colors uses search. AdamW updates LoRA. The [design](../../language-protocol.md) fixes the update schedule, signs, batch floor, opening separation, decision rule and comparison with uniform legal play.
+
+## First block
+
+Block one used the starting player. It played 16 games and searched 284 turns with 4,544 simulations. For 3,450 distinct root and leaf prompts Qwen generated 1,161,911 tokens, median 188, longest 7,902, excluding end markers. Qwen favored the mover on 280/284 turns. Mean squared error on the final result was 1.619 for the network, 1.024 for the average search return and 1.000 for a constant zero prediction. Then 4 AdamW steps on 256 replay draws (171 distinct turns) changed 30/30 LoRA modules. This verifies an update. Strength needs separate games.
+
+Retained first block time was 131.24 min. The 4 small batches containing either of the two longest sampled response lengths (7,902 and 7,727 tokens) accounted for 696.9 of 935.8 seconds (74.5%) across 143 recorded intervals before a batch log entry. These elapsed times include overhead and do not isolate kernel time. The largest observed absolute discrepancy in the CPU loss replay was about 6.96e-07.
+
+[Data](../../../results/checks/dev-language-post-L-plain-02-first.json) · [Independent review](../../reviews/49-long-learner.md)
+
+![Training](../../../docs/assets/training-dev-language-post-L-plain-02.png)
+
+| Block | Games | Positions | Black / draw / White | Passes | Mean prior on pass | Visited moves | Reasons / mean tokens | Policy loss | Value MSE |
+|---:|---:|---:|---|---:|---:|---:|---|---:|---:|
+| 1 | 16 | 284 | 2 / 0 / 14 | 57 | 35.70% | 12.07 | 263 / 348.9 | 3.4274 | 1.4740 |
+
+Token means exclude the end marker. Reasons count distinct texts. Visited moves is a mean per root.
+
+### Outcome predictions on every played turn
+
+| Block | Turns | Mean value | Favors mover | Mean search return | Opposite signs | Value MSE | Search MSE | Zero MSE |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 284 | +0.739 | 98.6% | -0.435 | 77.1% | 1.6194 | 1.0241 | 1.0000 |
+
+Each turn counts once, so a long game contributes more turns. Value is the network’s prediction for the mover. Search return is the average edge return weighted by visits. Opposite signs means their product is strictly negative. Mean squared error (MSE) compares each prediction to the mover’s final result, win +1, draw 0 or loss −1. The zero column always predicts a draw. These are exploratory checks of self-play. Each game’s choices help determine the target. Differences between blocks can reflect changes in positions or opponents.
+
+[Definitions and timing](../../reviews/37-first-search.md) · [Recompute](../../../src/go_study/az_diagnostics.py)
+
+### Independent replay of the tree searches
+
+| Panel | Searched moves | Simulations | Requests | Terminal leaves | Mean depth | Top visit ties | All visits distinct |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Block 1 | 284 | 4,544 | 4,359 | 469 | 1.22 | 46.1% | 45.4% |
+
+The CPU replay used the saved replies, including cache hits, and independently reconstructed the selected moves, all root visits, average edge returns and training targets. Each search requests a root prediction. Each simulation then needs either one new leaf prediction or the exact terminal result. Depth counts edges traversed. A top tie means more than one move received the maximum number of visits. The final column requires every visit to go to a different move. The head-to-head counts include both checkpoints. The random opponent never searches. [Protocol and limitations](../../reviews/48-search-replay.md).
+
+### Explanation lengths at roots and leaves
+
+| Panel | Distinct actor inputs | Tokens | Median | Longest |
+|---|---:|---:|---:|---:|
+| Block 1 | 3,450 | 1,161,911 | 188 | 7,902 |
+
+Count each distinct player and prompt once within the row. This counts complete English responses at internal search positions as well as played turns. It excludes the terminal token, cues, policy and value outputs. A cache hit can fulfill several requests. Different panels may reuse a prompt. Total token counts need not equal GPU work.
+
+### Starting player on consecutive turns
+
+White played G3 (gg) on turn 2. On the next turn Black wrote “I want to play gg.” White already occupied that point. The legal mask gave it zero probability and search never visited it. Black’s highest legal prior was J1. MCTS played D2. White eventually won. The result cannot tell us whether either explanation helped.
+
+![Consecutive turns](../../../docs/assets/first-dev-language-post-L-plain-02.png)
+
+**Eventual win for the mover** · `dev-language-post-L-plain-02/b01/g0000000`, turn 2.
+
+```text
+<|im_start|>user
+You are playing the board game Go (Weiqi) as White on a 9x9 board.
+Score one point per stone and per empty point surrounded by your color. White receives 7 extra points.
+Two consecutive passes end the game. A point is written as column a to i from left to right, then row a to i from top to bottom.
+History to undo, newest first (X restores Black, O White, . empty): .gi.
+Black stones (1): gi
+White stones (0): none
+Every other intersection is empty.
+Black played gi. White to play.
+As the player to move, explain in English what you want to achieve on this turn and why.<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+
+Reason:
+```
+
+Qwen before search
+
+<pre> As you play this turn, your immediate objective is to create a strong shape for **O's (White)** through an aggressive cross-pattern connection. By playing at the center intersection **(5,4)**, your goal is not just to extend lines vertically or horizontally on both sides, but to force Black into confusion by simultaneously cutting off their main body and threatening a sharp fork in one direction. This forces Black (Black) to respond, preventing them from effectively counterattacking with a thick wall, thereby establishing two long connected groups while giving White the initiative on the next move. The key is maintaining flexibility in movement options after pressing out Black's stones to avoid committing them all away from the attack line.</pre>
+
+Favorite move G3. Win / draw / loss 88.52% / 8.30% / 3.17%. Value +0.854. Search chose ` gg` (G3) with 1/16 visits and 16.79% prior probability.
+
+**Eventual loss for the mover** · `dev-language-post-L-plain-02/b01/g0000000`, turn 3.
+
+```text
+<|im_start|>user
+You are playing the board game Go (Weiqi) as Black on a 9x9 board.
+Score one point per stone and per empty point surrounded by your color. White receives 7 extra points.
+Two consecutive passes end the game. A point is written as column a to i from left to right, then row a to i from top to bottom.
+History to undo, newest first (X restores Black, O White, . empty): .gg / .gi.
+Black stones (1): gi
+White stones (1): gg
+Every other intersection is empty.
+White played gg. Black to play.
+As the player to move, explain in English what you want to achieve on this turn and why.<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+
+Reason:
+```
+
+Qwen before search
+
+<pre>
+White will likely push the board into an extreme shape with very few liberties and no "giving away" points. This creates a huge advantage for Black by increasing the value of empty stones you control, potentially setting up future chains or winning material (since 9x9 points = White gets 7 extra = Black gets only normal territory + your own stones in this game). I want to play **gg**.</pre>
+
+Favorite move J1. Win / draw / loss 90.38% / 3.20% / 6.41%. Value +0.840. Search chose ` dh` (D2) with 1/16 visits and 0.17% prior probability.
 
 ### The first completed search without a length limit
 
