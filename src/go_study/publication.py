@@ -173,6 +173,19 @@ def pilot_files(d):
     return files
 
 
+def batch_files(data):
+    """Expose the single replayed sequence, leaving all source journals private."""
+    from .actor_batches import TRACE, check
+
+    d = data["batches"]
+    check(d,data["values"])
+    folder = LOCAL/d["run_id"]
+    path = folder/TRACE
+    if path.is_symlink() or not path.resolve().is_relative_to(LOCAL.resolve()) or digest(path)!=d["sha256"]:
+        raise ValueError("Actor trace changed since verification")
+    return {f"runs/{d['run_id']}/{TRACE}":path}
+
+
 def raw_files(run):
     """No logs or recovery files. Recursively importing the entire work directory is forbidden."""
     folder = LOCAL/run
@@ -225,6 +238,9 @@ def dataset_card(data,revision):
         if not any(r["id"]==run for r in data["runs"]):
             analysis += (" These are completed blocks of an ongoing pilot. The weights, update trace and "
                          "evaluation games for this pilot are pending.")
+    if data.get("batches"):
+        analysis += (f"\n\n[Repeated predictions and legal moves]({GIT}/blob/{revision}/reports/reviews/"
+                     "13-batch-timing.md) includes a CPU replay of the archived pilot searches.")
     return f"""---
 pretty_name: Qwen Go self-play study
 language:
@@ -365,6 +381,8 @@ def publish(stage,run=None):
     files["README.md"] = dataset_card(data,revision)
     if (d:=data.get("values")) and not any(r["id"]==d["run_id"] for r in data["runs"]):
         files.update(pilot_files(d))
+    if (b:=data.get("batches")) and (run is None or run==b["run_id"]):
+        files.update(batch_files(data))
     if run:
         info = next(x for x in data["runs"] if x["id"]==run)
         if (stage=="evaluated") != bool(info["evaluation"]):

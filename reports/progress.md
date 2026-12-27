@@ -7,7 +7,7 @@
 
 Latest record **dev-timing9-post-A-01**. It completed 48 games and 82 optimizer updates in 43.7 minutes of recorded block time. The timing rule selects 9×9 and 3,072 positions per block. This measures throughput only.
 
-**Last operational snapshot** · 2026-12-27 01:10:52 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 4/16 blocks saved, 192/768 optimizer updates, 12,288/49,152 training positions processed · in progress. At 26.3 min per self-play block over 3 completed blocks, projected remaining training time was 5.25 h. Game lengths vary. Evaluation and publication take additional time.
+**Last operational snapshot** · 2026-12-27 01:52:46 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 6/16 blocks saved, 288/768 optimizer updates, 18,432/49,152 training positions processed · in progress. At 24.0 min per self-play block over 5 completed blocks, projected remaining training time was 3.99 h. Game lengths vary. Evaluation and publication take additional time.
 
 Repeating each measured 9×9 group until a block covers 3,072 positions gives 6.87–8.53 h per model and 1,237–1,536 h if every remaining assignment ran at these speeds. These are scenarios, not a confidence interval. They charge a whole final group including surplus updates. Actual game lengths and update costs may vary. Evaluation, releases and downtime are additional. Recheck after each completed block.
 
@@ -15,7 +15,9 @@ Sampled peaks for dev-timing9-post-A-01 on the local GPU process interval includ
 
 In the last block of dev-timing9-post-A-01, 160/160 opening decisions with alternatives put all 16 visits on the first move explored. The second traversal repeated that move 160/160 times with the recorded value term and 19/160 times with that term set to zero. Removing it prevented 141 repeats and introduced 0. This exploratory replay measures search behavior. It cannot establish a change in playing strength. [Positions and paired counts](experiments/dev-timing9-post-A-01/search.md).
 
-In 4 of 4 pilot blocks, search predicted self-play outcomes with lower mean squared error than the network alone. A second pass would have won immediately in 439 positions. Search visited pass in 99 and the player chose it in 98. Taking the first winning second pass for either side would have changed 63 of 192 results. The player with that opportunity later drew 32 games and lost 31. This replay measures decisions in the recorded games. Playing strength requires separate matches. [Outcome and pass analysis](experiments/dev-pilot-post-A-02/values.md).
+Search predicted self-play outcomes with lower mean squared error than the network alone in 6 of 6 blocks over full games and 4 of 6 in the opening. A second pass would have won immediately in 529 positions. Search visited pass in 150 and the player chose it in 149. Taking the first winning second pass for either side would have changed 68 of 400 results. The player with that opportunity later drew 35 games and lost 33. This replay measures decisions in the recorded games. Playing strength requires separate matches. [Outcome and pass analysis](experiments/dev-pilot-post-A-02/values.md).
+
+In the first 4 pilot blocks, 16,746 of 50,956 repeat predictions differed from the first reading of the same prompt under fixed weights. In 119 cases the two readings shared no highest-scoring legal move. Comparing each prompt with its first reading at the same batch size gave 0 differences in 31,458 repeats. These are network scores inside search. The actual player samples from visit counts. [Batch size and legal moves](reviews/13-batch-timing.md).
 
 A checkpoint write failed in block 2 of dev-pilot-post-A-02. We repeated 48 updates on the same positions in the same order. The highest-scoring legal move differed on 96 of 3,072 positions (3.125%). Only the resumed updates feed the next player. This measures sensitivity during training. [Restart analysis and time cost](reviews/08-recovery.md).
 <!-- end status -->
@@ -42,6 +44,10 @@ The [main development player](../src/go_study/phases.py) started from the releas
 
 The [timing game analysis](experiments/dev-timing9-post-A-01/search.md) distinguishes repeated visits to the same edge from a shortage of legal moves. The [published trace](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay/blob/ea6bd114d92d53da99d85ae8a61f9d64de73f214/runs/dev-timing9-post-A-01/opening-search.jsonl.zst) reproduced the opening searches after a signed-out download. [Verification procedure](../docs/audit.md#replay-a-search-without-loading-qwen) · [Code and test record](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/pull/37) · [Interactive comparison](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#searchReplay).
 
+### 27 December 2026 · Training recovery and repeated predictions
+
+After a [checkpoint write failure](reviews/08-recovery.md), the pilot resumed from verified files on a healthy local volume. Only the retained updates enter training. The [pilot outcome analysis](experiments/dev-pilot-post-A-02/values.md) distinguishes estimates over full games from those in the opening. The [prediction replay](reviews/13-batch-timing.md) uses the first released prefix to check whether the same inputs always received the same scores. We kept the original inference procedure. [Software checks](../results/checks/batch-trace-tests.json) and [monitoring instructions](../docs/reproduce.md#local-dashboard) accompany the records. The next check is at the next completed block or within several minutes if the block lasts longer.
+
 ## Operating history
 
 [Recorded snapshots](../results/progress.json) · [Capture and estimates](../src/go_study/progress.py) · [Local monitor](../docs/reproduce.md#local-dashboard)
@@ -51,6 +57,7 @@ These are dated observations of the worker. They exclude scores, targets and gam
 <!-- begin history -->
 | Observation (UTC) | Elapsed min | GPU % | GPU W | GPU Wh | VRAM MiB | Peak MiB | CPU % | RAM GiB |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2026-12-27 01:52:46 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 6/16 blocks saved, 288/768 optimizer updates · in progress. | 95.4 | 72 | 58.655 | 75.4482 | 4175.1 | 4175.1 | 43.5 | 19.48 |
 | 2026-12-27 01:10:52 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 4/16 blocks saved, 192/768 optimizer updates · in progress. | 53.5 | 75 | 58.925 | 41.4919 | 4175.1 | 4175.1 | 26.2 | 19.513 |
 | 2026-12-27 01:04:35 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 3/16 blocks saved, 148/768 optimizer updates, 3,140 collected for a 3,072-position sample in this block · in progress. | 47.2 | 21 | 40.403 | 37.3726 | 4175.1 | 4175.1 | 26.6 | 19.377 |
 | 2026-12-27 00:42:29 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 2/16 blocks saved, 96/768 optimizer updates, 2,284 collected for a 3,072-position sample in this block · in progress. | 25.1 | 15 | 33.347 | 19.6026 | 4175.1 | 4175.1 | 34.1 | 19.887 |

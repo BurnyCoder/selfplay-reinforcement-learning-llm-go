@@ -115,6 +115,21 @@ def test_report_counts_cannot_change_without_their_denominators():
             check(corrupt)
 
 
+def test_summary_counts_opening_and_overall_comparisons_separately():
+    """A worse opening or a tie cannot be counted as an improvement."""
+    from go_study.records import read_json
+    from go_study.value_check import RESULT
+    from go_study.value_report import note
+
+    d = read_json(RESULT)
+    d["blocks"] = d["blocks"][:3]
+    for b,x in zip(d["blocks"],[.2,.3,.4],strict=True):
+        b["opening"] = {"network":.3,"search":x}
+        b["all"] = {"network":.5,"search":x}
+    summary = note(d)
+    assert "3 of 3" in summary and "1 of 3" in summary and "opening" in summary.lower()
+
+
 def test_include_only_contiguous_committed_pilot_blocks(tmp_path):
     """A missing middle block, changed owner or swapped stream is not a partial result."""
     from go_study.records import write_json

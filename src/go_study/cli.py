@@ -59,6 +59,8 @@ def main(argv=None):
     matches.add_argument("--folder",type=Path,help="Local directory containing the public run files")
     recovery = sub.add_parser("verify-recovery",help="Reconstruct both attempts at the interrupted pilot block")
     recovery.add_argument("--folder",type=Path,help="Directory containing the public pilot files")
+    batches = sub.add_parser("pilot-batches",help="Replay every actor call in the first public pilot prefix")
+    batches.add_argument("--folder",type=Path,help="Verify against a public pilot directory without writing")
     values = sub.add_parser("pilot-values",help="Compare the pilot's root predictions to its own game results")
     values.add_argument("--folder",type=Path,help="Verify against a public pilot directory without writing")
     visits = sub.add_parser("root-visits",help="Reconstruct the first PUCT traversal on frozen games")
@@ -119,6 +121,11 @@ def main(argv=None):
         if any(result[k]!=saved["audit"]["replay"][k] for k in ("steps","examples","sha256")):
             raise ValueError("Replayed outputs differ from the frozen result")
         print(json.dumps(result,indent=2))
+        return
+    if args.command=="pilot-batches":
+        from .actor_batches import run
+
+        print(json.dumps(run(args.folder),indent=2))
         return
     if args.command=="pilot-values":
         from .value_check import run

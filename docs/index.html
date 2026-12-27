@@ -134,6 +134,8 @@
         <input type="range" id="retryStep" aria-describedby="retryMeasure" step="1">
       </div>
       <p id="retryMeasure" aria-live="polite"></p>
+      <p class="small">For a separate check with fixed weights, see
+        <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/13-batch-timing.md">how scores varied with batch size during search ↗</a></p>
       <p class="small">Each point compares the two attempts on the same batch before the update.
         A logit is a move score before normalization. The highest legal score determines the move here.
         The curve measures sensitivity during training. Playing strength requires separate matches.

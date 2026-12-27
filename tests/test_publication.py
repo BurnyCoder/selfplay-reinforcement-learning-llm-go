@@ -107,6 +107,30 @@ def test_partial_pilot_files_follow_only_the_public_block_digests(tmp_path,monke
         (folder/name).write_bytes(b"fixture")
 
 
+def test_actor_trace_is_tied_to_the_verified_prefix(tmp_path,monkeypatch):
+    """The public trace is a single verified derivative of the same games as the outcome report."""
+    from go_study import publication
+    from go_study.actor_batches import PILOT, PREFIX, TRACE
+    from go_study.registry import digest
+
+    monkeypatch.setattr(publication,"LOCAL",tmp_path)
+    trace = tmp_path/PILOT.run_id/TRACE
+    trace.parent.mkdir()
+    trace.write_bytes(b"fixture")
+    blocks = [{"block":i,"sha256":str(i),"inputs":3,"calls":1} for i in range(1,PREFIX+1)]
+    d = {"run_id":PILOT.run_id,"sha256":digest(trace),"blocks":blocks,
+         "timing":[{"n":3,"count":1,"median_ms":10}]}
+    data = {"batches":d,"values":{"run_id":PILOT.run_id,"blocks":[dict(b) for b in blocks]}}
+    assert publication.batch_files(data)=={f"runs/{PILOT.run_id}/{TRACE}":trace}
+    for change in ({"sha256":"changed"},{"run_id":"wrong"},{"blocks":blocks[:-1]},
+                   {"blocks":[dict(blocks[0],disjoint=2),*blocks[1:]]}):
+        with pytest.raises(ValueError):
+            publication.batch_files(data|{"batches":d|change})
+    data["values"]["blocks"][0]["sha256"] = "changed"
+    with pytest.raises(ValueError):
+        publication.batch_files(data)
+
+
 def test_allowlist_no_secret_or_state():
     for path in [".env",".env.local","logs/status.json","private/optimizer.pt",
                  "results/local/secret.json","src/.env","docs/../.env","docs/secret.pem",

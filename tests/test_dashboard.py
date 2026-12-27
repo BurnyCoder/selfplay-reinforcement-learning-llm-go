@@ -145,6 +145,8 @@ def test_pilot_value_selector_links_each_example_to_its_own_block(tmp_path):
         for row in d["blocks"]:
             page.locator("#valueBlock").select_option(str(row["block"]))
             expect(page.locator("#valueError")).to_contain_text(f'{row["all"]["network"]:.4f}')
+            for source in ("network","search"):
+                expect(page.locator("#valueError")).to_contain_text(f'{row["opening"][source]:.4f}')
             ex = row["passes"]["example"]
             if ex:
                 assert page.locator("#valuePrompt").inner_text().strip()==ex["prompt"].strip()

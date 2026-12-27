@@ -63,6 +63,9 @@ REFS = [
     ("Development restart, discarded work and paired replay analysis.",BASE+"reports/reviews/08-recovery.md"),
     ("Fixed-batch criteria, sampling rule and interpretation.",BASE+"reports/reviews/07-fixed-batch.md"),
     ("Outcome predictions and terminal pass counterfactuals.",BASE+"reports/reviews/10-development-values.md"),
+    ("Repeated prompts, legal move sets and timing under recorded search.",BASE+"reports/reviews/13-batch-timing.md"),
+    ("PyTorch. Numerical accuracy of batched operations.",
+     "https://docs.pytorch.org/docs/2.16/notes/numerical_accuracy.html#batched-computations-or-slice-computations"),
 ]
 
 
@@ -508,6 +511,46 @@ def manuscript(data,path,assets):
             "verify the changed result by scoring the unchanged prefix plus one pass. This post hoc "
             "intervention does not estimate what the model would learn with the rule enabled. The registered "
             "players and scores are unchanged [8][16][20][30].",9.6)
+    if data.get("batches"):
+        from .batch_report import note as batch_note
+
+        d = data["batches"]
+        p.page("Appendix   /   Numerical reproducibility")
+        p.head("Repeated inputs during search")
+        p.p(batch_note(d)+" [20][31]")
+        p.head("Exact replay under each frozen actor",12)
+        p.p("The verifier regenerates each search with the logged predictions in their original order. "
+            "It checks the prompt of every root and leaf. Regenerated moves, visits and game records "
+            "match the published pilot prefix. Within each block, we compare every repeated prompt "
+            "with its first occurrence. A change means any numerical difference in the move scores or "
+            "the value. For the greedy choice we apply the current node’s full legal mask to both "
+            "prediction vectors before comparing their sets of best moves [8][24][31].",9.6)
+        fields = ("block","calls","inputs","repeat","changed","disjoint","same_size","same_changed")
+        p.table(["Block","Calls","Inputs","Repeats","Changed","Disjoint","Same size","Changed"],
+                [[f"{b.get(k,0):,}" for k in fields] for b in d["blocks"]],
+                [.09,.10,.12,.13,.14,.12,.16,.14],17,8.5)
+        p.p("Disjoint means no best legal move in common. The final two columns start a different "
+            "reference for each prompt and batch size. Each comparison includes within-call repetitions. "
+            "Observations are dependent within games and trees [31].",8.7,color=MUTED)
+        p.head("Intervals between consecutive prediction records",12)
+        p.p("The interval assigned to a call runs from the preceding prediction record to the current "
+            "record, provided the two events were adjacent. This includes search, tokenization and "
+            "logging. The timing measures end-to-end behavior on the local machine [20][31].",9.6)
+        # Pair columns for compact display. Row order is ascending down each side.
+        timing = [(v["n"],f"{v['count']:,}",f"{v['median_ms']:g}") for v in d["timing"]]
+        mid = (len(timing)+1)//2
+        if len(timing)%2:
+            timing.append(("","",""))
+        p.table(["Boards","Intervals","Median (ms)"]*2,
+                [a+b for a,b in zip(timing[:mid],timing[mid:],strict=True)],
+                [.12,.17,.21]*2,16,8.5)
+        p.head("Consequence for the study",12)
+        p.p("The pilot provides a counterexample to exact reuse based only on the prompt. "
+            "The original procedure remains in place. The number of active games, input padding and "
+            "batch composition vary together. Floating-point operations can differ between batched "
+            "and sliced execution [32]. This post hoc observation identifies neither a specific "
+            "kernel nor a change in match strength. A separate intervention would be needed to "
+            "test the effect of replacing predictions inside the search [16][31].",9.6)
     p.page("Appendix   /   Sources")
     p.head("Reproducibility and references")
     p.p("Click the citations or entries to open each source. Exact checkpoint IDs, source code, licenses and "
@@ -519,8 +562,8 @@ def manuscript(data,path,assets):
         size = min(8.7,8.7*p.w/stringWidth(text,"Body",8.7))
         p.text(p.left,p.y,text,size,"Body",GREEN)
         p.c.linkURL(url,(p.left,p.height-p.y-3,p.left+p.w,p.height-p.y+9),relative=0,thickness=0)
-        # Leave space for the disclosure and page number as the evidence bibliography grows.
-        p.y += 3.5
+        # Reserve the bottom of the page for both disclosure paragraphs.
+        p.y += 2.8
     p.y += 15
     p.head("Research transparency",11)
     p.p("The preregistration predates model inference. The execution-order amendment preserves the direct "
