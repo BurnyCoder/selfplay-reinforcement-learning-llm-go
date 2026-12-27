@@ -23,7 +23,7 @@ def test_numeric_release_identity_and_cli(monkeypatch):
         az_report.result_path("bad-run")
     monkeypatch.setattr(az_run,"train",lambda spec,resume:(spec,resume))
     assert az_run.dispatch("resume",digits=True)==(cfg,True)
-    assert az_run.dispatch("train")== (specification(),False)
+    assert az_run.dispatch("train")==(specification(),False)
 
 
 def test_diagnostics_use_legal_actions_and_include_pass():
@@ -33,7 +33,7 @@ def test_diagnostics_use_legal_actions_and_include_pass():
     more = np.zeros((83,9))
     more[0,8],more[1,3],more[-2,3],more[-1,8] = 4,4,4,4
     pair = codec.emit(more.tolist())
-    d = dict(legal=[1,2,81],visits=[0,8,0]+[0]*78+[8])
+    d = {"legal":[1,2,81],"visits":[0,8,0]+[0]*78+[8]}
     a = ratings({**d,"text":row})
     b = ratings({**d,"text":pair})
     from collections import Counter
