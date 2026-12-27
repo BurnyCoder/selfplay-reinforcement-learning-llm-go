@@ -20,3 +20,5 @@ Black’s first turn before any Go update. Qwen ended its own explanation after 
 **Board check.** The board has 81 empty points plus the option to pass. Qwen says 80 points and suggests playing next to existing stones. There are none. Two consecutive passes end play regardless of the arrangement of stones. The explanation is unreliable.
 
 The parallel opening searches used 55 distinct prompts. In the first game, 16 moves tied for the most visits. On 16 of the 16 visited actions the backed-up value was negative for Black. The high initial value for Black does not agree with those immediate estimates. These are model predictions before play, not final results.
+
+The first saved pause covered 32 moves in 16 parallel games and 512 simulations before any optimizer update. Across roots and leaves, 262 distinct prompts elicited 64,052 response tokens excluding end markers. The longest answer was 4,661 tokens. These games continue from the saved moves. [Evidence](../../../results/checks/language-pause.json)

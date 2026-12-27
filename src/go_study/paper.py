@@ -78,6 +78,7 @@ REFS = [
     ("Sampled decoding. Full answer, remaining replies and memory failure.",BASE+"results/checks/language-sampling.json"),
     ("Board representation, operational checks and recovery.",BASE+"reports/reviews/36-board-prompt.md"),
     ("First searched move. Exact prompts, vocabulary predictions and visits.",BASE+"results/checks/language-opening.json"),
+    ("Decoder partitions and changing batches.",BASE+"reports/experiments/partition-check/experiment.md"),
 ]
 
 
@@ -295,6 +296,8 @@ def manuscript(data,path,assets):
             "Neither this attempt nor the greedy run establishes a win rate [42][43].",9.6)
         if compact:=data.get("compact_decode"):
             p.p(compact["summary"]+" [43]",9.2)
+        if partition:=data.get("partition"):
+            p.p(partition["summary"]+" [45]",9.2)
     if opening:=data.get("language_opening"):
         p.page("Primary experiment   /   First full search")
         p.head("From an English plan to one move",16)
