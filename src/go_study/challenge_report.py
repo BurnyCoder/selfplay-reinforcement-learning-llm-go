@@ -69,6 +69,11 @@ def manuscript(p,records,assets):
             from .first_moves import note as opening_note
 
             p.p(opening_note(r["first_moves"])+" A move cannot explain a game on its own [20].",9.1)
+        if cases:=r.get("captures",{}).get("examples"):
+            from .captures import note as capture_note
+
+            p.p("Extremes from searched games. "+" ".join(capture_note(c) for c in cases.values())+
+                " Only the immediate captures are known for unplayed alternatives.",8.8)
         p.head("Scope of the result",12)
         p.p(verdict(records)+" This comparison was added after the initial pilot loss. "
             "It cannot establish strength across training seeds or replace the registered transfer test. "

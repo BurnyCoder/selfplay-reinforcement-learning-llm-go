@@ -551,6 +551,26 @@ def render_reports(data,history=()):
                    "[Schedule and decision rule](reports/reviews/17-recovery-matches.md)\n\n"
                    f"![{latest['label']} against its starting weights](docs/assets/{latest['id']}.png)\n\n"
                    +evidence+diagram)
+    if "duel" in data:
+        from .captures import note as capture_note
+
+        pairs = (data["duel"],*data.get("challenges",()))
+        # Keep the first published case of each kind even after another match finishes.
+        entries = []
+        for key in ("win","loss"):
+            for pair in pairs:
+                if case:=pair.get("captures",{}).get("examples",{}).get(key):
+                    label = pair.get("label","Post, original test")
+                    folder = pair["id"] if pair.get("key") else "head-to-head"
+                    entries.append(f"**{key.title()} · {label}.** "+capture_note(case)+
+                                   f" [All opportunities](reports/experiments/{folder}/experiment.md#capture-decisions)")
+                    break
+        if entries:
+            diagram += ("\n\n### Which captures did the trained player see?\n\n"+
+                        "\n\n".join(entries)+f"\n\n[Try the other move on the board]({SITE}#captureReplay). "
+                        "These are deliberately large captures from the first qualifying match series. "
+                        "The game score belongs only to the actual move sequence. "
+                        "[How the examples were chosen](reports/reviews/26-captures.md).")
     update(ROOT/"README.md","diagnostics",diagram)
     active = history[-1]["id"] if (history and data.get("snapshot") and history[-1]["state"]=="in progress") else None
     sections = (main,run,*insights,timing_table(data["runs"]),pilot_table(data,active),
@@ -699,12 +719,16 @@ def build():
         if history and history[-1]["id"]==pairs[-1]["id"]:
             data.pop("snapshot",None)
     if "duel" in data:
+        from .captures import describe as capture_report
         from .first_moves import FOLDER, describe
 
         for pair in (data["duel"],*data.get("challenges",())):
             path = FOLDER/(pair["id"]+".json")
             if path.exists():
-                pair["first_moves"] = describe(pair,read_json(path))
+                roots = read_json(path)
+                pair["first_moves"] = describe(pair,roots)
+                if "captures" in roots:
+                    pair["captures"] = capture_report(pair,roots["captures"])
     data["projection"] = projection(data)
     write_json(RESULTS/"study.json",data)
     write_json(DOCS/"data"/"study.json",data)
