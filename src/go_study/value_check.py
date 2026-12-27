@@ -1,0 +1,92 @@
+"""Check both sides' pre-update predictions on complete, replayed development games.
+
+The prespecified *exploratory* calculation and its limitations are in
+reports/reviews/10-development-values.md. No study data or model calls.
+"""
+import math
+from collections import Counter
+from dataclasses import asdict
+from statistics import fmean
+
+import numpy as np
+
+from .calibration import development
+from .go import verify_replay
+from .records import read_json, write_json
+from .registry import DESIGN, LOCAL, RESULTS
+from .root_visits import DEPTH, inspect
+
+PILOT = development("post","A",1,"pilot")
+RESULT = RESULTS/"checks"/"pilot-values.json"
+
+
+def root_mean(d):
+    """Include the original network prediction once. Q is signed for the mover already.
+
+    Compare search.backup and https://github.com/google-deepmind/mctx/blob/6c8e6b744fd87d4b1f478cee37284da5ff17c698/mctx/_src/search.py#L248-L256
+    The caller has already checked the full visit count, chosen action and legal support.
+    """
+    v,visits,q = d["value"],np.asarray(d["visits"]),np.asarray(d["q"])
+    if (not -1<=v<=1 or q.shape!=visits.shape or not (np.abs(q)<=1).all()
+            or q[visits==0].any()):
+        raise ValueError("Invalid root or backed-up value")
+    # Use a fixed summation order for verification across BLAS implementations.
+    return math.fsum([v,*(visits*q)])/(1+int(visits.sum()))
+
+
+def block_errors(games):
+    """One weight per game, including draws and immediate pass endings."""
+    wins = Counter(g["winner"] for g in games)
+    lengths = [len(g["moves"]) for g in games]
+    zero = 1-wins[0]/len(games)
+    # Within each game the squared error of a color constant is the same at every ply.
+    color = zero-((wins[1]-wins[-1])/len(games))**2
+    errors = {group:{"network":[],"search":[]} for group in ("opening","all")}
+    for g in games:
+        score = verify_replay(g["size"],g["moves"])
+        if (score!=g["margin"] or np.sign(score)!=g["winner"]
+                or len(g["decisions"])!=len(g["moves"])):
+            raise ValueError("Inconsistent game or outcome")
+        raw,backed = [],[]
+        for ply,d in enumerate(g["decisions"]):
+            z = g["winner"] if ply%2==0 else -g["winner"]
+            raw.append((d["value"]-z)**2)
+            backed.append((root_mean(d)-z)**2)
+        for key,values in (("network",raw),("search",backed)):
+            errors["all"][key].append(fmean(values))
+            errors["opening"][key].append(fmean(values[:DEPTH]))
+    return {"black":wins[1],"white":wins[-1],"draws":wins[0],"games":len(games),
+            "two_pass_games":lengths.count(2),"positions":sum(lengths),
+            "opening_positions":sum(min(DEPTH,n) for n in lengths),"zero":zero,"color":color,
+            **{group:{k:fmean(v) for k,v in pair.items()} for group,pair in errors.items()}}
+
+
+def completed(folder):
+    """The runner writes timing records atomically *after* completing the checkpoint."""
+    cfg = read_json(folder/"config.json")
+    if cfg["job"]!=asdict(PILOT) or cfg["trials"]!=DESIGN["search"]["simulations"]:
+        raise ValueError("Expected the post-trained pilot")
+    files = sorted(folder.glob("timing-*.json"))
+    rows = [read_json(p) for p in files]
+    if (not 0<len(rows)<=cfg["blocks"] or any(
+            row["source"]!="pure" or row["block"]!=i or files[i-1].name!=f"timing-{i:02d}.json"
+            for i,row in enumerate(rows,1))):
+        raise ValueError("Expected consecutive completed pure blocks")
+    return {"config":cfg,"training":{"blocks":rows}}
+
+
+def run(folder=None):
+    """An external folder triggers a strictly read-only comparison with the published results."""
+    base = folder or LOCAL/PILOT.run_id
+    record = completed(base)
+    result = inspect(base,record,measure=block_errors)
+    if folder is not None:
+        if result!=read_json(RESULT):
+            raise ValueError("Value errors differ from the published comparison")
+    else:
+        if RESULT.exists():
+            prior = read_json(RESULT)["blocks"]
+            if result["blocks"][:len(prior)]!=prior:
+                raise ValueError("Earlier value comparison changed")
+        write_json(RESULT,result)
+    return result
