@@ -1,6 +1,6 @@
 # Study summary
 
-**Primary experiment going forward** · Qwen gives a reason and one move in MCTS self-play. Can it beat uniform random play before Go training? Can reinforcement learning make it beat its own starting checkpoint with equal search on both sides? Test both colors and repeat the first searched majority on new openings. [Language experiment](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/runs.md#one-reason-and-one-move) · [Head-to-head schedule](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/runs.md#head-to-head-priority)
+**Primary experiment** · Qwen fills the role of AlphaZero’s network. After a short English reason, Qwen’s own vocabulary gives a legal policy and a value for the mover. MCTS selects one move. Only LoRA learns from root visits and game outcomes. Can it beat uniform random play before Go training? Can reinforcement learning make it beat its own starting checkpoint with equal search on both sides? Test both colors and repeat the first searched majority on new openings. [Language experiment](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/runs.md#one-reason-and-one-move) · [Head-to-head schedule](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/runs.md#head-to-head-priority)
 
 **Latest head-to-head** · Base, first block against its own start. Wins/draws/losses with search 11/0/21 (34.38% of points), without search 1/0/31 (3.12%). No searched majority for a trained player in the completed follow-ups.
 
@@ -22,6 +22,7 @@ Post-trained Qwen starts with search-guided reinforcement learning. A rule engin
 | dev-pilot-post-A-02 | development | 9×9 | 1,728 | 768 | 334.4 | 0.00% → 0.00% (+0.00 pp) | 0.00% → 0.00% (+0.00 pp) |
 | dev-control-base-A-03 | development | 9×9 | 32 | 48 | 62.1 | Pending | Pending |
 
+The [primary setup](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/language-protocol.md) trains post-trained Qwen with a reason before the two token distributions. It has no new Go output layers. Earlier timings omit language generation and cannot predict its cost.
 ### Follow-up results against the starting weights
 
 Wins, draws and losses refer to the trained player. A draw earns half a point. Each new pair uses both colors on the same board. Only a repeat uses the reserved openings.
@@ -42,7 +43,7 @@ A checkpoint write failed in block 2 of dev-pilot-post-A-02. We repeated 48 upda
 The initial post-trained player met the fixed-batch criteria after 128 updates on 4 positions. The largest policy KL was 5.801e-05 nats and the largest absolute outcome error was 0.0003008. These positions were used for training. The test measures memorization. [Fixed-batch diagnostic](experiments/fixed-batch/experiment.md).
 [Checkpoint matches by opening, color and mode](experiments/head-to-head/experiment.md) · [Interpretation](experiments/head-to-head/learnings.md).
 
-## Matched model comparisons
+## Matched model comparisons in the earlier protocol
 
 Mean changes are percentage points on the fixed tactical and classical MCTS panel. Each row aggregates only evaluated study seeds. [Protocol](preregistration.md) · [Matched effects and thresholds](comparisons.md) · [Raw records](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay)
 

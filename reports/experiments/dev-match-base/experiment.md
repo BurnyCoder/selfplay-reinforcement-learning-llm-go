@@ -120,7 +120,7 @@ The following examples use the trained player with search. We chose the largest 
 
 **Win** · Opening 3, Black, move 247. Qwen took 79 opposing stones with E1 (79.24% prior, 15 visits, mean return -0.494). The trained player won by 71 after 634 moves.
 
-**Loss** · Opening 16, Black, move 205. Qwen played B8 (50.26% prior, 15 visits, mean return -0.451). Playing F1 (18.47% prior, 1 visits, mean return -0.514) would have taken 48 opposing stones. The trained player lost by 83 after 260 moves.
+**Loss** · Opening 16, Black, move 205. Qwen played B8 (50.26% prior, 15 visits, mean return -0.451). Playing F1 (18.47% prior, 1 visit, mean return -0.514) would have taken 48 opposing stones. The trained player lost by 83 after 260 moves.
 
 Counts use all turns after the opening, including passes. A capture opportunity means at least one legal move removes an opposing stone. The same capture can be available on successive turns. A self-capture includes the new stone. Each player faces different positions. Longer games contribute more turns.
 
