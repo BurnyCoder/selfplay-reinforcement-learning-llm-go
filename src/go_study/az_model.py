@@ -15,6 +15,7 @@ from .az_sampling import Sampler
 from .az_tokens import Codec, point, scores
 from .calibration import development
 from .decode_memory import batches, checkpoint_training
+from .decode_session import Replay
 from .model import Player, load_decoder
 from .search import softmax
 from .training import Spec
@@ -80,17 +81,21 @@ class LanguagePlayer(Player):
         if self.text.config.eos_token_id!=self.codec.ends[1]:
             raise ValueError("Decoder and tokenizer disagree on end-of-text")
         self.memo = {}
+        self.replay = Replay.measured(log,self.device)
         self.eval()
         log.emit("loading", stage="ready", output=self.job.output, start=self.job.start,
                  parameters=sum(p.numel() for p in self.parameters()), trainable_names=list(self.learnable()),
                  trainable=sum(p.numel() for p in self.learnable().values()),
-                 move_tokens=self.codec.moves, outcome_tokens=self.codec.outcomes, backend=str(self.device))
+                 move_tokens=self.codec.moves, outcome_tokens=self.codec.outcomes, backend=str(self.device),
+                 decoder_widths=sorted(self.replay.enabled))
 
     def restore(self, weights, export=False):
+        self.replay.clear()
         self.memo.clear()
         super().restore(weights,export)
 
     def update(self, examples, optimizer, micro):
+        self.replay.clear()
         self.memo.clear()
         return super().update(examples,optimizer,micro)
 
@@ -129,10 +134,15 @@ class LanguagePlayer(Player):
             # Failing a request is preferable to treating an incomplete explanation as a valid target.
             if mask.shape[1]>=self.text.config.max_position_embeddings:
                 raise RuntimeError("Qwen exhausted its context before EOS. No partial reason accepted.")
-            out = self.text(input_ids=x,attention_mask=mask,position_ids=positions,cache=cache,use_cache=True)
-            cache = out.cache
+            if cache is None or not hasattr(self,"replay"):
+                out = self.text(input_ids=x,attention_mask=mask,position_ids=positions,cache=cache,use_cache=True)
+                h,cache = out.last_hidden_state,out.cache
+                del out
+            else:
+                # The cache grows normally on either path. Replay affects only one-token decoding.
+                h,cache = self.replay.step(self.text,x,mask,positions,cache,first=mask.shape[1]==width+1)
             # Only the explanation is sampled. Both AlphaZero readouts use the raw scores.
-            token = sampler.draw(F.linear(out.last_hidden_state[:,-1],self.text.embed_tokens.weight))
+            token = sampler.draw(F.linear(h[:,-1],self.text.embed_tokens.weight))
             for history,t in zip(result,token.tolist(),strict=True):
                 if not history or history[-1] not in ends:
                     history.append(t)
@@ -141,6 +151,9 @@ class LanguagePlayer(Player):
                 return result
             if time.monotonic()>=next_log:
                 self.log.emit("explaining",tokens=result,reasons=[self.codec.decode(r) for r in result])
+                # Consecutive dynamic KV lengths can leave free allocator blocks unusable on Windows.
+                if x.is_cuda and torch.cuda.memory_reserved()-torch.cuda.memory_allocated()>1024**3:
+                    torch.cuda.empty_cache()
                 next_log = time.monotonic()+2
             # A row that already emitted EOS is ignored. No row ever receives another row's text.
             x = token.masked_fill(done,pad)[:,None]
