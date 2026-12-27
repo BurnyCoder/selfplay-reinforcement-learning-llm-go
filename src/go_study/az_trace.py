@@ -5,12 +5,13 @@ from itertools import batched, groupby
 
 import zstandard as zstd
 
+from . import az_depth
 from .az_numbers import DigitCodec
 from .az_reference import Answers, reconstruct
 from .go import replay
-from .records import encoded, read_lines, write_lines
+from .records import encoded, read_json, read_lines, write_lines
 from .registry import LOGS, stable_seed
-from .verbal import CFG
+from .verbal import CFG, NAME
 
 TRAIN = "training-search.jsonl.zst"
 MATCH = "evaluation-search.jsonl.zst"
@@ -134,6 +135,13 @@ def audit_search(raw,spec,codec,*,panels=None,rebuild=False):
                 yield json.loads(zstd.decompress(source.pop(pointer)))
         write_lines(path,selected())
     rows = defaultdict(Counter)
+    prefix = (read_json(az_depth.PREFIX)["prefix"] if train and spec.job.run_id==NAME
+              and az_depth.PREFIX.is_file() else [])
     for (key,group),saved in zip(schedule(raw,spec,panels),read_lines(path),strict=True):
-        rows[key].update(verify_turn(codec,saved,key,group,train,spec.trials))
+        stats = verify_turn(codec,saved,key,group,train,spec.trials)
+        if prefix and az_depth.record_group(saved["key"],group,stats)!=prefix.pop(0):
+            raise ValueError("A published search changed after restart")
+        rows[key].update(stats)
+    if prefix:
+        raise ValueError("Missing searches from the early actor")
     return {k:dict(v) for k,v in rows.items()}

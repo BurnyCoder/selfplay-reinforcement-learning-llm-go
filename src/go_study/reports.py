@@ -390,6 +390,9 @@ def render_reports(data,history=()):
     extra_records = [(f"[Primary language experiment]({az_report.NAME}/experiment.md) · "
                      f"[Lessons]({az_report.NAME}/learnings.md)")]
     entry = az_report.brief(az,status)
+    if diagnostic:=data.get("early_searches"):
+        entry += (f"\n\n{diagnostic} [Saved visits](results/checks/language-search-prefix.json) · "
+                  "[How the replay works](reports/reviews/48-search-replay.md).")
     numbers = data.get("numbers")
     numeric = az_report.DIGIT_RUN
     n_status = data.get("numeric_status",az_report.note(numbers,numeric))
@@ -933,8 +936,10 @@ def build():
     if decode_report.EXPANDED.exists():
         data["compact_decode"] = decode_report.describe(read_json(decode_report.EXPANDED))
         data["as_of"] = max(data["as_of"],data["compact_decode"]["completed"])
-    from . import az_width
+    from . import az_depth, az_width
 
+    if az_depth.PREFIX.exists():
+        data["early_searches"] = az_depth.prefix_note(read_json(az_depth.PREFIX))
     if az_width.FILE.exists():
         data["input_widths"] = az_width.summary(read_json(az_width.FILE))
     if az_report.PAUSE.exists():
