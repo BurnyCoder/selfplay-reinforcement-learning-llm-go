@@ -325,7 +325,7 @@ def manuscript(data,path,assets):
             if flow:=data.get("flow"):
                 p.p(flow["summary"]+" [46]",9.1)
     if cases:=data.get("early_passes"):
-        p.page("Primary experiment   /   Outcomes before training")
+        p.page("Primary experiment   /   Two passes")
         p.head("When passing won and when it lost",16)
         p.p(cases["summary"]+" [47]",9.6)
         p.figure(assets/"early-passes.png",758/1440)
@@ -338,7 +338,8 @@ def manuscript(data,path,assets):
             row = game[key]
             p.p(f"{row['actor']} on move {row['ply']} · {row['tokens']} tokens · margin {row['score']:+g} [47]",
                 9.2,color=GREEN)
-            p.p(row["answer"],8.7,9,literal=True)
+            # Vera omits the nonbreaking hyphen. Only the PDF rendering uses an ordinary hyphen.
+            p.p(row["answer"].replace("\u2011","-"),8.7,9,literal=True)
     if opening:=data.get("language_opening"):
         p.page("Primary experiment   /   First full search")
         p.head("From an English plan to one move",16)

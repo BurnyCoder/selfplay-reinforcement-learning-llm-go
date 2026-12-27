@@ -104,7 +104,7 @@ def figure(games):
     for i,e in enumerate(games):
         y = 116+281*i
         board(s,31,y,265,{"board":e["prior"]["board"]})
-        s.label(326,y+38,"  →  ".join(e["moves"]),30,INK,True,574)
+        s.label(326,y+38,"  ·  ".join(e["moves"]),30,INK,True,574)
         s.label(955,y+38,f"{e['winner']} won by {e['margin']:g} points",28,GREEN,True,415)
         s.label(326,y+84,"Player",21,MUTED,True)
         s.label(547,y+84,"Pass before search",21,MUTED,True)
