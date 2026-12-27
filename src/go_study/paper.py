@@ -87,6 +87,7 @@ REFS = [
     ("Ruoss et al. Grandmaster-level chess without search. Supervised action values.","https://arxiv.org/pdf/2402.04494v2"),
     ("Implementation and checks of the written score experiment.",BASE+"reports/reviews/43-numeric-implementation.md"),
     ("Second-pass positions. Search replay, exact responses and scoring.",BASE+"reports/reviews/54-late-passes.md"),
+    ("Conditional training protocol. Verified endings and curriculum.",BASE+"reports/terminal-protocol.md"),
 ]
 
 
@@ -358,6 +359,12 @@ def manuscript(data,path,assets):
         p.p(late["cases"][-1]["mechanism"]+" [53]",9.6)
         p.p("The alternatives each received an estimate from the child position. None was played. "
             "Those estimates do not establish that any other move would have won [53].",9.6)
+        p.head("A test of learning from proven outcomes",11)
+        p.p("If this player fails either majority, retrain from the same initial export and first games. "
+            "Remove proven losing passes from visit targets, emphasize endings early and play the second "
+            "block with the updated network. A visited winning second pass gets full target mass. "
+            "Qwen must still win under the original evaluation search. There is no solver in the match. "
+            "This adapts ideas from CrazyAra and training on modified Racing Kings [54].",9.6)
         p.page("Primary experiment   /   Language and action")
         p.head("What Qwen said before each decision",15)
         p.p("These are the complete English answers from the preceding boards. The engine used the "

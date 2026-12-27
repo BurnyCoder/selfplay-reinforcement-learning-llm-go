@@ -40,6 +40,9 @@
     <div class="kicker">Primary experiment · Qwen3.5-0.8B · Post-trained</div>
     <h2 id="primaryTitle">One reason, two predictions, one move</h2>
     <p>Qwen explains how to play the position until it ends its message. There is no token or sentence limit. Two continuations of that same explanation give search what it needs.</p>
+    <p>If this player fails to beat its starting checkpoint twice, the
+      <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/terminal-protocol.md">next training experiment</a>
+      removes proven losing passes from learning targets. It keeps both players’ search identical in matches.</p>
     <div class="azBranches">
       <article><h3>Move → policy</h3><p>Read the next-token scores for legal points and pass.
         Normalize them into probabilities. The token <code>ee</code> denotes the center, E5.</p></article>

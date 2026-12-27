@@ -6,6 +6,8 @@
 
 **Amended at 10:45 UTC before sampling.** [The unbounded greedy run](experiments/dev-language-post-L-eos-02/experiment.md) produced repeated false board descriptions on branches of its first search. I stopped collection without a complete turn, update or test game. Retain the [original configuration](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/c804f26/protocol/language.toml) and the [observed responses](../results/checks/language-greedy.json). Start the same initial weights with empty replay under another name. This is a feasibility decision made after observing generation, before observing playing strength.
 
+The [conditional training follow-up](terminal-protocol.md) was specified during collection and before any strength test. It leaves this primary player and its evaluation unchanged.
+
 ## Question and decision
 
 Does adapting the post-trained [Qwen3.5-0.8B decoder](https://huggingface.co/Qwen/Qwen3.5-0.8B/tree/2fc06364715b967f1860aea9cf38778875588b17) with self-play reinforcement learning make it beat the **same language player at initialization**, holding search fixed? Predict a majority of outright wins with search, followed by another majority on reserved openings. A tie or minority in either set falsifies this operational prediction for this run. A single training trajectory cannot establish a typical effect over seeds. The secondary question is how often each export wins against an actual uniform-random legal opponent.
