@@ -20,6 +20,8 @@ A lookahead can expose the true terminal score. Consequently, smaller error late
 
 The same weights play both sides. A counterfactual reversal cannot count as a net self-play match gain. A fresh match against fixed opponents remains necessary. The planned pilot match check changes only the Qwen player's terminal decisions and is separate from all registered match scores. The [restart](08-recovery.md) also precludes claiming bit-exact reproduction of the trajectory under a fresh training run.
 
+A [later literature check](../literature-review.md#follow-up-on-passing--27-december-2026) found a related decision rule in scripted Go players. It also explains why the replay only tests the reply to a pass.
+
 ## Reproducibility
 
 The [test inventory](../../results/checks/value-tests.json) includes the outcome fixtures and browser checks. The [public file selection](../../src/go_study/publication.py) accepts only the completed blocks bound to the published digests. Both the provisional and complete archives can be verified [without a GPU](../../docs/audit.md#outcome-predictions-and-second-passes). No live training log, uncommitted block or local recovery snapshot is required.
