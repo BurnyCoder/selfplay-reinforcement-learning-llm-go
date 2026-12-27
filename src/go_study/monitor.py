@@ -2,7 +2,6 @@
 import mimetypes
 import os
 import sys
-import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
@@ -67,24 +66,22 @@ def server(port,live):
         # Allow several browsers to fetch simultaneous CSS, JSON and SVG assets on Windows.
         request_queue_size = 32
 
-        def close_request(self,request):
-            """After Python's write half-close, let a slow reader finish before we close the socket.
+        def shutdown_request(self,request):
+            """Give length-delimited clients a bounded opportunity to close before sending FIN.
 
             https://www.rfc-editor.org/rfc/rfc9112.html#section-9.6
             https://github.com/python/cpython/blob/3.12/Lib/socketserver.py#L470-L483
             """
-            # shutdown_request has already sent FIN. Bound the total drain time per worker.
-            stop = time.monotonic()+1
+            # A post-FIN wait alone lost data on this Windows loopback connection. A client
+            # that expects EOF instead of reading Content-Length waits at most one second.
             try:
-                while (left:=stop-time.monotonic())>0:
-                    request.settimeout(left)
-                    if not request.recv(4096):
-                        break
+                request.settimeout(1)
+                request.recv(1)
             except OSError:
-                # The peer may have already closed, or the timeout may have expired.
+                # The peer may have disconnected, or the timeout may have expired.
                 pass
             finally:
-                super().close_request(request)
+                super().shutdown_request(request)
 
         def handle_error(self,request,client_address):
             """Closing a tab can reset its idle keep-alive socket. Keep all other diagnostics.
