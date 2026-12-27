@@ -20,6 +20,12 @@ Each pair plays the [declared schedule](reviews/17-recovery-matches.md) in both 
 
 These follow-ups take priority over the remaining fixed-opponent checks. The [original opponent panel](preregistration.md#question-and-prediction) remains a separate test of transfer to direct play. Its registered seeds and analysis stay intact. The [amendment log](amendments.md) records which outcomes were already known.
 
+## One reason and one move
+
+The [language probe](reviews/27-language-probe.md) compares the starting, first-block and final post-trained adapters without updating them. It reuses selected boards from the ordinary pilot. The original software produced coordinates from numerical scores. A separate prompt now asks for one recommendation with an English reason. Record even illegal and malformed responses. The probe never changes a match score.
+
+**Next training job after the Base match.** Insert a separate post-trained development experiment before the remaining ordinary checkpoint matches. Generate a short reason followed by one action on each real turn. Include search in self-play and on both sides of the comparison with the same initial player. Learn from game outcomes and checkable properties of the move. Keep all ordinary match conditions and the preregistered matrix separate. The previous ordinary results were known at this change. [Amendments](amendments.md).
+
 ## Latest verified results
 
 <!-- begin status -->

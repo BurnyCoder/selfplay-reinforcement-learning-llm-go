@@ -240,3 +240,9 @@ Read `affected` as the number of decisions where the legal set would expand, and
 ## Captures in checkpoint games
 
 The `first-moves` command for any published match also verifies the [capture examples](../reports/reviews/26-captures.md). It checks the archive hash, recovers the full policy, visit and value vectors for the selected moves and determines all affected stones through legal replay. Running [the report](../src/go_study/reports.py) reconstructs the opportunity counts by player and mode. Follow [the original download procedure](#black-on-the-same-board) and [the new comparisons](#follow-up-games). In the [viewer](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#captureReplay), switch between the played move and a hypothetical capture in a loss. The game result always belongs to the played move sequence.
+
+## Language probe
+
+Run `uv run --no-sync go-study language` with the [pinned post-trained tokenizer](https://huggingface.co/Qwen/Qwen3.5-0.8B/tree/2fc06364715b967f1860aea9cf38778875588b17) in the shared cache and the released answers in `results/checks/language.json`. The [checker](../src/go_study/language_probe.py) reconstructs each board, the legal list, the prompt and the text from token IDs. It verifies all adapter hashes and replays each legal suggestion. It does not infer a cause for any past decision. The [protocol](../reports/reviews/27-language-probe.md) specifies how we chose the examples.
+
+The original study operator records the answers once using `uv run --no-sync go-study language --generate`. This requires the evaluated pilot release receipt and its three weight exports. It refuses to overwrite a recorded result. The isolated journal is under `logs/language/`. The raw prompt, public text, exact tokens and outcome check are retained in the results file.

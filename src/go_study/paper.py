@@ -117,11 +117,12 @@ class Paper:
         self.text(self.left,self.y,title,pt,"Bold")
         self.y += 10
 
-    def p(self,text,pt=10.1,pad=0,color=INK,gap=8):
+    def p(self,text,pt=10.1,pad=0,color=INK,gap=8,*,literal=False):
         def link(match):
             index = int(match[1])
             return f'<link href="{escape(REFS[index-1][1])}" color="{GREEN}">[{index}]</link>'
-        body = re.sub(r"\[(\d+)\]",link,escape(text.replace("**","").replace("→","to")))
+        body = (escape(text).replace("\n","<br/>") if literal else
+                re.sub(r"\[(\d+)\]",link,escape(text.replace("**","").replace("→","to"))))
         style = ParagraphStyle("main",fontName="Body",fontSize=pt,leading=pt*1.38,textColor=HexColor(color))
         part = Paragraph(body,style)
         _, height = part.wrap(self.w-2*pad,self.height)
@@ -389,12 +390,15 @@ def manuscript(data,path,assets):
         trace_page(p,data["decisions"],assets)
     if data.get("duel"):
         from .duel_report import note as duel_note
+        from .language_report import manuscript as language_page
+
+        language_page(p,data)
 
         d = data["duel"]
         p.page("Appendix   /   Exploratory comparison")
         p.head("Trained Qwen against its initial checkpoint")
         p.p(duel_note(d)+" Both players start from the same post-trained Qwen release. The initial "
-            "export contains the original Go heads and adapters before reinforcement learning [20][24].")
+            "export contains randomly initialized Go heads and the initial adapters [20][24].")
         p.figure(assets/"head-to-head.png",564/1440)
         p.p("The trained player changes color on the same board. All outcomes score that player. "
             f"Both checkpoints use {d['trials']} search traversals per turn or both choose directly. "
