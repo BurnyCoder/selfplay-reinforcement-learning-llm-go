@@ -4,6 +4,7 @@ from itertools import chain
 
 import numpy as np
 
+from .az_diagnostics import root_stats, terminal_edge
 from .az_model import verify_decision
 from .evaluation import Evaluator, Opponents, audit_match, overlap
 from .go import replay
@@ -81,6 +82,8 @@ def played(spec, folder, key, codec):
         for move,d in zip(game["moves"][len(s.moves):],game["decisions"],strict=True):
             if d["role"]!="uniform":
                 verify_decision(codec,s,d,move,spec.trials,evaluation=True)
+                terminal_edge(s,d)
+                root_stats(d,s.turn*int(np.sign(game["margin"])))
             s = s.play(move)
         compact.append({k:game[k] for k in ("color","opening_id","points","moves","margin")})
     training = chain.from_iterable(read_lines(folder/"blocks"/f"{b:02d}.jsonl.zst")

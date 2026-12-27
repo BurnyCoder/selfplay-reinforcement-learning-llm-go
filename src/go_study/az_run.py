@@ -7,6 +7,7 @@ import numpy as np
 import torch
 
 from . import audit
+from .az_diagnostics import ROOT_MEANS, root_stats, terminal_edge
 from .az_match import ORDER, difference, matches, played, qualify
 from .az_model import LanguagePlayer, request, specification, verify_decision
 from .az_report import RESULT, names
@@ -59,6 +60,8 @@ def inspect_training(spec, raw, codec, stats):
             s = State(spec.size)
             for ply,(m,d) in enumerate(zip(g["moves"],g["decisions"],strict=True)):
                 verify_decision(codec,s,d,m,spec.trials,evaluation=ply>=CFG["sampling_moves"])
+                terminal_edge(s,d)
+                counts.update(root_stats(d,s.turn*g["winner"]))
                 p = np.asarray(d["policy"])
                 length = len(d["text"]["tokens"])-1
                 counts["longest"] = max(length,counts["longest"])
@@ -85,7 +88,7 @@ def inspect_training(spec, raw, codec, stats):
                      "most_common_count":max(phrases.values()),"mean_length":counts["reason_tokens"]/n,
                      "longest":counts["longest"],"empty":counts["empty"],
                      **{k:counts[k] for k in ("black","white","draw","passes","visits","evaluations")},
-                     **{k:float(counts[k]/n) for k in ("distinct","pass_probability","entropy")}})
+                     **{k:float(counts[k]/n) for k in ("distinct","pass_probability","entropy",*ROOT_MEANS)}})
     return {"blocks":rows,"examples":examples}
 
 
