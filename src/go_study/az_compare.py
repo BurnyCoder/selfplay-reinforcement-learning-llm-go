@@ -131,13 +131,16 @@ def sensitivity(d):
     """State the exact input support and the change across all observed readout choices."""
     lo,hi = d["range"]
     a,b = d["changed"]
+    span = (f"Every choice of recorded readouts gives the same mean change of {lo*100:+.3f} "
+            "percentage points in pass probability." if lo==hi else
+            f"Selecting observed extremes gives a mean change between {lo*100:+.3f} and {hi*100:+.3f} "
+            "percentage points in pass probability. This is a sensitivity range, not a confidence interval.")
+    low,high = min(map(int,d["legal_counts"])),max(map(int,d["legal_counts"]))
     return (f"The actors saw {d['distinct'][0]:,} and {d['distinct'][1]:,} distinct prompt and legal-set "
-            f"combinations. For {a} and {b} inputs respectively, repeated observations differed in pass "
-            f"probability or value. Largest within-input spreads were {d['max_pass']:.6g} and "
-            f"{d['max_value']:.6g}. The shared set included {d['overlap_changed']} such inputs. "
-            f"Using the most extreme recorded choices at each input gives a change in mean pass probability "
-            f"from {lo*100:+.3f} to {hi*100:+.3f} percentage points. This range describes sensitivity to "
-            "which readout is selected. It gives no sampling uncertainty.")
+            f"combinations. The shared inputs had {low} to {high} legal actions including pass. Repeated "
+            f"pass probabilities or values differed on {a} inputs before and {b} after the first block. "
+            f"The largest spreads were {d['max_pass']:.6g} and {d['max_value']:.6g}, respectively. "
+            f"The shared set included {d['overlap_changed']} inputs with such variation. "+span)
 
 
 def pass_rows(row):

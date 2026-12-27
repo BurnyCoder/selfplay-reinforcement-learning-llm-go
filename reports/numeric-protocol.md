@@ -28,3 +28,5 @@ Report mean distinct ratings among legal actions, fraction of roots tied at the 
 As established [before language evaluation](reviews/46-evaluation-batches.md), the two colors play concurrently against uniform. The written-score player follows the same batching rule as the probability player.
 
 Before the language matches, we added [descriptive pass checks](reviews/51-pass-decisions.md) for all actors. We distinguish passing while behind from an immediately losing second pass, and a winning pass overlooked by the search from one that was explored. The screen and the conditions for the reserve are unchanged.
+
+The [matched-input analysis](reviews/53-shared-positions.md) is exploratory. Compare the same prompt and legal set across the two self-play actors where both searches encountered it. In the complete primary and any reserve panel, compare the initial and final players on every matched Black opening. Keep this description separate from the win criterion.
