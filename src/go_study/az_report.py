@@ -371,9 +371,15 @@ def write(row,folder,status=None,opening=None,early=None,*,run=NAME,first=None,l
                          " [Input lengths](../../../results/checks/language-accumulation.json) · "
                          "[Gradient check](../../reviews/44-long-replay.md)")
     if run==NAME:
-        from . import az_depth
+        from . import az_depth, az_restart
         from .records import read_json
 
+        if az_restart.FILE.exists():
+            resume = read_json(az_restart.FILE)
+            parts.extend(["## Resuming the second block",az_restart.note(resume),az_restart.detail(resume),
+                          ("[Paired searches](../../../results/checks/language-resume.json) · "
+                           "[Review](../../reviews/56-language-resume.md)")])
+            lesson += "\n\n"+az_restart.note(resume)
         if az_depth.PREFIX.exists():
             parts.append(az_depth.prefix_note(read_json(az_depth.PREFIX))+
                          " [Early searches](../../../results/checks/language-search-prefix.json) · "

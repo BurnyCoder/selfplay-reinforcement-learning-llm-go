@@ -88,6 +88,7 @@ REFS = [
     ("Implementation and checks of the written score experiment.",BASE+"reports/reviews/43-numeric-implementation.md"),
     ("Second-pass positions. Search replay, exact responses and scoring.",BASE+"reports/reviews/54-late-passes.md"),
     ("Conditional training protocol. Verified endings and curriculum.",BASE+"reports/terminal-protocol.md"),
+    ("Comparing repeated searches after a language training interruption.",BASE+"reports/reviews/56-language-resume.md"),
 ]
 
 
@@ -749,6 +750,36 @@ def manuscript(data,path,assets):
             f"The repeated work took {d['repeat_seconds']:.1f} s and is included once in retained training. "
             "Resource readings reset at restart. Neither the failed write nor the numerical differences "
             "can be attributed to a specific cause from this one observation [28].",9.5)
+    if "restart" in data:
+        from . import az_restart
+        from .records import read_json
+
+        record = read_json(az_restart.FILE)
+        p.page("Appendix   /   Self-play recovery")
+        p.head("Does a restart reproduce the next move?")
+        p.p(data["restart"]+" [55]")
+        p.p(az_restart.detail(record)+" [55]")
+        rows,changed = [],set()
+        for a,b in zip(record["prior"],record["restored"],strict=True):
+            same = a["index"] not in changed
+            if a["move"]!=b["move"]:
+                changed.add(a["index"])
+            rows.append((str(a["index"]),str(a["ply"]),"Yes" if same else "No",
+                         coordinate(9,a["move"]),coordinate(9,b["move"]),
+                         "Same" if a["visits"]==b["visits"] else "Different",
+                         f"{a['value']:+.3f}",f"{b['value']:+.3f}"))
+        p.table(["Game","Ply","Paired","Prior","Retry","Visits","Prior v","Retry v"],rows,
+                [.11,.09,.13,.12,.12,.17,.13,.13],18,8.5)
+        p.p("Game is the zero-based index in this batch. Paired requires the exact same history. "
+            "Prior and retry show the two selected moves and v gives the signed mover prediction. "
+            "Visits compares all edge counts, including unplayed moves. A player can make the same "
+            "choice despite changes in the search [55].",9.6)
+        p.head("Limits on reproducibility",12)
+        p.p("The saved optimizer state and generated answers can be restored. Numerical readouts "
+            "are recomputed and can vary as batching changes. Full precision arithmetic is used for "
+            "the comparison of recorded values. Rounded display values can coincide. The interrupted "
+            "trajectory supplies no test result. These differences do not establish which player "
+            "is stronger or which calculation changed the action [55].",9.6)
     if data.get("fit"):
         from .fit_report import COMPARISONS
         from .fit_report import note as fit_note
