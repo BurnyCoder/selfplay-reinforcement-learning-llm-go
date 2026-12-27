@@ -382,6 +382,15 @@ def render_reports(data,history=()):
                     f" [All blocks and examples](reports/experiments/{rid}/values.md) · "
                     f"[Inspect the position]({SITE}#valueReplay)\n\n"
                     "![Mean squared outcome errors on self-play moves and openings](docs/assets/values.png)")
+    if data.get("batches"):
+        from .batch_report import note as batch_note
+        from .batch_report import report as batch_report
+
+        d = data["batches"]
+        update(REPORTS/"reviews"/"13-batch-timing.md","batches",batch_report(d))
+        insights.append(batch_note(d)+" [Batch size and legal moves](reviews/13-batch-timing.md).")
+        diagram += ("\n\n### Did the same board receive the same scores?\n\n"+batch_note(d)+
+                    " [Timing and numerical checks](reports/reviews/13-batch-timing.md).")
     if data.get("recovery"):
         from .recovery import report as recovery_report
 
@@ -465,6 +474,12 @@ def build():
 
         data["values"] = read_json(values)
         check_values(data["values"],next((r for r in data["runs"] if r["id"]==data["values"]["run_id"]),None))
+    batches = RESULTS/"checks"/"pilot-batches.json"
+    if batches.exists():
+        from .actor_batches import check as check_batches
+
+        data["batches"] = read_json(batches)
+        check_batches(data["batches"],data["values"])
     if SUMMARY.exists():
         data["recovery"] = read_json(SUMMARY)
         check_recovery(data["recovery"])

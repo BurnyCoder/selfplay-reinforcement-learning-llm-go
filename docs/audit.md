@@ -88,6 +88,10 @@ uv run --no-sync hf download BurnyCoder/qwen-go-selfplay --repo-type dataset --i
 uv run --no-sync go-study pilot-values --folder ".runtime/public/runs/$run"
 ```
 
+## Repeated network predictions
+
+The [actor replay](../reports/reviews/13-batch-timing.md) compares repeated board prompts within a fixed training block. It reconstructs searches with the original inputs and scores. With the [pilot folder](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay/tree/main/runs/dev-pilot-post-A-02) including `actor-batches.jsonl.zst`, run `uv run --no-sync go-study pilot-batches --folder $pilot`. A prediction can come from a node deep in the tree. A different best legal move at that node does not establish a different self-play move.
+
 ## Paired matches
 
 The [match review](../reports/reviews/12-paired-examples.md) fixes the example by schedule. The [paired verifier](../src/go_study/paired_play.py) recomputes the signed results, official scores and opening comparisons from the [evaluation archive](../src/go_study/evidence.py). Its extra pass replay covers only the main post-trained development pilot. It scores the first winning second pass for the learner. A win already taken, a win delayed and a game without such a choice all add zero points. The resulting hypothetical totals have no role in the registered test.
