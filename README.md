@@ -74,6 +74,12 @@ In the first 4 pilot blocks, 16,746 of 50,956 repeat predictions differed from t
 A checkpoint write failed in block 2 of dev-pilot-post-A-02. We repeated 48 updates on the same positions in the same order. The highest-scoring legal move differed on 96 of 3,072 positions (3.125%). Only the resumed updates feed the next player. This measures sensitivity during training. [Recovery timeline and limitations](reports/reviews/08-recovery.md) · [Reproduce the check](docs/audit.md#verify-the-development-restart)
 
 ![Differences in move scores and legal choices after resuming](docs/assets/recovery.png)
+
+### Can Qwen memorize a small sample?
+
+The initial post-trained player met the fixed-batch criteria after 128 updates on 4 positions. The largest policy KL was 5.801e-05 nats and the largest absolute outcome error was 0.0003008. These positions were used for training. The test measures memorization. [Inputs and outputs](reports/experiments/fixed-batch/experiment.md) · [Check the result](docs/audit.md#fixed-batch-diagnostic)
+
+![Maximum policy and value errors from initialization to the final update](docs/assets/fit.png)
 <!-- end diagnostics -->
 
 ### Reproduce the first Qwen run

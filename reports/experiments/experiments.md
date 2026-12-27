@@ -15,6 +15,8 @@ A game is a full alternating trajectory through two passes. An update fits one e
 | [dev-timing9-post-A-01](dev-timing9-post-A-01/experiment.md) | timing | 9×9 | 48 | 82 | 43.7 | Timing only | Timing only |
 | [dev-pilot-post-A-02](dev-pilot-post-A-02/experiment.md) | development | 9×9 | 1,728 | 768 | 334.4 | 0.00% → 0.00% (+0.00 pp) | 0.00% → 0.00% (+0.00 pp) |
 
+The initial post-trained player met the fixed-batch criteria after 128 updates on 4 positions. The largest policy KL was 5.801e-05 nats and the largest absolute outcome error was 0.0003008. These positions were used for training. The test measures memorization. [Positions and learning notes](fixed-batch/experiment.md).
+
 [Pilot against its initial checkpoint](head-to-head/experiment.md).
 
 ## Model families and completion
