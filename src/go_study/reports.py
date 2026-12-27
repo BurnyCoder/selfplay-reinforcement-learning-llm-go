@@ -151,6 +151,9 @@ def findings(data):
         return result+decision+" This measures throughput only."
     if last["evaluation"]:
         result += f"Primary pair with search {scores(last,'puct')}. Direct play {scores(last,'direct')}. "
+        if all(x["primary"]["start"]==x["primary"]["final"]==0 for x in last["evaluation"]["gains"].values()):
+            result += ("Both players lost every game against the tactical bot and classical search "
+                       "in both modes. These results cannot rank the two checkpoints. ")
     else:
         result += "Verified match scores are pending. "
     if last["kind"]!="study":
@@ -266,6 +269,7 @@ def experiment(row,has_values=False):
     folder = f"../../../results/runs/{rid}.json"
     details = match_table(row["evaluation"])
     if row.get("paired"):
+        from .match_report import overview as match_overview
         from .match_report import report as paired_moves
 
         details += "\n\n"+paired_moves(row)
@@ -330,6 +334,8 @@ The player has {row['trainable']:,} trainable entries out of {row['parameters']:
 
 {details}
 """)
+    if row.get("paired"):
+        learned += "\n\n"+match_overview(row["paired"],row["evaluation"])
     save(path/"learnings.md",f"""# Observations from {rid}
 
 {learned}

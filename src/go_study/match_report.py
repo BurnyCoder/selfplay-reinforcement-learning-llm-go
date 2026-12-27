@@ -23,6 +23,25 @@ def note(notes):
             "total combines both checkpoints and modes. Official scores use the original moves.")
 
 
+def overview(notes,ev):
+    """Report separate all-setting totals for each mode, including raw pass denominators."""
+    lines = ["Each record below combines both colors and all six opponent settings by game. "
+             "KataGo appears twice here. These counts describe the games and do not replace the "
+             "opponent-weighted panels. Pass counts cover early Qwen turns with a legal placement, "
+             "pooled across settings. Longer continuations can supply more eligible turns."]
+    for mode,label in MODES.items():
+        for stage in ("start","final"):
+            settings = ev["scores"][mode][stage]["opponents"].values()
+            groups = [r for r in notes["behavior"] if r["mode"]==mode and r["checkpoint"]==stage]
+            w,d,l = (sum(r[key] for r in settings) for key in ("wins","draws","losses"))
+            sides = []
+            for side in ("black","white"):
+                passed,choices = (sum(r[side][key] for r in groups) for key in ("early_passes","early"))
+                sides.append(f"{side.title()} {passed}/{choices}" if choices else f"{side.title()} unavailable")
+            lines.append(f"- {label}, {stage} weights · W/D/L {w}/{d}/{l} · early passes as "+" and ".join(sides)+".")
+    return lines[0]+"\n\n"+"\n".join(lines[1:])
+
+
 def report(row):
     """Every example comes from the same opening, including the scheduled interim check if present."""
     notes,run = row["paired"],row["id"]
@@ -40,7 +59,7 @@ def report(row):
         visits = "—" if d["visits"] is None else d["visits"]
         lines.append(f"| {MODES[d['mode']]} | {d['checkpoint']} | {d['action']} | {d['probability']:.3%} | "
                      f"{visits} | {d['value']:+.4f} | {d['margin']:+d} | {d['actual_points']:g} |")
-    lines += ["","## How often did Qwen pass?","",
+    lines += ["","## How often did Qwen pass?","",overview(notes,row["evaluation"]),"",
               ("Each fraction counts passes over Qwen turns with a legal placement. B and W indicate "
                f"Qwen's color. Early covers the first {DEPTH} individual moves by either side after "
                "the assigned opening. All includes that window. A dash means no eligible turns. "
