@@ -110,11 +110,14 @@ def examples(folder,b,summary):
                 verify(action,d,config["trials"],seed)
             if key in required:
                 target = np.asarray(d["target"],dtype=np.float64)
-                if d["source"]=="pure" and g["search"]=="puct":
+                if d["source"]=="pure" and g["search"] in ("puct","alphazero"):
                     visits = np.asarray(d["visits"])
                     target = visits/visits.sum()
                 outcome = (-1 if ply%2 else 1)*g["winner"]
-                found[key] = {"id":key,"prompt":state.prompt,"legal":state.legal,"target":target,
+                prompt = state.prompt
+                if g["search"]=="alphazero":
+                    prompt = {k:d["text"][k] for k in ("prompt","tokens")}
+                found[key] = {"id":key,"prompt":prompt,"legal":state.legal,"target":target,
                               "outcome":outcome}
             state = state.play(action)
         if not state.done or state.winner!=g["winner"]:
