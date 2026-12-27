@@ -155,10 +155,9 @@ def manuscript(p,data):
     """Show the active adapters in the paper. All output tokens are retained in the evidence."""
     p.page("Appendix   /   Initialization and language")
     p.head("What did the starting player know?")
-    p.p("The released Qwen language weights are already trained. The two new Go layers start with "
-        "random weights and zero biases. Their scores can guide play before any Go update because "
-        "the referee masks illegal actions. The same initialization is retained for comparison [20][24].")
-    p.p(baseline(data)+" [20]")
+    p.p("Released Qwen weights, random Go layers and a legal move filter form the starting player. "
+        "We save those weights before the first Go update [20][24].",9.3,gap=5)
+    p.p(baseline(data)+" [20]",9.3,gap=5)
     p.head(TITLE,13)
     if not (d:=data.get("language")):
         p.p(PENDING+" The chat task is separate from the original games. We will also test a player "
@@ -168,7 +167,7 @@ def manuscript(p,data):
     for b in d["boards"]:
         r = b["answers"][b["active"]]
         p.head(f"{b['label']}   /   {b['side']} to play   /   {STAGE[b['active']]}",11)
-        p.p(r["answer"],8.7,pad=10,literal=True)
-        p.p(f"Original action {b['played']}. {r['finding']} {b['truth']}",8.7)
+        p.p(r["answer"],8.7,pad=10,gap=4,literal=True)
+        p.p(f"Original action {b['played']}. {r['finding']} {b['truth']}",8.7,gap=4)
     p.p("These prompts include the legal actions. Both training positions may have entered a later "
         "update. All prompts, answers, stopping conditions and token IDs are in the study record [20].",9)
