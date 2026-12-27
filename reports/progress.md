@@ -11,6 +11,8 @@
 
 Latest record **dev-control-base-A-03**. It completed 32 games and 48 optimizer updates in 62.1 minutes of recorded block time. Verified match scores are pending. This is development evidence only.
 
+**Last operational snapshot** · 2026-12-27 07:45:28 UTC · dev-match-base · 9×9 PUCT evaluation, final checkpoint vs start · in progress. At 6.6 min in this process, GPU 88%, VRAM 3869.1 MiB, CPU 26.4%, system RAM 20.085 GiB.
+
 **Time estimate** · Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions. In dev-pilot-post-A-02, searched matches took 53.8 min and direct matches 3.2 min. Scaling from 8 to 16 games per batch for 582,656 outstanding study games gives 1,377 h of matches at fixed time per batch or 2,754 h at fixed time per game. Including training gives 99.2 or 156.6 continuous days, respectively. Neither scenario is a bound.
 
 Sampled peaks for dev-control-base-A-03 on the local GPU process interval include GPU % 97, VRAM MiB 4085.1, CPU % 70.4, system RAM GiB 21.195, process GiB 2.591, GPU W 60.737. Estimated whole-GPU energy 43.8453 Wh. Electricity cost unknown without a tariff. These readings include other GPU use and exclude CPU energy. No cloud job was billed.
@@ -93,6 +95,7 @@ These are dated observations of the worker. They exclude scores, targets and gam
 <!-- begin history -->
 | Observation (UTC) | Elapsed min | GPU % | GPU W | GPU Wh | VRAM MiB | Peak MiB | CPU % | RAM GiB |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2026-12-27 07:45:28 UTC · dev-match-base · 9×9 PUCT evaluation, final checkpoint vs start · in progress. | 6.6 | 88 | 58.583 | 6.0435 | 3869.1 | 3869.1 | 26.4 | 20.085 |
 | 2026-12-27 07:35:28 UTC · dev-control-base-A-03 · 9×9 training with 16-simulation search, 1/1 blocks saved, 48/48 optimizer updates · finished. | 62.6 | 15 | 32.588 | 43.9216 | 2139.1 | 4085.1 | 17.2 | 20.584 |
 | 2026-12-27 07:26:21 UTC · dev-control-base-A-03 · 9×9 training with 16-simulation search, 0/1 blocks saved, 0/48 optimizer updates, 2,717 collected for a 3,072-position sample in this block, 1/16 games active at move 512 in the current batch · in progress. | 53.5 | 8 | 25.805 | 38.84 | 2371.1 | 2380.8 | 37.0 | 20.1 |
 | 2026-12-27 07:24:17 UTC · dev-control-base-A-03 · 9×9 training with 16-simulation search, 0/1 blocks saved, 0/48 optimizer updates, 2,717 collected for a 3,072-position sample in this block, 1/16 games active at move 482 in the current batch · in progress. | 51.5 | 7 | 25.365 | 37.9587 | 2371.1 | 2380.8 | 40.3 | 20.148 |

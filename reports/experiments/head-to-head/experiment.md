@@ -42,6 +42,79 @@ Each game uses the same two [checkpoint exports](../dev-pilot-post-A-02/experime
 
 The [calculation](../../reviews/20-opening-sensitivity.md) resamples whole openings within each length, retaining both colors and modes. The difference is in percentage points (pp). Constant scores mean reweighting these openings cannot change the result. These descriptive ranges do not cover unseen positions or training seeds.
 
+## Black on the same board
+
+Both players had the same first opening as Black in separate games with search. The starting player chose J1 (1.72% policy probability, 16 visits, mean return +0.003). It played that move on 16/16 openings as Black. The trained player chose H4 (89.57% policy probability, 16 visits, mean return +0.215). It played that move on 15/16 openings as Black.
+
+Each pair uses the identical history before Black acts. Prior is the probability of the played move before search. Top names a maximum-probability legal move. The value predicts the result before search. Return averages the visited continuations for the chosen move. A dash means no search. Ties counts moves sharing the highest visit count or the highest probability in direct play. A move alone cannot explain the final result. [Checks and limitations](../../reviews/23-openings.md) · [Recorded vectors](../../../results/first-moves/dev-pair-post-A-02.json).
+
+| Opening | Mode | Black | Value | Top | Played | Prior | Visits | Return | Ties |
+|---:|---|---|---:|---|---|---:|---:|---:|---:|
+| 1 | Search | Initial | -0.102 | J1 | J1 | 1.72% | 16 | +0.003 | 1 |
+| 1 | Search | Trained | +0.014 | H4 | H4 | 89.57% | 16 | +0.215 | 1 |
+| 1 | Direct | Initial | -0.102 | J1 | J1 | 1.72% | — | — | 1 |
+| 1 | Direct | Trained | +0.014 | H4 | H4 | 89.57% | — | — | 1 |
+| 2 | Search | Initial | -0.093 | J1 | J1 | 1.69% | 16 | +0.007 | 1 |
+| 2 | Search | Trained | +0.006 | H4 | H4 | 96.92% | 16 | +0.379 | 1 |
+| 2 | Direct | Initial | -0.093 | J1 | J1 | 1.69% | — | — | 1 |
+| 2 | Direct | Trained | +0.006 | H4 | H4 | 96.92% | — | — | 1 |
+| 3 | Search | Initial | -0.078 | J1 | J1 | 1.69% | 16 | +0.002 | 1 |
+| 3 | Search | Trained | -0.134 | H4 | H4 | 94.08% | 16 | +0.327 | 1 |
+| 3 | Direct | Initial | -0.078 | J1 | J1 | 1.69% | — | — | 1 |
+| 3 | Direct | Trained | -0.134 | H4 | H4 | 94.08% | — | — | 1 |
+| 4 | Search | Initial | -0.089 | J1 | J1 | 1.71% | 16 | +0.003 | 1 |
+| 4 | Search | Trained | +0.049 | H4 | H4 | 84.70% | 16 | +0.116 | 1 |
+| 4 | Direct | Initial | -0.089 | J1 | J1 | 1.71% | — | — | 1 |
+| 4 | Direct | Trained | +0.049 | H4 | H4 | 84.70% | — | — | 1 |
+| 5 | Search | Initial | -0.074 | J1 | J1 | 1.75% | 16 | +0.006 | 1 |
+| 5 | Search | Trained | -0.126 | H4 | H4 | 95.38% | 16 | +0.389 | 1 |
+| 5 | Direct | Initial | -0.074 | J1 | J1 | 1.75% | — | — | 1 |
+| 5 | Direct | Trained | -0.126 | H4 | H4 | 95.38% | — | — | 1 |
+| 6 | Search | Initial | -0.100 | J1 | J1 | 1.77% | 16 | +0.003 | 1 |
+| 6 | Search | Trained | +0.302 | H4 | H4 | 83.31% | 16 | +0.349 | 1 |
+| 6 | Direct | Initial | -0.100 | J1 | J1 | 1.77% | — | — | 1 |
+| 6 | Direct | Trained | +0.302 | H4 | H4 | 83.31% | — | — | 1 |
+| 7 | Search | Initial | -0.077 | J1 | J1 | 1.77% | 16 | +0.000 | 1 |
+| 7 | Search | Trained | +0.110 | H4 | H4 | 97.59% | 16 | +0.329 | 1 |
+| 7 | Direct | Initial | -0.077 | J1 | J1 | 1.77% | — | — | 1 |
+| 7 | Direct | Trained | +0.110 | H4 | H4 | 97.59% | — | — | 1 |
+| 8 | Search | Initial | -0.076 | J1 | J1 | 1.76% | 16 | +0.007 | 1 |
+| 8 | Search | Trained | -0.042 | H4 | H4 | 92.37% | 16 | +0.140 | 1 |
+| 8 | Direct | Initial | -0.076 | J1 | J1 | 1.76% | — | — | 1 |
+| 8 | Direct | Trained | -0.042 | H4 | H4 | 92.37% | — | — | 1 |
+| 9 | Search | Initial | -0.084 | J1 | J1 | 1.80% | 16 | +0.004 | 1 |
+| 9 | Search | Trained | -0.033 | H4 | H4 | 96.70% | 16 | +0.571 | 1 |
+| 9 | Direct | Initial | -0.084 | J1 | J1 | 1.80% | — | — | 1 |
+| 9 | Direct | Trained | -0.033 | H4 | H4 | 96.70% | — | — | 1 |
+| 10 | Search | Initial | -0.113 | J1 | J1 | 1.82% | 16 | +0.002 | 1 |
+| 10 | Search | Trained | -0.085 | H4 | H4 | 93.32% | 16 | +0.196 | 1 |
+| 10 | Direct | Initial | -0.113 | J1 | J1 | 1.82% | — | — | 1 |
+| 10 | Direct | Trained | -0.085 | H4 | H4 | 93.32% | — | — | 1 |
+| 11 | Search | Initial | -0.073 | J1 | J1 | 1.81% | 16 | +0.002 | 1 |
+| 11 | Search | Trained | +0.112 | H4 | H4 | 95.87% | 16 | +0.308 | 1 |
+| 11 | Direct | Initial | -0.073 | J1 | J1 | 1.81% | — | — | 1 |
+| 11 | Direct | Trained | +0.112 | H4 | H4 | 95.87% | — | — | 1 |
+| 12 | Search | Initial | -0.078 | J1 | J1 | 1.81% | 16 | +0.002 | 1 |
+| 12 | Search | Trained | +0.307 | B5 | H5 | 20.89% | 12 | +0.371 | 1 |
+| 12 | Direct | Initial | -0.078 | J1 | J1 | 1.81% | — | — | 1 |
+| 12 | Direct | Trained | +0.307 | B5 | B5 | 78.82% | — | — | 1 |
+| 13 | Search | Initial | -0.097 | J1 | J1 | 1.87% | 16 | +0.003 | 1 |
+| 13 | Search | Trained | +0.068 | H4 | H4 | 96.17% | 16 | +0.215 | 1 |
+| 13 | Direct | Initial | -0.097 | J1 | J1 | 1.87% | — | — | 1 |
+| 13 | Direct | Trained | +0.068 | H4 | H4 | 96.17% | — | — | 1 |
+| 14 | Search | Initial | -0.082 | J1 | J1 | 1.86% | 16 | +0.004 | 1 |
+| 14 | Search | Trained | -0.162 | H4 | H4 | 93.68% | 16 | +0.201 | 1 |
+| 14 | Direct | Initial | -0.082 | J1 | J1 | 1.86% | — | — | 1 |
+| 14 | Direct | Trained | -0.162 | H4 | H4 | 93.68% | — | — | 1 |
+| 15 | Search | Initial | -0.113 | J1 | J1 | 1.88% | 16 | +0.004 | 1 |
+| 15 | Search | Trained | -0.094 | H4 | H4 | 95.65% | 16 | +0.210 | 1 |
+| 15 | Direct | Initial | -0.113 | J1 | J1 | 1.88% | — | — | 1 |
+| 15 | Direct | Trained | -0.094 | H4 | H4 | 95.65% | — | — | 1 |
+| 16 | Search | Initial | -0.082 | J1 | J1 | 1.85% | 16 | -0.001 | 1 |
+| 16 | Search | Trained | +0.161 | H4 | H4 | 62.40% | 15 | +0.666 | 1 |
+| 16 | Direct | Initial | -0.082 | J1 | J1 | 1.85% | — | — | 1 |
+| 16 | Direct | Trained | +0.161 | H4 | H4 | 62.40% | — | — | 1 |
+
 ## Passes after the opening
 
 This check was added after seeing the original pilot results. It counts every pass, including a forced pass and the passes ending each game, over all moves by that player after the opening. Longer games contribute more turns. The two checkpoints reach different boards. These fractions cannot establish what caused a loss.

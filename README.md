@@ -21,6 +21,8 @@ If none of the first three follow-ups wins a majority, we will test [Gumbel Alph
 
 Latest record **dev-control-base-A-03**. It completed 32 games and 48 optimizer updates in 62.1 minutes of recorded block time. Verified match scores are pending. This is development evidence only.
 
+**Last operational snapshot** · 2026-12-27 07:45:28 UTC · dev-match-base · 9×9 PUCT evaluation, final checkpoint vs start · in progress. At 6.6 min in this process, GPU 88%, VRAM 3869.1 MiB, CPU 26.4%, system RAM 20.085 GiB.
+
 **Time estimate** · Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions. In dev-pilot-post-A-02, searched matches took 53.8 min and direct matches 3.2 min. Scaling from 8 to 16 games per batch for 582,656 outstanding study games gives 1,377 h of matches at fixed time per batch or 2,754 h at fixed time per game. Including training gives 99.2 or 156.6 continuous days, respectively. Neither scenario is a bound.
 <!-- end status -->
 
@@ -50,6 +52,8 @@ These are two real self-play decisions by the same post-trained Qwen after its f
 Each column uses one opening in both colors with the same search budget on both sides. The second pair of rows switches search off for both players. [Explore the final boards](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#headToHead) · [Every result by color](reports/experiments/head-to-head/experiment.md) · [Reproduce the check](docs/audit.md#head-to-head)
 
 ![Game outcomes for the trained player by color and mode](docs/assets/head-to-head.png)
+
+Both players had the same first opening as Black in separate games with search. The starting player chose J1 (1.72% policy probability, 16 visits, mean return +0.003). It played that move on 16/16 openings as Black. The trained player chose H4 (89.57% policy probability, 16 visits, mean return +0.215). It played that move on 15/16 openings as Black. The opponents also swap. A single move cannot explain the outcome. [All decisions](reports/experiments/head-to-head/experiment.md#black-on-the-same-board) · [Reproduce](docs/audit.md#black-on-the-same-board)
 
 ### Paired matches for [dev-pilot-post-A-02](reports/experiments/dev-pilot-post-A-02/experiment.md#matched-evaluation)
 
