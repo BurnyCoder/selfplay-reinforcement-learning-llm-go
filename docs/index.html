@@ -103,6 +103,21 @@
         These counts tell us about exploration. Strength requires matches.
         <a id="searchDetails">All positions and paired counts ↗</a></p>
     </div>
+    <div id="restart" class="chart" hidden>
+      <div class="kicker">Development · Repeated training</div>
+      <h3>Did the player make the same choices after a restart?</h3>
+      <p id="retryTotals"></p>
+      <a href="assets/recovery.png"><img class="diagram" src="assets/recovery.png" loading="lazy"
+          alt="Changes in move scores and legal choices at each repeated optimizer step"></a>
+      <div class="bar"><label for="retryStep">Update</label>
+        <input type="range" id="retryStep" aria-describedby="retryMeasure" step="1">
+      </div>
+      <p id="retryMeasure" aria-live="polite"></p>
+      <p class="small">Each point compares the two attempts on the same batch before the update.
+        A logit is a move score before normalization. The highest legal score determines the move here.
+        The curve measures sensitivity during training. Playing strength requires separate matches.
+        <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/08-recovery.md">Failure analysis and evidence ↗</a></p>
+    </div>
     <details><summary>How the reinforcement learning loop works</summary>
       <img class="diagram" src="assets/architecture.png" alt="The self-play, reward, optimizer and paired evaluation loop">
       <p>The main player adjusts LoRA adapters inside the language model and two Go output layers. A different arm uses existing token scores. Expert labels enter only separate later experiments. The <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/runs.md#board-and-training-volume">timing rule</a> retained 9×9 before match testing.</p>
