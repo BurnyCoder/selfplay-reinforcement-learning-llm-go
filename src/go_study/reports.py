@@ -333,7 +333,10 @@ def render_reports(data,history=()):
                     f"[Replay the comparison](docs/audit.md#replay-a-search-without-loading-qwen)\n\n"
                     f"![Opening choices with and without the backed-up value](docs/assets/search-{rid}.png)")
     if data.get("recovery"):
+        from .recovery import report as recovery_report
+
         message = recovery_note(data["recovery"])
+        update(REPORTS/"reviews"/"08-recovery.md","recovery",recovery_report(data["recovery"],history))
         insights.append(message+" [Restart analysis and time cost](reviews/08-recovery.md).")
         diagram += ("\n\n### Did the restarted training reproduce the original updates?\n\n"+message+
                     " [Recovery timeline and limitations](reports/reviews/08-recovery.md) · "

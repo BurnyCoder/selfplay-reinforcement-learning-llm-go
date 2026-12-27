@@ -11,7 +11,7 @@ import numpy as np
 
 from .audit import BATCH, FIELDS, LOSSES, compare, examples
 from .records import read_json, read_lines, write_json, write_lines
-from .registry import LOCAL, RESULTS, digest
+from .registry import DESIGN, LOCAL, RESULTS, digest
 
 SUMMARY = RESULTS/"checks"/"pilot-recovery.json"
 DISCARDED = "discarded-updates.jsonl.zst"
@@ -183,3 +183,52 @@ def plot(data):
     s.label(48,514,"The logit comparison includes every move score. The top-move comparison masks illegal moves.",
             20,INK,width=1340)
     return s.raster()
+
+
+def report(data, history):
+    """Build the public timeline and comparison table from recorded events and the independent replay."""
+    audit = read_json(RESULTS/"checks"/"pilot-recovery-archive.json")
+    retained = audit["replayed"]
+    if (audit["run_id"]!=data["run_id"] or retained["steps"]!=data["steps"][-1]["step"]
+            or audit["discarded_sha256"]!=data["sha256"] or audit["changed_moves"]!=data["changed_moves"]
+            or audit["selection_sha256"]!=data["selection_sha256"]):
+        raise ValueError("The journal replay does not match the two process transcripts")
+    base = "https://github.com/"+DESIGN["github"]
+    first, last = data["steps"][0], data["steps"][-1]
+    lines = ["## Comparison of both attempts", note(data),
+             "[Paired data](../../results/checks/pilot-recovery.json) · "
+             "[Independent journal replay](../../results/checks/pilot-recovery-archive.json) · "
+             f"[Source comparison]({base}/compare/{data['initial_revision']}...{data['resume_revision']})",
+             "![Differences in raw scores and legal choices by update](../../docs/assets/recovery.png)"]
+    rows = ["| Absolute difference | First batch | Largest across batches | Last batch |",
+            "|---|---:|---:|---:|"]
+    for label, key in [("Logit","logit"),("Value prediction","value"),("Cross-entropy","policy"),
+                       ("Outcome MSE","value_mse"),("Summed loss","loss"),("Gradient norm","grad_norm")]:
+        rows.append(f"| {label} | {first[key]:.6g} | {data['peak'][key]:.6g} | {last[key]:.6g} |")
+    lines.extend(["\n".join(rows),
+                  f"Both attempts started from the save after update {data['resume_step']}. "
+                  f"All predictions were identical on {data['identical_outputs']} of the {data['updates']} batches. "
+                  "The prediction rows show the largest absolute gap within each batch. The remaining rows "
+                  "compare batch summaries before taking an optimizer step. We reconstructed "
+                  f"{retained['steps']} retained updates on {retained['examples']:,} positions with a "
+                  f"maximum absolute loss discrepancy of {max(retained['maximum_error'].values()):.3g}."])
+    timeline = ["| Event | UTC |","|---|---|"]
+    for key in ("started","saved","failed","restarted","restored","committed"):
+        timeline.append(f"| {key.title()} | {data[key]} |")
+    overhead = data["discarded_seconds"]+data["gap_seconds"]+data["reload_seconds"]
+    lines.extend(["## What the restart cost", "\n".join(timeline),
+                  f"From successful save to failed attempt took {data['discarded_seconds']:.3f} s. "
+                  f"The gap before starting again was {data['gap_seconds']:.3f} s and restoring took "
+                  f"{data['reload_seconds']:.3f} s. These intervals add {overhead:.3f} s outside the retained "
+                  f"trajectory. The next {data['repeat_seconds']:.3f} s, through the new block event, "
+                  "cover the repeated optimization and save. Count this interval once. "
+                  "The event boundaries can differ slightly from synchronized block timings."])
+    earlier = [r for r in history if r["id"]==data["run_id"] and data["started"]<=r["at"]<data["failed"]]
+    if earlier and "gpu_wh" in earlier[-1]["resources"]:
+        observation = earlier[-1]
+        lines.append(f"The last archived pre-failure sample at {observation['at']} measured "
+                     f"{observation['resources']['gpu_wh']:.4f} Wh of cumulative whole-GPU energy. "
+                     "It omits the remainder of that process. The meter starts again after a restart. "
+                     "The last worker's estimate alone understates total energy. "
+                     "[Archived readings](../../results/progress.json).")
+    return "\n\n".join(lines)

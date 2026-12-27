@@ -410,7 +410,7 @@ def manuscript(data,path,assets):
             "sequence. No independent replication or strength estimate follows [20][28].",8.7,color=MUTED)
         p.head("Elapsed time and limits",12)
         p.p(f"Time from the last successful save to the failed write was {d['discarded_seconds']:.1f} s. "
-            f"Reader and worker restart took another {d['gap_seconds']+d['reload_seconds']:.1f} s. "
+            f"The interruption and reload took another {d['gap_seconds']+d['reload_seconds']:.1f} s. "
             f"The repeated work took {d['repeat_seconds']:.1f} s and is included once in retained training. "
             "Resource readings reset at restart. Neither the failed write nor the numerical differences "
             "can be attributed to a specific cause from this one observation [28].",9.5)
