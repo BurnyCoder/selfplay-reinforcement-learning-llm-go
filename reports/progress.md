@@ -29,6 +29,8 @@ In the first 4 pilot blocks, 16,746 of 50,956 repeat predictions differed from t
 
 A checkpoint write failed in block 2 of dev-pilot-post-A-02. We repeated 48 updates on the same positions in the same order. The highest-scoring legal move differed on 96 of 3,072 positions (3.125%). Only the resumed updates feed the next player. This measures sensitivity during training. [Restart analysis and time cost](reviews/08-recovery.md).
 
+The initial post-trained player met the fixed-batch criteria after 128 updates on 4 positions. The largest policy KL was 5.801e-05 nats and the largest absolute outcome error was 0.0003008. These positions were used for training. The test measures memorization. [Fixed-batch diagnostic](experiments/fixed-batch/experiment.md).
+
 [Checkpoint matches by opening, color and mode](experiments/head-to-head/experiment.md) · [Interpretation](experiments/head-to-head/learnings.md).
 <!-- end status -->
 
@@ -69,6 +71,10 @@ The [public snapshot](../results/progress.json) records the current checkpoint, 
 ### 27 December 2026 · Matched opponents and direct checkpoint comparison
 
 The [fixed opponents](experiments/dev-pilot-post-A-02/experiment.md#matched-evaluation) left both players at the bottom of the primary panel. The separate [head-to-head matches](experiments/head-to-head/experiment.md) favored the original checkpoint in both modes. The decrease in [self-play loss](experiments/dev-pilot-post-A-02/experiment.md#fitting-the-policy-and-value) did not predict an improvement here. [Independent review](reviews/dev-pair-post-A-02.md) · [Interactive results](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#headToHead). The next check isolates fitting a small fixed sample before changing the starting decoder.
+
+### 27 December 2026 · Fixed training examples
+
+The [memorization check](experiments/fixed-batch/experiment.md) met the [criteria set before training](reviews/07-fixed-batch.md). This rules out a complete failure to fit the selected training examples. It does not show generalization to other positions. The [independent review](reviews/dev-fit-post-A-02.md) describes the source games and the limits of this check. The separate Base run starts from the original Base release, with new Go parameters and its own self-play.
 
 ## Operating history
 
