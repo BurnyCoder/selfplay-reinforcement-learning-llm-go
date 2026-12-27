@@ -459,8 +459,14 @@ function showProgress(row) {
   if(matches){
     const sample=row.matches;
     const label=row.move?.mode==="direct"?"Direct":"Search";
-    const detail=row.move?[label,row.move.checkpoint,"against "+row.move.opponent].join(" · "):"Preparing the player";
-    put("operation",sample?count(sample.completed)+" / "+count(sample.scheduled)+" matches recorded":"Preparing matches");
+    // Each event records the side that moved. Convert the initial player's move to the trained side.
+    const move=row.move;
+    const trained=move?.role==="player"?move.turn:-move?.turn;
+    const detail=move?.opponent==="start"
+      ?label+" · trained "+(trained===1?"Black":"White")+" vs initial "+(trained===1?"White":"Black")
+      :move?[label,move.checkpoint,"against "+move.opponent].join(" · "):"Preparing the player";
+    const first=move?"First batch of matches · move "+move.ply:"Preparing matches";
+    put("operation",sample?count(sample.completed)+" / "+count(sample.scheduled)+" matches recorded":first);
     put("phaseDetail",detail);
     if(sample?.games){
       track(sample.completed,sample.scheduled);
