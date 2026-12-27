@@ -80,13 +80,17 @@ These checks do not prove that the action targets are optimal, that the gradient
 
 The [pilot comparison](../reports/reviews/10-development-values.md) uses all saved self-play games in each completed block, including positions outside the optimizer sample. It uses pre-update values and the actual final results. The [checker](../src/go_study/value_check.py) also scores the first opportunity for either color to end the game with an immediate win. Replaying a different final move does not update the model or the match scores.
 
-The maintainer can run `uv run --no-sync go-study pilot-values` after any completed block and again before freezing the trained pilot. It checks the retained prefix before adding later blocks. `uv run --no-sync go-study report --screenshots` rebuilds the [comparison](../reports/experiments/dev-pilot-post-A-02/values.md), diagrams and paper from the compact evidence. The [public pilot folder](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay/tree/main/runs/dev-pilot-post-A-02) contains the completed game files, timing records, configuration and selection lists that accompany this comparison. The active block stays local. Download the matching release into a fresh directory to check the published prefix. Check out the commit linked from that release's dataset card if you are reproducing an earlier analysis.
+The maintainer can run `uv run --no-sync go-study pilot-values` after any completed block and again before freezing the trained pilot, followed by `uv run --no-sync go-study pilot-draws` for the same prefix. It checks the retained prefix before adding later blocks. `uv run --no-sync go-study report --screenshots` rebuilds the [comparison](../reports/experiments/dev-pilot-post-A-02/values.md), diagrams and paper from the compact evidence. The [public pilot folder](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay/tree/main/runs/dev-pilot-post-A-02) contains the completed game files, timing records, configuration and selection lists that accompany this comparison. The active block stays local. Download the matching release into a fresh directory to check the published prefix. Check out the commit linked from that release's dataset card if you are reproducing an earlier analysis.
 
 ```powershell
 $run = (Get-Content -Raw results/checks/pilot-values.json | ConvertFrom-Json).run_id
 uv run --no-sync hf download BurnyCoder/qwen-go-selfplay --repo-type dataset --include "runs/$run/*" --local-dir .runtime/public
 uv run --no-sync go-study pilot-values --folder ".runtime/public/runs/$run"
 ```
+
+## Drawn games
+
+Use the same downloaded pilot folder as above. Run `uv run --no-sync go-study pilot-draws --folder ".runtime/public/runs/$run"`. This independently checks the [score identity and prediction](../reports/reviews/14-drawn-games.md) against the final boards, a second scoring implementation and the sampled position identifiers. The first public [prediction](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/pull/45) separates the already visible games from later blocks of the same pilot. The command checks files and prints results without running a model.
 
 ## Repeated network predictions
 

@@ -249,6 +249,13 @@ function valueReplay(){
     put("passTotals","Pass would win in "+w.opportunities+" positions. Search tried it in "+w.visited+
       " and the player took it in "+w.played+". Ending at the first such opportunity for either color "+
       "would have changed "+(f.draw+f.loss)+" game results.");
+    const score=data.draws?.blocks[selector.selectedIndex];
+    if(score){
+      put("drawCounts","Block "+score.block+". In "+score.neither+" of "+score.draws+
+        " draws, neither side lost stones or scored any empty points. Draws supplied "+
+        score.selected_draws.toLocaleString("en")+" of "+score.selected.toLocaleString("en")+
+        " selected positions. The two counts differ because games have different lengths and positions are sampled.");
+    }
     el("passCase").hidden=!e;
     if(!e)return;
     const board=e.prompt.trim().split("\n").slice(1,-1).map(row=>row.replaceAll(" ",""));
@@ -263,6 +270,10 @@ function valueReplay(){
   selector.selectedIndex=d.blocks.length-1;
   selector.onchange();
   el("valueGraph").src="assets/values.png";
+  if(data.draws){
+    el("drawGraph").src="assets/draws.png";
+    el("drawReplay").hidden=false;
+  }
   el("valueDetails").href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/"+
     encodeURIComponent(d.run_id)+"/values.md";
   el("valueReplay").hidden=false;

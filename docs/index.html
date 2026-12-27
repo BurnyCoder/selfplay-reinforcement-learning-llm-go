@@ -124,6 +124,17 @@
         The same player can still win later.
         <a id="valueDetails">All outcomes and denominators ↗</a></p>
     </div>
+    <div id="drawReplay" class="chart" hidden>
+      <div class="kicker">Development · Final score</div>
+      <h3>Why did the games end in draws?</h3>
+      <p id="drawCounts" aria-live="polite"></p>
+      <p class="small">Change the <a href="#valueBlock">block above</a> to inspect its games and training sample.
+        The boards below always show the first recorded draw of each kind.</p>
+      <a href="assets/draws.png"><img class="diagram" id="drawGraph" loading="lazy"
+        alt="Two drawn Go games with counts of stones placed, removed, remaining and empty points awarded"></a>
+      <p class="small">A pass uses a turn without adding a stone. A draw gives both sides a value target of zero.
+        <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/14-drawn-games.md">Scoring, prediction and complete moves ↗</a></p>
+    </div>
     <div id="restart" class="chart" hidden>
       <div class="kicker">Development · Repeated training</div>
       <h3>Did the player make the same choices after a restart?</h3>

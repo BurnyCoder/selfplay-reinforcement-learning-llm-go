@@ -238,6 +238,11 @@ def dataset_card(data,revision):
         if not any(r["id"]==run for r in data["runs"]):
             analysis += (" These are completed blocks of an ongoing pilot. The weights, update trace and "
                          "evaluation games for this pilot are pending.")
+    if data.get("draws"):
+        from .draw_scores import note as draw_note
+
+        analysis += (f"\n\n{draw_note(data['draws'])} [Scoring and examples]({GIT}/blob/{revision}/"
+                     "reports/reviews/14-drawn-games.md).")
     if data.get("batches"):
         analysis += (f"\n\n[Repeated predictions and legal moves]({GIT}/blob/{revision}/reports/reviews/"
                      "13-batch-timing.md) includes a CPU replay of the archived pilot searches.")
