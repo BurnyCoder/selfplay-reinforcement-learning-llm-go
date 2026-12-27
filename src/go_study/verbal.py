@@ -5,6 +5,16 @@ from .registry import PROTOCOL
 
 CFG = tomllib.loads((PROTOCOL/"language.toml").read_text(encoding="utf-8"))
 NAME = CFG["run"]
+_CHANGES = tomllib.loads((PROTOCOL/"numbers.toml").read_text(encoding="utf-8"))
+if set(_CHANGES).intersection(CFG)!={"model","run","opening_seed"}:
+    raise ValueError("The written score interface cannot change the search or training settings")
+NUMBERS = CFG | _CHANGES
+DIGIT_RUN = NUMBERS["run"]
+
+
+def settings(run):
+    """Select by immutable run identity, with no process-wide mutation on the second experiment."""
+    return {NAME:CFG,DIGIT_RUN:NUMBERS}[run]
 
 
 def compare():
