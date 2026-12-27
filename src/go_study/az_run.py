@@ -32,6 +32,7 @@ def example(state,d,move,winner):
 
 def language_probe(player,spec,states):
     """A fresh batch in both processes checks text, numeric outputs and complete visit counts."""
+    player.answers = None
     player.memo.clear()
     seeds = [stable_seed(spec.job.seed,"reload",i) for i in range(len(states))]
     choices = choose(states,player.predict,seeds,"alphazero",train=False,trials=spec.trials)
@@ -150,6 +151,7 @@ def play_evaluation(spec,space):
                 raise ValueError("Unpublished export")
             player = LanguagePlayer(spec,log)
             player.reload(space.weights(checkpoint))
+            player.enable_recovery(space.work/"evaluation-replies")
             players[checkpoint] = player.requires_grad_(False)
         panels = matches(spec,space,log,players,weights)
         effects = {k:replace_reasons(p,space.raw,k,log) for k,p in players.items()}
