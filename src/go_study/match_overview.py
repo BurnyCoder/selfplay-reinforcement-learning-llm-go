@@ -22,11 +22,11 @@ def rows(data):
             f"{first['training']['updates']} so far" if first else "Pending")
         def result(name,panels=panels):
             return record(panels[name]["scores"]) if name in panels else "Pending"
-        out.append(dict(label=title,updates=updates,search=result("primary"),direct="—",
-                        start_uniform=result("uniform-start"),uniform=result("uniform-final"),url=link(run)))
+        out.append({"label":title,"updates":updates,"search":result("primary"),"direct":"—",
+                    "start_uniform":result("uniform-start"),"uniform":result("uniform-final"),"url":link(run)})
         if "repeat" in panels:
-            out.append(dict(label=title+" (repeat)",updates=updates,search=result("repeat"),direct="—",
-                            start_uniform="—",uniform="—",url=link(run)))
+            out.append({"label":title+" (repeat)","updates":updates,"search":result("repeat"),"direct":"—",
+                        "start_uniform":"—","uniform":"—","url":link(run)})
     if not data.get("duel"):
         return out
     # Link controls only to an identical trained export. A first-block checkpoint is not final.
@@ -40,9 +40,9 @@ def rows(data):
         if (pilot or (match["checkpoint"]=="final" and not match["repeat"])) and source.get("evaluation"):
             scores = source["evaluation"]["scores"]["puct"]
             bot = tuple(record(scores[k]["opponents"]["uniform"]) for k in ("start","final"))
-        out.append(dict(label=label,updates=match.get("updates",source["updates"]),search=record(match["scores"]["puct"]),
-                        direct=record(match["scores"]["direct"]),start_uniform=bot[0],uniform=bot[1],
-                        url=f"{GIT}/blob/main/reports/experiments/{folder}/experiment.md"))
+        out.append({"label":label,"updates":match.get("updates",source["updates"]),"search":record(match["scores"]["puct"]),
+                    "direct":record(match["scores"]["direct"]),"start_uniform":bot[0],"uniform":bot[1],
+                    "url":f"{GIT}/blob/main/reports/experiments/{folder}/experiment.md"})
     return out
 
 
