@@ -5,11 +5,11 @@
 <!-- begin status -->
 **0/180 study runs evaluated** · 0/60 initial · 0/120 deferred · 0 study models trained · 180 evaluations outstanding · 2 development runs trained.
 
-Latest record **dev-pilot-post-A-02**. It completed 1,728 games and 768 optimizer updates in 334.4 minutes of recorded block time. Match evaluation is pending. This is development evidence only.
+Latest record **dev-pilot-post-A-02**. It completed 1,728 games and 768 optimizer updates in 334.4 minutes of recorded block time. Verified match scores are pending. This is development evidence only.
 
-**Last operational snapshot** · 2026-12-27 05:21:22 UTC · dev-pilot-post-A-02 · 9×9 PUCT evaluation, 16/192 games recorded · in progress.
+**Last operational snapshot** · 2026-12-27 05:45:44 UTC · dev-pilot-post-A-02 · 9×9 PUCT evaluation, final checkpoint vs uct, 56/192 games recorded · in progress. At 38.3 min in this process, GPU 18%, VRAM 2402.2 MiB, CPU 36.7%, system RAM 20.772 GiB.
 
-Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions.
+**Time estimate** · Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions.
 
 These readings cover the last training process only. Earlier intervals and work lost to a checkpoint failure are separate. Sampled peaks for dev-pilot-post-A-02 on the local GPU process interval include GPU % 97, VRAM MiB 4186.0, CPU % 79.1, system RAM GiB 21.058, process GiB 2.565, GPU W 61.339. Estimated whole-GPU energy 227.9794 Wh. Electricity cost unknown without a tariff. These readings include other GPU use and exclude CPU energy. No cloud job was billed.
 
@@ -56,6 +56,10 @@ After a [checkpoint write failure](reviews/08-recovery.md), the pilot resumed fr
 
 The [post-trained pilot](reviews/dev-pilot-post-A-02.md) completed the full self-play schedule. Its [starting, first-block and final weights](https://huggingface.co/BurnyCoder/qwen-go-selfplay-dev-post-a/tree/a05f74d3275155658f25f36a9abde421c5746849/dev-pilot-post-A-02) and [training records](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay/tree/7d8d2adffc635111df073ae2df51c3b9c5864522/runs/dev-pilot-post-A-02) were public before matches began. Replaying those public files reproduced the [loss audit](../docs/audit.md), [restart comparison](reviews/08-recovery.md), [opening visits](experiments/dev-pilot-post-A-02/search.md) and [draw analysis](reviews/14-drawn-games.md). The [evaluation](../src/go_study/evaluation.py) started with search enabled on the starting player. Check the live worker every few minutes during long games. The [pass and duration analysis](reviews/15-early-passes.md) keeps both colors visible. Complete, verified matches precede the [fixed-batch diagnostic](reviews/07-fixed-batch.md) and then the [Base comparison](runs.md#development-before-the-study-lock).
 
+### 27 December 2026 · Reading a partial evaluation
+
+The [public snapshot](../results/progress.json) records the current checkpoint, opponent, batch completion count, sample time and device readings. Partial batches supply no public score. The [live monitor](../docs/reproduce.md) follows the local journal between releases. The [two evaluation time scenarios](../docs/audit.md#time-and-resource-estimates) use complete pilot timings and account for the extra interim checks in the [register](../protocol/jobs.csv). The [tests](../results/checks/public-progress-tests.json) cover missing timings, incomplete releases and the mobile display.
+
 ## Operating history
 
 [Recorded snapshots](../results/progress.json) · [Capture and estimates](../src/go_study/progress.py) · [Local monitor](../docs/reproduce.md#local-dashboard)
@@ -65,6 +69,8 @@ These are dated observations of the worker. They exclude scores, targets and gam
 <!-- begin history -->
 | Observation (UTC) | Elapsed min | GPU % | GPU W | GPU Wh | VRAM MiB | Peak MiB | CPU % | RAM GiB |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2026-12-27 05:45:44 UTC · dev-pilot-post-A-02 · 9×9 PUCT evaluation, final checkpoint vs uct, 56/192 games recorded · in progress. | 38.3 | 18 | 35.064 | 24.0291 | 2402.2 | 2402.2 | 36.7 | 20.772 |
+| 2026-12-27 05:44:06 UTC · dev-pilot-post-A-02 · 9×9 PUCT evaluation, final checkpoint vs tactical, 48/192 games recorded · in progress. | 36.7 | 7 | 25.623 | 22.9475 | 2402.2 | 2402.2 | 30.5 | 20.26 |
 | 2026-12-27 05:21:22 UTC · dev-pilot-post-A-02 · 9×9 PUCT evaluation, 16/192 games recorded · in progress. | 14.0 | 16 | 32.324 | 8.6036 | 2181.1 | 2181.1 | 27.8 | 19.4 |
 | 2026-12-27 04:58:35 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 16/16 blocks saved, 768/768 optimizer updates · finished. | 281.2 | 12 | 33.892 | 228.0723 | 2139.1 | 4186.0 | 36.8 | 19.717 |
 | 2026-12-27 03:45:19 UTC · dev-pilot-post-A-02 · 9×9 training with 16-simulation search, 12/16 blocks saved, 576/768 optimizer updates, 392 collected for a 3,072-position sample in this block · in progress. | 207.9 | 94 | 59.153 | 168.1402 | 4175.1 | 4186.0 | 31.8 | 19.586 |
