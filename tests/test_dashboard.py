@@ -283,6 +283,32 @@ def test_paired_move_and_score_labels_change_together(tmp_path):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
+def test_show_capture_without_changing_the_actual_outcome(tmp_path):
+    """Mark a one-move alternative explicitly and keep its missing search value unknown."""
+    action = {"name":"D1","p":.1,"visits":16,"q":-.2,"action":3,"stones":0}
+    alt = {"name":"B1","p":.05,"visits":0,"q":None,"action":1,"stones":1}
+    r = {"opening":1,"color":"Black","ply":3,"length":5,"margin":-8,"outcome":"loss",
+         "board":["......."]*5+["X......","O......"],"counts":[0]*3+[16]+[0]*46,
+         "actual":["......."]*5+["X......","O..X..."],"alternative":["......."]*5+["X......",".X....."],
+         "capture":alt,"played":action,"value":.4,"prompt":"fixture input"}
+    d = {"id":"fixture","label":"Test","captures":{"examples":{"loss":r}}}
+    with viewer(tmp_path/"absent.json",public=True) as page:
+        page.wait_for_function("() => typeof data !== 'undefined' && data?.counts")
+        page.evaluate("d=>captureReplay([d])",d)
+        expect(page.locator("#captureReplay")).to_be_visible()
+        expect(page.locator("#captureAction")).to_contain_text("D1")
+        expect(page.locator("#captureResult")).to_contain_text("lost by 8")
+        page.select_option("#captureView","alternative")
+        expect(page.locator("#captureAction")).to_contain_text("B1")
+        expect(page.locator("#captureAction")).to_contain_text("no return estimate")
+        expect(page.locator("#captureResult")).to_contain_text("lost by 8")
+        expect(page.locator("#captureReplay svg")).to_have_count(2)
+        expect(page.locator("#capturePrompt")).to_have_text("fixture input")
+        page.evaluate("captureReplay([])")
+        expect(page.locator("#captureReplay")).to_be_hidden()
+        expect(page.locator("#captureReplay svg")).to_have_count(0)
+
+
 def test_published_view_uses_only_recorded_data(tmp_path):
     """The reproducible screenshots must not reflect the private training stream."""
     from go_study.records import read_json
