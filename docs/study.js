@@ -543,6 +543,24 @@ function showPair(d){
 }
 
 function populate(){
+  if(data.primary_status)put("primaryStatus",data.primary_status);
+  if(data.az){
+    const box=el("primaryExamples");
+    for(const x of Object.values(data.az.observed.examples)){
+      const sample=make("article"),score=x.reward===1?"Win":x.reward===-1?"Loss":"Draw";
+      const cap=x.stop==="limit"?" … [token limit]":"";
+      sample.append(make("h3",score+" for the mover · turn "+x.ply),
+        make("p","Qwen · “"+x.reason.trim()+cap+"”"),
+        make("p","Favorite "+x.favorite+" · value "+sign(x.value,3)+". Search played "+x.token.trim()+
+          " ("+x.action+") with "+x.visits[x.move]+" / "+x.visits.reduce((a,b)=>a+b,0)+" visits."));
+      const detail=make("details");
+      detail.append(make("summary","Prompt and full prediction"),make("pre",x.prompt+"\n"+JSON.stringify(
+        {reason:x.reason,outcome:x.wdl,policy:x.policy,visits:x.visits},null,2)));
+      sample.append(detail);
+      box.append(sample);
+    }
+    box.hidden=false;
+  }
   const c=data.counts,d=data.assessment.decisions["base-A"];
   put("completed",c.evaluated);put("denominator","/ "+c.jobs);
   el("progress").max=c.jobs;el("progress").value=c.evaluated;

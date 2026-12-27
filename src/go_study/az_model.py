@@ -61,7 +61,7 @@ class LanguagePlayer(Player):
 
     def __init__(self, spec, log, device="cuda"):
         nn.Module.__init__(self)
-        if spec != specification():
+        if spec != specification() or CFG["optimizer"]!="AdamW" or spec.job.update!="lora":
             raise ValueError("Primary run differs from the declared configuration")
         self.job, self.size, self.device, self.log = spec.job, spec.size, torch.device(device), log
         self.graphs = self.policy = self.value = None
@@ -81,13 +81,6 @@ class LanguagePlayer(Player):
                  parameters=sum(p.numel() for p in self.parameters()), trainable_names=list(self.learnable()),
                  trainable=sum(p.numel() for p in self.learnable().values()),
                  move_tokens=self.codec.moves, outcome_tokens=self.codec.outcomes, backend=str(self.device))
-
-    def optimizer(self, offload=False):
-        """Momentum SGD with coupled half-squared L2 on adapters, following the Go pseudocode."""
-        if offload:
-            raise ValueError("This actor keeps its momentum on the local device")
-        return torch.optim.SGD(list(self.learnable().values()),lr=CFG["learning_rate"],
-                               momentum=CFG["momentum"],weight_decay=CFG["weight_decay"])
 
     def restore(self, weights, export=False):
         self.memo.clear()

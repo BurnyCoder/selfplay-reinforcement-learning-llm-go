@@ -123,8 +123,15 @@ def play(run,name,moves):
                      moves=actual["search_moves"],visits=actual["visits"])
             if not moves:
                 # The exact batch and random tie stream of the published empty-board example.
+                info = {}
+                if run==NAME:
+                    from .az_tokens import point as sgf_point
+
+                    info = {"reason":actual["reasons"][0],"policy":actual["policy"][0],"wdl":actual["wdl"][0],
+                            "token":" "+sgf_point(actual["search_moves"][0])}
                 log.emit("complete",action=coordinate(spec.size,actual["search_moves"][0]),
-                         prompt=state.prompt,visits=actual["visits"][0],value=actual["values"][0])
+                         prompt=actual["prompts"][0] if info else state.prompt,visits=actual["visits"][0],
+                         value=actual["values"][0],**info)
                 return
         seed = stable_seed(job.seed,"public",state.moves)
         mode = "alphazero" if run==NAME else "puct"

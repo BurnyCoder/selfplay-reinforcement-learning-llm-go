@@ -14,6 +14,7 @@ from pathlib import PurePosixPath
 
 from huggingface_hub import CommitOperationAdd, HfApi
 
+from . import az_report
 from .encoding import snapshot
 from .records import now, read_json, write_json
 from .registry import DATA, DESIGN, LOCAL, RESULTS, ROOT, digest
@@ -204,6 +205,8 @@ def challenge_files(rows,run,root=LOCAL):
 def raw_files(run):
     """No logs or recovery files. Recursively importing the entire work directory is forbidden."""
     folder = LOCAL/run
+    if run==az_report.NAME:
+        return az_report.files(read_json(az_report.RESULT),folder)
     record = read_json(RESULTS/"runs"/(run+".json"))
     include = {k+".json" for k in ("config","model","training","reload")}
     for row in record["training"]["blocks"]:
@@ -332,9 +335,10 @@ def model_files(run,data,revision):
     from .public_player import repository
     from .training import Workspace
 
-    record = read_json(RESULTS/"runs"/f"{run}.json")
+    language = run==az_report.NAME
+    record = read_json(az_report.RESULT if language else RESULTS/"runs"/f"{run}.json")
     job = record["config"]["job"]
-    item = next(x for x in data["runs"] if x["id"]==run)
+    item = data["az"] if language else next(x for x in data["runs"] if x["id"]==run)
     start,arm = job["start"],job["arm"]
     kind = "dev" if not job["band"] else "study"
     repo = repository(job)
@@ -351,6 +355,11 @@ def model_files(run,data,revision):
         if digest(file)!=sha:
             raise ValueError(f"Unverified export {name}")
         files[f"{run}/{name}.safetensors"] = file
+    if language:
+        if item!=record:
+            raise ValueError("Rebuild the public language summary")
+        files["README.md"] = az_report.card(record,revision).encode()
+        return repo,files
     additional = ""
     if data.get("fit") and (kind,start,arm)==("dev","post","A"):
         from .fit_check import RESULT, verify
@@ -438,8 +447,8 @@ def publish(stage,run=None):
     if (b:=data.get("batches")) and (run is None or run==b["run_id"]):
         files.update(batch_files(data))
     if run:
-        info = next(x for x in data["runs"] if x["id"]==run)
-        if (stage=="evaluated") != bool(info["evaluation"]):
+        info = data["az"] if run==az_report.NAME else next(x for x in data["runs"] if x["id"]==run)
+        if (stage=="evaluated") != bool(info.get("evaluation")):
             raise ValueError("Run status differs")
         files.update(raw_files(run))
         files.update(challenge_files(data.get("challenges",[]),run))

@@ -9,17 +9,16 @@ import torch
 from . import audit
 from .az_match import ORDER, difference, matches, played, qualify
 from .az_model import LanguagePlayer, request, specification, verify_decision
+from .az_report import RESULT, names
 from .az_tokens import Codec
 from .go import State, coordinate, verify_replay
 from .phases import require_release, train
 from .records import Journal, now, read_json, read_lines, write_json
-from .registry import RESULTS, digest, stable_seed
+from .registry import digest, stable_seed
 from .rollout import game_id, record
 from .search import choose, softmax
 from .training import BATCH, Workspace
 from .verbal import CFG, NAME
-
-RESULT = RESULTS/"language"/(NAME+".json")
 
 
 def example(state,d,move,winner):
@@ -199,13 +198,7 @@ def freeze(spec,space,*,verify_only=False):
     if (raw/"evaluation.json").exists():
         data["evaluation"] = read_json(raw/"evaluation.json")
         verify_evaluation(spec,raw,codec,data["evaluation"],check["exports"])
-    names = ["config.json","model.json","training.json","reload.json","updates.jsonl.zst"]
-    for b in range(1,spec.blocks+1):
-        names.extend([f"blocks/{b:02d}.jsonl.zst",f"blocks/{b:02d}.selection.json",f"timing-{b:02d}.json"])
-    if "evaluation" in data:
-        names.extend(["evaluation.json","start-reasons.json","final-reasons.json"])
-        names.extend(key+".jsonl.zst" for key in data["evaluation"]["panels"])
-    data["files"] = {name:digest(raw/name) for name in names}
+    data["files"] = {name:digest(raw/name) for name in names(data)}
     if verify_only:
         if data!=reference:
             raise ValueError("Public evidence mismatch")

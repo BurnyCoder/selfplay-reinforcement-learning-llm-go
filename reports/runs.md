@@ -39,14 +39,16 @@ The [language probe](reviews/27-language-probe.md) compares the starting, first-
 | Second interface | Fresh post-trained Qwen and LoRA. Generate a numeric token for each move score and for the value after the reason | Compare with its own start under the same search and with uniform play. [Plan](language-protocol.md#second-interface-written-numbers). |
 | Later | Additional seeds and a matched no-reason ablation, Base comparison, outstanding earlier tests | Keep all comparisons separate from the [original matrix](../protocol/jobs.csv). |
 
-[Search, inference and training](reviews/30-alphazero.md) follow the AlphaZero equations and sampling schedule. Train on complete positions from the cumulative replay buffer with momentum SGD. Search adds root noise only during self-play. Draw from visits for the first 30 plies of self-play. All subsequent actions and every match action maximize visits. [Commands and restart procedure](../docs/reproduce.md#primary-language-player).
+[Search, inference and training](reviews/30-alphazero.md) follow the AlphaZero equations and sampling schedule. Train on complete positions from the cumulative replay buffer with [AdamW](language-protocol.md#training-and-evaluation-commitments) on LoRA. Search adds root noise only during self-play. Draw from visits for the first 30 plies of self-play. All subsequent actions and every match action maximize visits. [Commands and restart procedure](../docs/reproduce.md#primary-language-player).
 
 The first run uses the local GPU. There is no cloud rental. Measure time, energy, utilization and memory for this architecture directly. Prior estimates for numerical players omit the cost of generating text. Check the [live dashboard](../docs/reproduce.md) during training and verify the completed exports before evaluation.
 
 ## Latest verified results
 
 <!-- begin status -->
-**Primary experiment** · Qwen fills the role of AlphaZero’s network. After a short English reason, Qwen’s own vocabulary gives a legal policy and a value for the mover. MCTS selects one move. Only LoRA learns from root visits and game outcomes. First use the probabilities of Qwen tokens, then test a second player that writes numeric scores and a value in tokens. Can it beat uniform random play before Go training? Can reinforcement learning make it beat its own starting checkpoint with equal search on both sides? Test both colors and repeat the first searched majority on new openings. [Language experiment](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/runs.md#one-reason-and-one-move) · [Head-to-head schedule](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/runs.md#head-to-head-priority)
+**Primary experiment** · Qwen fills the role of AlphaZero’s network. After a short English reason, Qwen’s own vocabulary gives a legal policy and a value for the mover. MCTS selects one move. AdamW updates only LoRA from root visits and game outcomes. First use the probabilities of Qwen tokens, then test a second player that writes numeric scores and a value in tokens. Can it beat uniform random play before Go training? Can reinforcement learning make it beat its own starting checkpoint with equal search on both sides? Test both colors and repeat the first searched majority on new openings. [Language experiment](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/runs.md#one-reason-and-one-move) · [Head-to-head schedule](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/runs.md#head-to-head-priority)
+
+**Primary language experiment · training and matched results pending.** [Evidence](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-language-post-L-02/experiment.md)
 
 **Latest head-to-head** · Base, first block against its own start. Wins/draws/losses with search 11/0/21 (34.38% of points), without search 1/0/31 (3.12%). No searched majority for a trained player in the completed follow-ups.
 
@@ -73,6 +75,8 @@ Wins, draws and losses refer to the trained player. A draw earns half a point. E
 | Trained checkpoint | Updates | Searched W/D/L | Points | Direct W/D/L | Points |
 |---|---:|---:|---:|---:|---:|
 | [Base, first block](experiments/dev-match-base/experiment.md) | 48 | 11/0/21 | 11/32 | 1/0/31 | 1/32 |
+
+[Primary language player](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-language-post-L-02/experiment.md) · Primary language experiment · training and matched results pending.
 
 5/9 answers gave one legal move in the required format. 0/9 matched the move played. 2/9 reached the token limit. These selected examples measure neither playing strength nor the accuracy of the prose. [Language probe](experiments/dev-language-probe-post-A-02/experiment.md).
 

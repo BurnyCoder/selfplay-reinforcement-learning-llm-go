@@ -1,0 +1,193 @@
+"""One record for the primary player, separate from the original study matrix."""
+from statistics import mean
+
+from .registry import DESIGN, RESULTS, digest
+from .verbal import CFG, NAME
+
+RESULT = RESULTS/"language"/(NAME+".json")
+GIT = "https://github.com/"+DESIGN["github"]
+HUB = "https://huggingface.co/datasets/"+DESIGN["hub"]+"/tree/main/runs/"+NAME
+LINK = GIT+"/blob/main/reports/experiments/"+NAME+"/experiment.md"
+EVIDENCE = GIT+"/blob/main/results/language/"+NAME+".json"
+
+
+def names(row):
+    """The verifier and publisher share an explicit allowlist. No logs or recovery files."""
+    yield from ("config.json","model.json","training.json","reload.json","updates.jsonl.zst")
+    for b in range(1,CFG["blocks"]+1):
+        yield from (f"blocks/{b:02d}.jsonl.zst",f"blocks/{b:02d}.selection.json",f"timing-{b:02d}.json")
+    if "evaluation" in row:
+        yield from ("evaluation.json","start-reasons.json","final-reasons.json")
+        for key in ("primary","repeat","uniform-start","uniform-final"):
+            if key!="repeat" or key in row["evaluation"]["panels"]:
+                yield key+".jsonl.zst"
+
+
+def files(row,folder):
+    """Check release bytes against the frozen manifest immediately before upload."""
+    if set(names(row))!=set(row["files"]):
+        raise ValueError("Unexpected language release files")
+    result = {}
+    for name,expected in row["files"].items():
+        path = folder/name
+        if not path.resolve().is_relative_to(folder.resolve()) or path.is_symlink() or digest(path)!=expected:
+            raise ValueError("Changed language release file")
+        result["runs/"+NAME+"/"+name] = path
+    return result
+
+
+def note(row):
+    """Show the actual training stage and the preregistered decision, including negative outcomes."""
+    if not row:
+        return "Primary language experiment · training and matched results pending."
+    rows = row["observed"]["blocks"]
+    text = (f"Qwen with a reason before search · {sum(b['games'] for b in rows):,} self-play games, "
+            f"{sum(b['positions'] for b in rows):,} positions and {row['training']['updates']:,} LoRA updates.")
+    if "evaluation" not in row:
+        return text+" Equal-search matches and uniform-random comparisons pending."
+    panels = row["evaluation"]["panels"]
+    def won(r):
+        return r["wins"]*2>r["games"]
+    first = panels["primary"]["scores"]
+    if won(first)!=("repeat" in panels):
+        raise ValueError("Unjustified reserve decision")
+    for key,label in (("primary","Final vs start"),("repeat","Reserved openings"),
+                      ("uniform-start","Start vs uniform"),("uniform-final","Final vs uniform")):
+        if key in panels:
+            s = panels[key]["scores"]
+            text += f" {label} {s['wins']}W / {s['draws']}D / {s['losses']}L."
+    if not won(first):
+        return text+" No majority. Reserve unused."
+    return text+(" Two searched majorities on this trajectory." if won(panels["repeat"]["scores"])
+                 else " No majority on the repeat.")
+
+
+def example(x,full=False):
+    """Quote the exact pre-search text. Keep the final score separate from the search choice."""
+    result = {1:"win",0:"draw",-1:"loss"}[x["reward"]]
+    prompt = "\n\n```text\n"+x["prompt"]+"\n```" if full else ""
+    cap = " (token limit)" if x["stop"]=="limit" else ""
+    return (f"**Eventual {result} for the mover** · `{x['game']}`, turn {x['ply']}."+prompt+
+            f"\n\nQwen before search · `{x['reason']}`{cap}. Favorite move {x['favorite']}. "
+            f"Win / draw / loss " + " / ".join(f"{p:.2%}" for p in x["wdl"])+
+            f". Value {x['value']:+.3f}. Search chose `{x['token']}` ({x['action']}) with "
+            f"{x['visits'][x['move']]}/{sum(x['visits'])} visits and {x['policy'][x['move']]:.2%} prior probability.")
+
+
+def brief(row):
+    """Use the first available example of each outcome, irrespective of how well it reads."""
+    text = "**"+note(row)+"**"
+    if row:
+        text += "\n\n"+"\n\n".join(example(x) for x in row["observed"]["examples"].values())
+        text += (f"\n\nFirst nonempty position per mover result in the last self-play block. "
+                 f"The result does not grade the reason or isolate the effect of this move. "
+                 f"[Inputs and measurements]({LINK}) · [All probabilities and visits]({EVIDENCE}) · "
+                 f"[Adapters](https://huggingface.co/{CFG['model']})")
+    return text
+
+
+def card(row,revision):
+    """Publish the exact label space, release identity and examples with the LoRA exports."""
+    examples = "\n\n".join(example(x,True) for x in row["observed"]["examples"].values())
+    return f"""---
+license: apache-2.0
+base_model: {DESIGN["post"]["id"]}
+datasets:
+- {DESIGN["hub"]}
+tags:
+- go
+- lora
+- reinforcement-learning
+---
+
+# Qwen as the policy and value network for Go
+
+{note(row)}
+
+These are rank-{DESIGN["training"]["rank"]} LoRA tensors for [the pinned decoder](https://huggingface.co/{DESIGN["post"]["id"]}/tree/{CFG["revision"]}). The [custom loader]({GIT}/blob/{revision}/src/go_study/public_player.py) checks the selected export against its digest. After [setup]({GIT}/blob/{revision}/docs/reproduce.md) run `uv run --no-sync go-study play {NAME} --checkpoint final`. The other exports are `start` and `first`.
+
+One constrained English reason precedes two token distributions. Root visits train the policy. Win minus loss predicts the signed game result. Search selects one move. Only the adapters learn, using [AdamW](https://docs.pytorch.org/docs/2.16/generated/torch.optim.AdamW.html). No expert or prose labels are used. Single-seed development evidence cannot establish strength across seeds or the truth of the generated text.
+
+[Method]({GIT}/blob/{revision}/reports/language-protocol.md) · [Raw games]({HUB}) · [Results and complete output distributions]({GIT}/blob/{revision}/results/language/{NAME}.json)
+
+## Recorded self-play
+
+These are the first nonempty positions for each available mover outcome in the final block. These games were used for training.
+
+{examples}
+"""
+
+
+def evaluation(ev):
+    """Report points alongside the distinct outright-win decision rule."""
+    text = ["## Paired matches","",("| Comparison | Games | Wins / draws / losses | Points as Black / White | "
+            "Point rate and 95% interval | Removing overlapping pairs |"),
+            "|---|---:|---|---|---|---|"]
+    for key,panel in ev["panels"].items():
+        s,r = panel["scores"],panel["sensitivity"]
+        lo,hi = s["interval"]
+        text.append(f"| {key} | {s['games']} | {s['wins']} / {s['draws']} / {s['losses']} | "
+                    f"{s['black']:g} / {s['white']:g} | {s['points']/s['games']:.1%} [{lo:.1%}, {hi:.1%}] | "
+                    f"{r['points']:g} points in {r['games']} games |")
+    d = ev["difference"]
+    lo,hi = d["interval"]
+    text.extend(["",(f"Final minus start against uniform, in percentage points, {100*d['change']:+.2f} "
+                 f"[{100*lo:+.2f}, {100*hi:+.2f}]. Intervals resample openings within depth, retaining both colors. "
+                 "They describe these opening samples only. A draw earns half a point."),"","## Reason replacement"])
+    for k,r in ev["reason_effect"].items():
+        text.extend(["",(f"**{k}** · On {r['positions']} fixed Black positions, {r['changed_text']} donor reasons "
+                     f"differed. The top policy choice changed {r['changed_top']} times. Mean total variation "
+                     f"distance was {r['mean_tv']:.5f} and mean absolute value shift was "
+                     f"{r['mean_absolute_value_change']:.5f}.")])
+    return "\n".join(text)
+
+
+def write(row,folder):
+    """Use the same measurements for the experiment index, detailed record and lessons."""
+    from .reports import resources, save
+
+    links = ("[Protocol](../../language-protocol.md) · [Implementation check](../../reviews/30-alphazero.md) · "
+             "[Settings](../../../protocol/language.toml)")
+    lesson = ("An earlier player with two extra Go heads lost every searched game against its start "
+              "in the [first comparison](../head-to-head/experiment.md). We therefore test a player "
+              "using only the existing vocabulary. The [separate chat probe](../dev-language-probe-post-A-02/experiment.md) "
+              "motivates recording the actual pre-search reason and all outcomes, including truncated answers.")
+    parts = ["# Qwen token probabilities in AlphaZero self-play",links,note(row),
+             ("Use the released post-trained decoder and a fresh adapter. Every self-play decision for both "
+             "colors uses search. AdamW updates LoRA. The [design](../../language-protocol.md) fixes the update schedule, signs, "
+             "batch floor, opening separation, decision rule and comparison with uniform legal play.")]
+    if row:
+        trace = row["audit"]["replay"]
+        parts.extend([(f"[Frozen record]({EVIDENCE}) · [Raw data]({HUB}) · "
+                      f"[Weights](https://huggingface.co/{CFG['model']})"),
+                      (f"Retained training took {row['training']['seconds']/60:.2f} minutes. "
+                      f"The independent CPU loss replay used {trace['examples']:,} examples over "
+                      f"{trace['steps']} updates. Maximum absolute error {trace['maximum_error']:.3g}."),
+                      "## Training",training_table(row)])
+        for k in ("training","evaluation"):
+            if k in row:
+                if k=="evaluation":
+                    parts.append(evaluation(row[k]))
+                parts.append(resources({"id":NAME+" "+k,"resources":row[k]["resources"]}))
+        rows = row["observed"]["blocks"]
+        lesson += (f"\n\n{sum(r['truncated'] for r in rows):,} of {sum(r['positions'] for r in rows):,} "
+                   "root responses hit the length limit. A completed sentence or a win alone cannot "
+                   "show that an explanation was correct. [See the examples](experiment.md#examples).")
+        parts.extend(["## Examples","First nonempty position per mover outcome from the last block."])
+        parts.extend(example(x,True) for x in row["observed"]["examples"].values())
+    save(folder/"experiment.md","\n\n".join(parts))
+    save(folder/"learnings.md","# What the language experiment tests\n\n"+note(row)+"\n\n"+lesson+"\n\n"+links)
+
+
+def training_table(row):
+    """Summarize every block, with separate data losses and move diversity."""
+    lines = [("| Block | Games | Positions | Black / draw / White | Passes | Mean prior on pass | Visited moves "
+             "| Reasons / truncated | Policy loss | Value MSE |"),
+             "|---:|---:|---:|---|---:|---:|---:|---|---:|---:|"]
+    for x in row["observed"]["blocks"]:
+        metrics = [m for m in row["training"]["metrics"] if m["block"]==x["block"]]
+        lines.append(f"| {x['block']} | {x['games']} | {x['positions']:,} | {x['black']} / {x['draw']} / "
+                     f"{x['white']} | {x['passes']} | {x['pass_probability']:.2%} | {x['distinct']:.2f} | "
+                     f"{x['distinct_reasons']} / {x['truncated']} | {mean(m['policy'] for m in metrics):.4f} | "
+                     f"{mean(m['value_mse'] for m in metrics):.4f} |")
+    return "\n".join(lines)+"\n\nThe table counts distinct reasons and truncated responses. Visited moves is a mean per root."
