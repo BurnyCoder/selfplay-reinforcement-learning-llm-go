@@ -197,7 +197,8 @@ class Runner:
             c["metrics"].append(stats)
             self.log.emit("update", **stats, blocks=spec.blocks)
             self.tick("update")
-        if b == 1 and self.job.arm in "ABCDEFL" and self.job.start != "random":
+        # Both language interfaces need distinct start, first-block and final exports.
+        if b==1 and (self.job.arm in "ABCDEF" or self.job.output=="language") and self.job.start!="random":
             self.player.export(self.space.weights("first"))
         if b == spec.blocks:
             self.player.export(self.space.weights("final"))
