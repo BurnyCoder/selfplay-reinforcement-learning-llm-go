@@ -102,7 +102,7 @@ class Grammar:
         starts = sorted(i for k,i in vocab.items() if re.fullmatch("Ġ[A-Za-z]+",k))
         self.start = Step("reason",tuple(starts))
         self.body = Step("reason",tuple(words))
-        self.end = Step("reason",tuple([*words,self.period,single(",")]))
+        self.end = Step("reason",(*words,self.period,single(",")))
         self.allowed = {id(step):frozenset(step.ids) for step in (self.start,self.body,self.end)}
 
     def next(self,tokens,opts):

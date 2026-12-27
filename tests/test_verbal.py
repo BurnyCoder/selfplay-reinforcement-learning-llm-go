@@ -79,7 +79,7 @@ def test_one_actual_action_with_visible_prefix_and_no_future_result():
 
 
 def test_grammar_bans_a_second_move_and_forces_only_the_separator():
-    g,s,d,a = fixture()
+    g,s,d,_ = fixture()
     opts = candidates(s,d)
     assert g.next(d["text"]["tokens"],opts) is None
     ids = g.tok.ids
