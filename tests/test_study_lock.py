@@ -16,6 +16,7 @@ from go_study.study_lock import (
     development_plan,
     experiment_spec,
     lock_status,
+    measured_contract,
     published,
     require_contract,
     validate_case,
@@ -121,3 +122,50 @@ def test_locked_schedule_includes_both_kinds_of_opening_and_all_seed_bands():
         assert spec.volume==CHOICE[1] and spec.parallel==16 and spec.trials==16
     with pytest.raises(ValueError):
         experiment_spec(replace(jobs()[0],band=0),row)
+
+
+def test_build_and_recheck_all_public_dependencies_without_model_calls(tmp_path):
+    """This isolated fixture must cover both valid and stale inputs without touching a real lock."""
+    data = tmp_path/"results"
+    proofs = tmp_path/"verified"
+    reviews = tmp_path/"reviews"
+    reviews.mkdir()
+    timing = SOURCE["training"]["run_id"]
+    cases = {s.job.run_id:case(s) for s in development_plan(*CHOICE).values()}
+    cases[timing] = SOURCE
+    for rid,r in cases.items():
+        write_json(data/"runs"/f"{rid}.json",r)
+        (reviews/f"{rid}.md").write_text("Fixture",encoding="utf-8")
+        for stage in (["trained"] if rid==timing else ["trained","evaluated"]):
+            key = f"{stage}-{rid}"
+            write_json(proofs/f"{key}.json",{"verified":True,"github":"rev","pages":"rev","hub":"sha","stage":key})
+    assert lock_status(data,proofs,reviews)["ready"]
+    settings = measured_contract(data)
+    assert len(settings["development"])==len(STAGES)
+    write_json(data/"lock.json",settings)
+    require_contract(read_json(data/"lock.json"),measured_contract(data))
+    first = next(iter(cases))
+    stale = cases[first]
+    stale["training"]["seconds"] += 1
+    write_json(data/"runs"/f"{first}.json",stale)
+    with pytest.raises(ValueError,match="development"):
+        require_contract(settings,measured_contract(data))
+    stale["model"]["tokens"][0]["token_id"] += 1
+    write_json(data/"runs"/f"{first}.json",stale)
+    with pytest.raises(ValueError,match="token map"):
+        measured_contract(data)
+
+
+def test_development_table_separates_collection_from_training_and_inference():
+    from go_study.ledger import pilot_table
+    from go_study.reports import collect
+
+    data = collect([SOURCE])
+    plan = development_plan(*CHOICE)
+    text = pilot_table(data,active=plan["main"].job.run_id)
+    assert "49,152" in text and "768" in text and "192" in text
+    assert "Logged in progress" in text
+    assert "verified" not in text.lower()
+    for spec in plan.values():
+        assert spec.job.run_id in text
+    assert pilot_table(collect([]))==""
