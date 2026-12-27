@@ -3,13 +3,13 @@
 <!-- begin verdict -->
 **Both trained pilots lost to their own starting models.** With equal search, post-trained Qwen lost all 32 games. Base Qwen won 11 and lost 21. **The new English-language player has no match result yet.**
 
-Can Qwen get better at 9×9 Go by playing both sides, without expert games? We compare each trained player with **the same Qwen before Go training**. Each side gets 16 search simulations per move. The players swap colors on every opening. [Match rules](reports/language-protocol.md#question-and-decision)
+Can Qwen get better at 9×9 Go by playing both sides, without expert games? We compare each trained player with **the same Qwen before Go training**. Each side gets 16 search simulations per move. The players swap colors on every opening. The completed matches had no draws. [Match rules](reports/language-protocol.md#question-and-decision)
 
-| Player after self-play | Trained wins | Draws | Starting wins | Result |
-|---|---:|---:|---:|---|
-| [Post-trained Qwen, Go heads](reports/experiments/head-to-head/experiment.md) | **0** | 0 | 32 | Lost |
-| [Base, first block](reports/experiments/dev-match-base/experiment.md) | **11** | 0 | 21 | Lost |
-| [English + token probabilities](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-language-post-L-plain-02/experiment.md) | — | — | — | **Pending** |
+| Qwen | Trained wins | Starting wins |
+|---|---:|---:|
+| [Post-trained](reports/experiments/head-to-head/experiment.md) | **0** | 32 |
+| [Base](reports/experiments/dev-match-base/experiment.md) | **11** | 21 |
+| [English](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-language-post-L-plain-02/experiment.md) | Pending | Pending |
 
 **Against random legal moves**, the post-trained pilot won 1/8 games before Go training and 0/8 after it, with search in both cases. [Direct play and bot results](#all-checkpoint-comparisons)
 
@@ -83,16 +83,16 @@ Each cell shows wins / draws / losses for the named player. “Start” means th
 ### Did the pilot get better against fixed opponents?
 
 <!-- begin fixed-controls -->
-The post-trained pilot faced the same opponents on the same openings before and after training. Each entry gives **Qwen wins / games**. The first pair of columns uses Qwen with search. The last pair uses its policy directly. The opponent keeps its own rules.
+The post-trained pilot faced each opponent on the same openings. Read Qwen’s wins in 8 games **before → after Go training**. In the search column Qwen uses MCTS. In direct play it uses its policy alone. Each opponent keeps its own rules.
 
-| Fixed opponent | Before, search | After, search | Before, direct | After, direct |
-|---|---:|---:|---:|---:|
-| Uniform legal moves | 1/8 | 0/8 | 0/8 | 1/8 |
-| Tactical bot | 0/8 | 0/8 | 0/8 | 0/8 |
-| Eye-preserving bot | 0/8 | 0/8 | 0/8 | 0/8 |
-| Classical MCTS | 0/8 | 0/8 | 0/8 | 0/8 |
-| KataGo, 8 visits | 0/8 | 0/8 | 0/8 | 0/8 |
-| KataGo, 64 visits | 0/8 | 0/8 | 0/8 | 0/8 |
+| Opponent | Search | Direct |
+|---|---:|---:|
+| Uniform legal moves | 1 → 0 | 0 → 1 |
+| Tactical bot | 0 → 0 | 0 → 0 |
+| Eye-preserving bot | 0 → 0 | 0 → 0 |
+| Classical MCTS | 0 → 0 | 0 → 0 |
+| KataGo, 8 visits | 0 → 0 | 0 → 0 |
+| KataGo, 64 visits | 0 → 0 | 0 → 0 |
 
 Against uniform play, wins went from **1 to 0** with search and **0 to 1** without it. Neither version won against the other opponents. This small panel cannot establish a general change in strength. [All games](reports/experiments/dev-pilot-post-A-02/experiment.md#matched-evaluation) · [Bot rules](src/go_study/bots.py) · [Evaluation settings](protocol/study.toml)
 <!-- end fixed-controls -->

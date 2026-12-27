@@ -12,11 +12,11 @@ def comparisons(data):
         if match["trials"] != CFG["trials"] or match["size"] != CFG["size"]:
             raise ValueError("A different search or board budget needs a separate table")
         pilot = match is data["duel"]
-        name = "Post-trained Qwen, Go heads" if pilot else match["label"]
+        name = "Post-trained" if pilot else "Base" if match["key"] == "base" else match["label"]
         folder = "head-to-head" if pilot else match["id"]
         yield name, f"reports/experiments/{folder}/experiment.md", match["scores"]["puct"]
     for run, key in PLAYERS.items():
-        name = {"az": "English + token probabilities", "terminal": "Proven pass targets",
+        name = {"az": "English", "terminal": "Proven pass targets",
                 "numbers": "Written scores"}[key]
         panels = data.get(key, {}).get("evaluation", {}).get("panels", {})
         if key == "az" and not panels:
@@ -47,23 +47,25 @@ def verdict(data):
         headline = "**No trained checkpoint won a majority of its games.**"
     if any(s is None for _, _, s in rows):
         headline += " **The new English-language player has no match result yet.**"
+    draw_note = "The completed matches had no draws. " if not any(s["draws"] for s in played) else ""
     lines = [headline, "",
              (f"Can Qwen get better at {CFG['size']}×{CFG['size']} Go by playing both sides, without expert games? "
               "We compare each trained player with **the same Qwen before Go training**. "
               f"Each side gets {CFG['trials']} search simulations per move. "
-              "The players swap colors on every opening. [Match rules](reports/language-protocol.md#question-and-decision)"), "",
-             "| Player after self-play | Trained wins | Draws | Starting wins | Result |",
-             "|---|---:|---:|---:|---|"]
+              f"The players swap colors on every opening. {draw_note}"
+              "[Match rules](reports/language-protocol.md#question-and-decision)"), "",
+             "| Qwen | Trained wins | Starting wins |", "|---|---:|---:|"]
     for title, url, s in rows:
         player = f"[{title}]({url})"
         if s is None:
-            lines.append(f"| {player} | — | — | — | **Pending** |")
+            lines.append(f"| {player} | Pending | Pending |")
             continue
         w, d, loss = s["wins"], s["draws"], s["losses"]
         if w+d+loss != s["games"]:
             raise ValueError("Incomplete checkpoint comparison")
-        result = "Lost" if w < loss else "Tied" if w == loss else "Won" if 2*w > s["games"] else "Led without majority"
-        lines.append(f"| {player} | **{w}** | {d} | {loss} | {result} |")
+        if d:
+            player += f" ({d} {'draw' if d == 1 else 'draws'})"
+        lines.append(f"| {player} | **{w}** | {loss} |")
     _, scores = pilot_scores(data)
     before, after = [scores["puct"][stage]["opponents"]["uniform"] for stage in ("start", "final")]
     lines += ["", (f"**Against random legal moves**, the post-trained pilot won {before['wins']}/{before['n']} "
@@ -111,17 +113,19 @@ def controls(data):
     names = {"uniform": "Uniform legal moves", "tactical": "Tactical bot", "eye": "Eye-preserving bot",
              "uct": "Classical MCTS", **{k: f"KataGo, {k[4:]} visits" for k in DESIGN["evaluation"]["settings"]
                                       if k.startswith("kata")}}
-    lines = [("The post-trained pilot faced the same opponents on the same openings before and after training. "
-              "Each entry gives **Qwen wins / games**. The first pair of columns uses Qwen with search. "
-              "The last pair uses its policy directly. The opponent keeps its own rules."), "",
-             "| Fixed opponent | Before, search | After, search | Before, direct | After, direct |",
-             "|---|---:|---:|---:|---:|"]
+    records = {k: [scores[mode][stage]["opponents"][k]
+                   for mode in ("puct", "direct") for stage in ("start", "final")] for k in names}
+    sizes = {r["n"] for row in records.values() for r in row}
+    unit = f"wins in {next(iter(sizes))} games" if len(sizes) == 1 else "wins / games"
+    lines = [(f"The post-trained pilot faced each opponent on the same openings. Read Qwen’s {unit} "
+              "**before → after Go training**. In the search column Qwen uses MCTS. In direct play "
+              "it uses its policy alone. Each opponent keeps its own rules."), "",
+             "| Opponent | Search | Direct |", "|---|---:|---:|"]
     wins = {}
     for k, label in names.items():
-        pairs = [scores[mode][stage]["opponents"][k]
-                 for mode in ("puct", "direct") for stage in ("start", "final")]
-        wins[k] = [r["wins"] for r in pairs]
-        lines.append("| "+label+" | "+" | ".join(f"{r['wins']}/{r['n']}" for r in pairs)+" |")
+        wins[k] = [r["wins"] for r in records[k]]
+        a, b, c, d = [str(r["wins"]) if len(sizes) == 1 else f"{r['wins']}/{r['n']}" for r in records[k]]
+        lines.append(f"| {label} | {a} → {b} | {c} → {d} |")
     start, final, direct_start, direct_final = wins.pop("uniform")
     note = (f"Against uniform play, wins went from **{start} to {final}** with search and "
             f"**{direct_start} to {direct_final}** without it. ")
