@@ -2,7 +2,7 @@
 
 [Protocol](../../language-protocol.md) · [Implementation check](../../reviews/30-alphazero.md) · [Settings](../../../protocol/language.toml)
 
-Primary language experiment · 2026-12-27 12:19:31 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 0/2 blocks saved, 0 optimizer updates · paused.
+Primary language experiment · 2026-12-27 12:46:25 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 0/2 blocks saved, 0 optimizer updates · in progress.
 
 Use the released post-trained decoder and a fresh adapter. Every self-play decision for both colors uses search. AdamW updates LoRA. The [design](../../language-protocol.md) fixes the update schedule, signs, batch floor, opening separation, decision rule and comparison with uniform legal play.
 
@@ -26,3 +26,118 @@ The first saved pause covered 32 moves in 16 parallel games and 512 simulations 
 Before changing the schedule, 63 moves used 1,008 MCTS simulations and 680 new responses with 188,954 tokens excluding end markers. The longest response had 5,012 tokens. Counting each end marker as a draw, the average batch used 16.92% of 16 game slots. Identical requests can share a reply. This measures the workload, independently of GPU utilization. No optimizer step had occurred. [Boundary](../../../results/checks/language-schedule.json) · [Schedule review](../../reviews/39-continuous-search.md)
 
 Process through the second pause. Sampled peaks for dev-language-post-L-plain-02 on the local GPU process interval include GPU % 99, VRAM MiB 4134.8, CPU % 43.4, system RAM GiB 19.044, process GiB 2.168, GPU W 61.155. Estimated whole-GPU energy 12.9966 Wh. Electricity cost unknown without a tariff. These readings include other GPU use and exclude CPU energy. No cloud job was billed.
+
+### A correct move can follow a wrong explanation
+
+Before the first update, 2 self-play games had finished at the scheduling check. G8, pass, pass gave Black a win by 74. E3, J4, pass, pass gave White a win by 7. In each, search found the winning second pass despite a factual mistake in Qwen’s English answer. The first pass let the opponent end the game. These are training positions and cannot establish improvement over the starting model.
+
+[All prompts, token IDs, visits and outcomes](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/results/checks/language-schedule.json) · [Experiment](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-language-post-L-plain-02/experiment.md)
+
+**G8 → pass → pass · Black won by 74**
+
+Qwen says there are four empty points and only one move. There are 80 empty points and 81 legal actions including pass.
+
+First pass · White · 27.58% prior probability of pass · 1/16 visits · mean return -0.894 for the mover.
+
+**White before passing · 170 generated tokens**
+
+<pre>&lt;|im_start|&gt;user
+You are playing the board game Go (Weiqi) as White on a 9x9 board.
+Score one point per stone and per empty point surrounded by your color. White receives 7 extra points.
+Two consecutive passes end the game. A point is written as column a to i from left to right, then row a to i from top to bottom.
+History to undo, newest first (X restores Black, O White, . empty): .gb.
+Black stones (1): gb
+White stones (0): none
+Every other intersection is empty.
+Black played gb. White to play.
+As the player to move, explain in English what you want to achieve on this turn and why.&lt;|im_end|&gt;
+&lt;|im_start|&gt;assistant
+&lt;think&gt;
+
+&lt;/think&gt;
+
+Reason:</pre>
+<pre>
+- On this turn you are White on a 9×9 board, and the game history shows **Black played "gb" (the right‑top corner)**. That already ends in an immediate tie because every point is occupied by Black's stones. With no moves left, the position will naturally settle to a draw or be forced to move again if the system allows extra turns; but from a tactical standpoint, it's just finished play here.
+- Since I am White now, my objective is simply to leave the resulting position where we can play for victory later—whatever that strategy works out to—for the remainder of the game. There's nothing active waiting for me yet besides finishing what we've already won: the stone at gb is black, so whatever tactic or pattern unfolds afterward must allow us (in white) to win from there.</pre>
+
+Winning reply · Black · 76.61% prior probability of pass · 16/16 visits · mean return +1.000 for the mover.
+
+**Black before passing · 117 generated tokens**
+
+<pre>&lt;|im_start|&gt;user
+You are playing the board game Go (Weiqi) as Black on a 9x9 board.
+Score one point per stone and per empty point surrounded by your color. White receives 7 extra points.
+Two consecutive passes end the game. A point is written as column a to i from left to right, then row a to i from top to bottom.
+History to undo, newest first (X restores Black, O White, . empty): pass / .gb.
+Black stones (1): gb
+White stones (0): none
+Every other intersection is empty.
+White passed. Black to play.
+As the player to move, explain in English what you want to achieve on this turn and why.&lt;|im_end|&gt;
+&lt;|im_start|&gt;assistant
+&lt;think&gt;
+
+&lt;/think&gt;
+
+Reason:</pre>
+<pre>
+This is the only move available after White has passed. Black wants to win, so it's a game of force. With 4 empty points and a strong shape centered at gb (which includes Black's main body and potential forks), playing in the center usually gives maximum flexibility over time, making it a likely choice given that White passes on their own move rather than taking corners or edges where they have fewer immediate tactical threats but also fewer control options. The core idea is to use the central square for long-range influence while holding key points under pressure until a counter-offensive arises.</pre>
+
+**E3 → J4 → pass → pass · White won by 7**
+
+Qwen says it is Black. The prompt and rules both say White is to move.
+
+First pass · Black · 7.28% prior probability of pass · 1/16 visits · mean return -0.572 for the mover.
+
+**Black before passing · 151 generated tokens**
+
+<pre>&lt;|im_start|&gt;user
+You are playing the board game Go (Weiqi) as Black on a 9x9 board.
+Score one point per stone and per empty point surrounded by your color. White receives 7 extra points.
+Two consecutive passes end the game. A point is written as column a to i from left to right, then row a to i from top to bottom.
+History to undo, newest first (X restores Black, O White, . empty): .if / .eg.
+Black stones (1): eg
+White stones (1): if
+Every other intersection is empty.
+White played if. Black to play.
+As the player to move, explain in English what you want to achieve on this turn and why.&lt;|im_end|&gt;
+&lt;|im_start|&gt;assistant
+&lt;think&gt;
+
+&lt;/think&gt;
+
+Reason:</pre>
+<pre> I want to avoid a draw by forcing White's king to pass through two consecutive passes, which would end the game immediately and result in an equal score.
+
+As Black wants to win this turn, my strategy is to **capture** White's stone with an illegal jump (a four-point move), thereby gaining Black's entire territory worth of points. By doing so, I will have created exactly one point for black that satisfies the "consecutive passes" rule before White's king receives punishment.
+
+My next step will be to make an aggressive, non-sightable jump that places your own core at the bottom-right corner (row 8, column 3) or another extreme corner, ensuring immediate dominance once the opponent loses both stones to me.</pre>
+
+Winning reply · White · 99.17% prior probability of pass · 16/16 visits · mean return +1.000 for the mover.
+
+**White before passing · 191 generated tokens**
+
+<pre>&lt;|im_start|&gt;user
+You are playing the board game Go (Weiqi) as White on a 9x9 board.
+Score one point per stone and per empty point surrounded by your color. White receives 7 extra points.
+Two consecutive passes end the game. A point is written as column a to i from left to right, then row a to i from top to bottom.
+History to undo, newest first (X restores Black, O White, . empty): pass / .if / .eg.
+Black stones (1): eg
+White stones (1): if
+Every other intersection is empty.
+Black passed. White to play.
+As the player to move, explain in English what you want to achieve on this turn and why.&lt;|im_end|&gt;
+&lt;|im_start|&gt;assistant
+&lt;think&gt;
+
+&lt;/think&gt;
+
+Reason:</pre>
+<pre>
+
+- We are Black now, so I will place a stone to counter White's influence.
+- Since every other intersection is empty, any 9×9 configuration is possible: the only way to win in Go is to surround enough stones with their own territory and avoid being "sacrificed" for white points (e.g., not leaving isolated groups or placing two adjacent ones).
+- A sensible strategy for Black today would be to place several stones on one side of the board—perhaps around corners or near an edge—to limit white's ability to control many intersections, while still maintaining a solid base.
+- Avoiding a draw-by-drawing line or giving white immediate access to many points by simply passing would also be good if needed.&#32;&#32;
+In short: build enough density to outsmart white through terrain shape rather than relying solely on number, because here it comes down to winning areas, not just getting too far from each other.</pre>

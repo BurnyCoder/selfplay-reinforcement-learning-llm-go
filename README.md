@@ -22,9 +22,66 @@ The [first sampled search](results/checks/language-sampling.json) exhausted GPU 
 **How closely does it follow AlphaZero?** Both colors search every turn using [Michael Hu’s AlphaZero code](https://github.com/michaelnny/alpha_zero/blob/41ec8d65b3db3ef94949e006f25475c0a4624bb0/alpha_zero/core/mcts_v2.py#L56-L298) for tree selection, expansion, backup and visit targets. [What we reused and changed](reports/reviews/31-upstream.md) · [Comparison with the paper](reports/reviews/30-alphazero.md). The player explores with root noise in self-play and samples from visits for the opening 30 turns. In matches it uses no noise and plays a most visited move from the start. We sample positions from completed games and use [AdamW](https://docs.pytorch.org/docs/2.16/generated/torch.optim.AdamW.html) to fit the visit distribution and final result. The optimizer differs from AlphaZero’s momentum SGD. This local version uses 9×9, 16 search traversals and pretrained Qwen with LoRA. [Silver et al.](https://jeromehubert.ovh/Go/Text/AlphaGo/alphazero_preprint-7Dec2018.pdf#page=17) trained a 19×19 network from scratch with 800 simulations per move.
 
 <!-- begin language-az -->
-**Primary language experiment · 2026-12-27 12:19:31 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 0/2 blocks saved, 0 optimizer updates · paused.**
+**Primary language experiment · 2026-12-27 12:46:25 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 0/2 blocks saved, 0 optimizer updates · in progress.**
 
 Before changing the schedule, 63 moves used 1,008 MCTS simulations and 680 new responses with 188,954 tokens excluding end markers. The longest response had 5,012 tokens. Counting each end marker as a draw, the average batch used 16.92% of 16 game slots. Identical requests can share a reply. This measures the workload, independently of GPU utilization. No optimizer step had occurred. [Measurements](results/checks/language-schedule.json) · [Schedule and safeguards](reports/reviews/39-continuous-search.md).
+
+### A correct move can follow a wrong explanation
+
+Before the first update, 2 self-play games had finished at the scheduling check. G8, pass, pass gave Black a win by 74. E3, J4, pass, pass gave White a win by 7. In each, search found the winning second pass despite a factual mistake in Qwen’s English answer. The first pass let the opponent end the game. These are training positions and cannot establish improvement over the starting model.
+
+[All prompts, token IDs, visits and outcomes](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/results/checks/language-schedule.json) · [Experiment](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-language-post-L-plain-02/experiment.md)
+
+**G8 → pass → pass · Black won by 74**
+
+Qwen says there are four empty points and only one move. There are 80 empty points and 81 legal actions including pass.
+
+First pass · White · 27.58% prior probability of pass · 1/16 visits · mean return -0.894 for the mover.
+
+<details><summary>White before passing · 170 generated tokens</summary>
+
+<pre>
+- On this turn you are White on a 9×9 board, and the game history shows **Black played "gb" (the right‑top corner)**. That already ends in an immediate tie because every point is occupied by Black's stones. With no moves left, the position will naturally settle to a draw or be forced to move again if the system allows extra turns; but from a tactical standpoint, it's just finished play here.
+- Since I am White now, my objective is simply to leave the resulting position where we can play for victory later—whatever that strategy works out to—for the remainder of the game. There's nothing active waiting for me yet besides finishing what we've already won: the stone at gb is black, so whatever tactic or pattern unfolds afterward must allow us (in white) to win from there.</pre>
+</details>
+
+Winning reply · Black · 76.61% prior probability of pass · 16/16 visits · mean return +1.000 for the mover.
+
+<details><summary>Black before passing · 117 generated tokens</summary>
+
+<pre>
+This is the only move available after White has passed. Black wants to win, so it's a game of force. With 4 empty points and a strong shape centered at gb (which includes Black's main body and potential forks), playing in the center usually gives maximum flexibility over time, making it a likely choice given that White passes on their own move rather than taking corners or edges where they have fewer immediate tactical threats but also fewer control options. The core idea is to use the central square for long-range influence while holding key points under pressure until a counter-offensive arises.</pre>
+</details>
+
+**E3 → J4 → pass → pass · White won by 7**
+
+Qwen says it is Black. The prompt and rules both say White is to move.
+
+First pass · Black · 7.28% prior probability of pass · 1/16 visits · mean return -0.572 for the mover.
+
+<details><summary>Black before passing · 151 generated tokens</summary>
+
+<pre> I want to avoid a draw by forcing White's king to pass through two consecutive passes, which would end the game immediately and result in an equal score.
+
+As Black wants to win this turn, my strategy is to **capture** White's stone with an illegal jump (a four-point move), thereby gaining Black's entire territory worth of points. By doing so, I will have created exactly one point for black that satisfies the "consecutive passes" rule before White's king receives punishment.
+
+My next step will be to make an aggressive, non-sightable jump that places your own core at the bottom-right corner (row 8, column 3) or another extreme corner, ensuring immediate dominance once the opponent loses both stones to me.</pre>
+</details>
+
+Winning reply · White · 99.17% prior probability of pass · 16/16 visits · mean return +1.000 for the mover.
+
+<details><summary>White before passing · 191 generated tokens</summary>
+
+<pre>
+
+- We are Black now, so I will place a stone to counter White's influence.
+- Since every other intersection is empty, any 9×9 configuration is possible: the only way to win in Go is to surround enough stones with their own territory and avoid being "sacrificed" for white points (e.g., not leaving isolated groups or placing two adjacent ones).
+- A sensible strategy for Black today would be to place several stones on one side of the board—perhaps around corners or near an edge—to limit white's ability to control many intersections, while still maintaining a solid base.
+- Avoiding a draw-by-drawing line or giving white immediate access to many points by simply passing would also be good if needed.&#32;&#32;
+In short: build enough density to outsmart white through terrain shape rather than relying solely on number, because here it comes down to winning areas, not just getting too far from each other.</pre>
+</details>
+
+![First and second passes on both boards](docs/assets/early-passes.png)
 
 **What the diagram prompt got wrong.** Sampling until Qwen stopped. The empty-board response ended naturally after 268 tokens. Qwen gave pass 97.46% before search and estimated Black’s value at -0.518. In a later batch 11/15 replies ended and 4 were still in progress at the last snapshot. The longest unfinished prefix contained 6,046 tokens. The GPU ran out of memory before the first move. No training update followed. The board was empty. Qwen invented blocks for both colors and discussed checkmate, which is not a Go rule. White’s bonus is a score adjustment. [Exact response and memory use](reports/experiments/dev-language-post-L-sample-02/experiment.md).
 
@@ -126,7 +183,7 @@ If none of the first three ordinary follow-ups wins a majority, we will test [Gu
 
 Latest record **dev-control-base-A-03**. It completed 32 games and 48 optimizer updates in 62.1 minutes of recorded block time. Scores against the fixed opponents are pending. This is development evidence only.
 
-**Last operational snapshot** · 2026-12-27 12:19:31 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 0/2 blocks saved, 0 optimizer updates, 0 examples used by AdamW, minimum 256 per block · paused. At 15.2 min in this process, GPU 96%, VRAM 3067.5 MiB, CPU 15.9%, system RAM 17.682 GiB.
+**Last operational snapshot** · 2026-12-27 12:46:25 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 0/2 blocks saved, 0 optimizer updates, 0 examples used by AdamW, minimum 256 per block · in progress. At 3.9 min in this process, GPU 75%, VRAM 2871.3 MiB, CPU 50.3%, system RAM 18.555 GiB.
 
 **Time estimate** · Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions. In dev-pilot-post-A-02, searched matches took 53.8 min and direct matches 3.2 min. Scaling from 8 to 16 games per batch for 582,656 outstanding study games gives 1,377 h of matches at fixed time per batch or 2,754 h at fixed time per game. Including training gives 99.2 or 156.6 continuous days, respectively. Neither scenario is a bound.
 <!-- end status -->
