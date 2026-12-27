@@ -1,0 +1,23 @@
+# New prospective development question after the A pilot. Never edit study.toml to add this run.
+run = "dev-language-post-L-02"
+size = 9
+blocks = 2
+parallel = 16
+micro = 1
+example_cap = 2048
+trials = 16
+candidates = 8
+reason_limit = 20
+reason_temperature = 0.8
+action_temperature = 2.0
+clip = 0.2
+adapter_lr = 0.00001
+heads_lr = 0.00003
+features_lr = 0.10
+capture_bonus = 0.5
+claim_bonus = 0.25
+opening_seed = 202612270906
+per_length = 4
+uniform_per_length = 2
+bootstrap_seed = 202612270907
+resamples = 20000

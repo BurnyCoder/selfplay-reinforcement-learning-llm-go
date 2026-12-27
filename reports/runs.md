@@ -24,9 +24,20 @@ These follow-ups take priority over the remaining fixed-opponent checks. The [or
 
 ## One reason and one move
 
+**[Protocol for the primary experiment](language-protocol.md)** · [Locked settings](../protocol/language.toml). Every Qwen self-play move, starting with the first, uses tree search. The final action must have a positive visit count. This is separate from the earlier score-only players and their pre-existing jobs.
+
+| Phase | Players | What changes | Outcome |
+|---|---|---|---|
+| Train | Post-trained Qwen on both sides | Fresh Go heads, LoRA and three shared move features. Gumbel AlphaZero at each turn, a free short reason, capture prediction and one move. | Save start, first block and final. |
+| Main test | Final against start | Same MCTS budget and decoder. Swap colors. | Outright trained wins and paired scores. |
+| Starting skill | Start against uniform random | Initial weights keep search. The opponent samples legal actions. | Initial score against random. |
+| Change in skill | Final against uniform random | Match the previous openings, colors and opponent streams. | Score change and interval across openings. |
+| Conditional repeat | First qualifying final against its start | Same search under a new set of openings. | Does a majority repeat? |
+| Explanation intervention | Both checkpoints on fixed opening boards | Change just the preceding reason and rescore. | Effect on action choice, separate from strength. |
+
 The [language probe](reviews/27-language-probe.md) compares the starting, first-block and final post-trained adapters without updating them. It reuses selected boards from the ordinary pilot. The original software produced coordinates from numerical scores. A separate prompt now asks for one recommendation with an English reason. Record even illegal and malformed responses. The probe never changes a match score.
 
-**Primary training and evaluation.** Start from the released post-trained Qwen before the remaining ordinary checkpoint matches. The language model already produces text. A random initialization of its numerical Go layers gives it no guarantee of strong play. Test the exact starting player and its trained version separately against a uniform-random legal opponent on identical openings and colors. Neither direction is assumed. The main outcome is the trained player's wins against its own start with identical search. Generate a short reason followed by one action on each real turn. Include search in self-play and on both sides of the comparison with the same initial player. Learn from game outcomes and checkable properties of the move. Keep all ordinary match conditions and the preregistered matrix separate. The previous ordinary results were known at this change. [Amendments](amendments.md).
+We do not know whether this untrained player will beat random play. Its language weights are trained but its initial Go layers are random. We already knew the earlier ordinary results when we made this change. [Amendments](amendments.md).
 
 ## Latest verified results
 
