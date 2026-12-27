@@ -74,8 +74,8 @@ class LanguagePlayer(Player):
             raise ValueError("Initial adapter must contribute exactly zero")
         self.moves = torch.tensor(self.codec.moves,device=self.device)
         self.outcomes = torch.tensor(self.codec.outcomes,device=self.device)
-        if self.text.config.eos_token_id!=self.codec.tok.eos_token_id:
-            raise ValueError("Tokenizer and model disagree on end-of-message")
+        if self.text.config.eos_token_id!=self.codec.ends[1]:
+            raise ValueError("Decoder and tokenizer disagree on end-of-text")
         self.memo = {}
         self.eval()
         log.emit("loading", stage="ready", output=self.job.output, start=self.job.start,
@@ -113,7 +113,7 @@ class LanguagePlayer(Player):
         Left padding and explicit positions follow https://huggingface.co/docs/transformers/en/llm_tutorial
         and Qwen3_5TextModel.forward. Cached decoding extends the mask one column at a time.
         """
-        pad, eos = self.codec.tok.pad_token_id, self.codec.tok.eos_token_id
+        pad, ends = self.codec.tok.pad_token_id, self.codec.ends
         width = max(map(len,rows))
         x = torch.tensor([[pad]*(width-len(row))+row for row in rows],device=self.device)
         mask = torch.tensor([[0]*(width-len(row))+[1]*len(row) for row in rows],device=self.device)
@@ -129,10 +129,10 @@ class LanguagePlayer(Player):
             cache = out.cache
             token = F.linear(out.last_hidden_state[:,-1],self.text.embed_tokens.weight).argmax(-1)
             for history,t in zip(result,token.tolist(),strict=True):
-                if not history or history[-1]!=eos:
+                if not history or history[-1] not in ends:
                     history.append(t)
-            done |= token.eq(eos)
-            if all(history[-1]==eos for history in result):
+            done |= token.eq(ends[0]) | token.eq(ends[1])
+            if all(history[-1] in ends for history in result):
                 return result
             if time.monotonic()>=next_log:
                 self.log.emit("explaining",tokens=result,reasons=[self.codec.decode(r) for r in result])

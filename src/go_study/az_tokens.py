@@ -64,8 +64,11 @@ class Codec:
         if len(set(self.moves+self.outcomes)) != 85:
             raise ValueError("Repeated labels")
         self.suffixes = [self.ids(CFG[f"{k}_suffix"]) for k in ("move","outcome")]
-        if self.tok.eos_token_id is None or CFG["reason_stop"]!="eos":
-            raise ValueError("The language player requires Qwen's end-of-message token")
+        # Qwen's chat EOS and underlying text EOS differ. See reports/reviews/33-natural-end.md.
+        self.ends = (self.tok.eos_token_id,self.tok.pad_token_id)
+        if (CFG["reason_stop"]!="eos" or None in self.ends or
+                [self.decode([i]) for i in self.ends]!=["<|im_end|>","<|endoftext|>"]):
+            raise ValueError("Unexpected Qwen chat or text terminator")
 
     def mapping(self):
         return [{"action":m,"point":coordinate(9,m),"code":" "+point(m),"token_id":token}
@@ -95,9 +98,8 @@ class Codec:
 
     def validate(self, reason):
         """Keep exactly the generated tokens through Qwen's first natural stop, including EOS."""
-        end, size = self.tok.eos_token_id, self.vocab_size
-        if (not reason or reason[-1]!=end or end in reason[:-1]
-                or any(type(x) is not int or not 0<=x<size for x in reason)):
+        if (not reason or reason[-1] not in self.ends or any(x in self.ends for x in reason[:-1])
+                or any(type(x) is not int or not 0<=x<self.vocab_size for x in reason)):
             raise ValueError("Reason must end with exactly one terminal EOS")
         return "eos"
 
