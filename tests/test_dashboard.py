@@ -302,3 +302,21 @@ def test_published_view_uses_only_recorded_data(tmp_path):
             counts = [b["repeat"],b["neutral"],example["blocks"][i]["opening"]["same_target"]]
             assert pairs==[[n,b["decisions"]] for n in counts]
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def test_self_play_choice_keeps_raw_value_separate_from_search_and_outcome(tmp_path):
+    """Both signs must be relative to the mover, and a missing visit has no score."""
+    from go_study.decision_examples import FILE, check
+    from go_study.records import read_json
+
+    win,miss = check(read_json(FILE))
+    with viewer(tmp_path/"none",public=True) as page:
+        for i,r in enumerate([win,miss]):
+            page.select_option("#tracePick",str(i))
+            expect(page.locator("#tracePrompt")).to_have_text(r["prompt"])
+            expect(page.locator("#traceBoard svg")).to_have_count(1)
+            expect(page.locator("#traceWhy")).to_contain_text(r["played"])
+            expect(page.locator("#traceWhy")).to_contain_text("won by 7" if not i else "lost by 8")
+            expect(page.locator("#traceRows tr")).to_have_count(len(r["table"]))
+            expect(page.locator("#traceRows tr").last.locator("td").last).to_have_text("+1.000" if not i else "—")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
