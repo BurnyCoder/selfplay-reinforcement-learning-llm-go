@@ -11,7 +11,7 @@ from statistics import fmean
 import numpy as np
 
 from .calibration import development
-from .go import State, verify_replay
+from .go import State, coordinate, replay, verify_replay
 from .records import read_json, write_json
 from .registry import DESIGN, LOCAL, RESULTS
 from .root_visits import DEPTH, inspect
@@ -61,6 +61,40 @@ def block_errors(games):
             **{group:{k:fmean(v) for k,v in pair.items()} for group,pair in errors.items()}}
 
 
+def first_win(game,color=None,*,candidates=None):
+    """Stop at the earliest winning second pass for either side or a specified player.
+
+    The recorded history is still exact until this choice. No downstream predictions
+    are needed because the replacement move is terminal under the registered rules.
+    """
+    moves,n = game["moves"],game["size"]
+    if candidates is None:
+        candidates = (replay(n,moves[:i]) for i in range(1,len(moves)) if moves[i-1]==n*n)
+    for s in candidates:
+        if color is not None and s.turn!=color:
+            continue
+        end = s.play(s.pass_move)
+        if end.winner==s.turn:
+            i = len(s.moves)
+            if verify_replay(n,end.moves)!=end.margin:
+                raise ValueError("Counterfactual terminal score mismatch")
+            result = {-1:"loss",0:"draw",1:"delayed"}[s.turn*game["winner"]]
+            return i,end.margin,("taken" if moves[i]==s.pass_move else result)
+    return None
+
+
+def example(game,opportunity):
+    """Show the first missed opportunity, even if the player eventually won anyway."""
+    i,margin,outcome = opportunity
+    n,move = game["size"],game["moves"][i]
+    s = replay(n,game["moves"][:i])
+    d = game["decisions"][i]
+    return {"id":game["id"],"ply":i+1,"turn":s.turn,"prompt":s.prompt,"legal":len(d["legal"]),
+            "actual":coordinate(n,move),"actual_visits":d["visits"][move],"value":d["value"],
+            "pass_visits":d["visits"][-1],"pass_prior":d["policy"][-1],"pass_margin":margin,
+            "margin":game["margin"],"outcome":outcome}
+
+
 def pass_counts(games):
     """Test every terminal edge at a root after a pass. Include opportunities never visited.
 
@@ -69,10 +103,14 @@ def pass_counts(games):
     """
     totals = {k:{"opportunities":0,"visited":0,"played":0,"forced":0} for k in ("win","draw","loss")}
     draws = set()
+    first = {k:0 for k in ("none","taken","delayed","draw","loss")}
+    missed = None
     for game in games:
         s = State(game["size"])
+        candidates = []
         for move,d in zip(game["moves"],game["decisions"],strict=True):
             if s.moves and s.moves[-1]==s.pass_move:
+                candidates.append(s)
                 z = s.turn*s.play(s.pass_move).winner
                 row = totals[{-1:"loss",0:"draw",1:"win"}[z]]
                 row["opportunities"] += 1
@@ -83,11 +121,15 @@ def pass_counts(games):
                         raise ValueError("Wrong terminal pass outcome")
                     row["visited"] += 1
             s = s.play(move)
+        win = first_win(game,candidates=candidates)
+        first[win[2] if win else "none"] += 1
+        if win and win[2]!="taken" and missed is None:
+            missed = example(game,win)
         if s.winner==0:
             draws.add(s.stones)
     if sum(r["played"] for r in totals.values())!=len(games):
         raise ValueError("Incomplete terminal choices")
-    return {**totals,"distinct_draw_boards":len(draws)}
+    return {**totals,"distinct_draw_boards":len(draws),"first":first,"example":missed}
 
 
 def measure(games):
@@ -120,8 +162,14 @@ def run(folder=None):
     else:
         if RESULT.exists():
             prior = read_json(RESULT)["blocks"]
+            # Preserve the exact published prefix, including all earlier pass counts.
+            def retained(earlier,later):
+                if isinstance(earlier,dict):
+                    return all(k in later and retained(v,later[k]) for k,v in earlier.items())
+                return earlier==later
+
             if len(result["blocks"])<len(prior) or any(
-                    result["blocks"][i][k]!=v for i,row in enumerate(prior) for k,v in row.items()):
+                    not retained(row,result["blocks"][i]) for i,row in enumerate(prior)):
                 raise ValueError("Earlier value comparison changed")
         write_json(RESULT,result)
     return result
