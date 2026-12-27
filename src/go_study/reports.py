@@ -498,6 +498,13 @@ def render_reports(data,history=()):
         extra_records.append("[Pilot against its initial checkpoint](head-to-head/experiment.md).")
         insights.append("[Checkpoint matches by opening, color and mode](experiments/head-to-head/experiment.md) · "
                         "[Interpretation](experiments/head-to-head/learnings.md).")
+        from .first_moves import note as opening_note
+
+        evidence = ""
+        if rows:=data["duel"].get("first_moves"):
+            evidence = (opening_note(rows)+" The opponents also swap. A single move cannot explain the outcome. "
+                        "[All decisions](reports/experiments/head-to-head/experiment.md#black-on-the-same-board) · "
+                        "[Reproduce](docs/audit.md#black-on-the-same-board)\n\n")
         diagram = ("### Trained Qwen against its own starting weights\n\n"
                    "Each column uses one opening in both colors with the same search budget on both sides. "
                    "The second pair of rows switches search off for both players. "
@@ -505,7 +512,7 @@ def render_reports(data,history=()):
                    "[Every result by color](reports/experiments/head-to-head/experiment.md) · "
                    "[Reproduce the check](docs/audit.md#head-to-head)\n\n"
                    "![Game outcomes for the trained player by color and mode](docs/assets/head-to-head.png)\n\n"
-                   +diagram)
+                   +evidence+diagram)
     if data.get("challenges"):
         from .challenge_report import report as paired_games
 
@@ -514,11 +521,16 @@ def render_reports(data,history=()):
         latest = records[-1]
         insights.insert(0,details)
         extra_records.extend(f"[{r['label']} against its own start]({r['id']}/experiment.md)." for r in records)
+        evidence = ""
+        if rows:=latest.get("first_moves"):
+            evidence = (opening_note(rows)+" A full game can take a different course after the opening. "
+                        f"[See all decisions](reports/experiments/{latest['id']}/experiment.md"
+                        "#black-on-the-same-board)\n\n")
         diagram = (details.replace("](experiments/","](reports/experiments/")+
                    f"\n\n[Explore the game pairs]({SITE}#headToHead) · "
                    "[Schedule and decision rule](reports/reviews/17-recovery-matches.md)\n\n"
                    f"![{latest['label']} against its starting weights](docs/assets/{latest['id']}.png)\n\n"
-                   +diagram)
+                   +evidence+diagram)
     update(ROOT/"README.md","diagnostics",diagram)
     active = history[-1]["id"] if (history and data.get("snapshot") and history[-1]["state"]=="in progress") else None
     sections = (main,run,*insights,timing_table(data["runs"]),pilot_table(data,active),
@@ -661,6 +673,13 @@ def build():
         data["as_of"] = max(data["as_of"],pairs[-1]["at"])
         if history and history[-1]["id"]==pairs[-1]["id"]:
             data.pop("snapshot",None)
+    if "duel" in data:
+        from .first_moves import FOLDER, describe
+
+        for pair in (data["duel"],*data.get("challenges",())):
+            path = FOLDER/(pair["id"]+".json")
+            if path.exists():
+                pair["first_moves"] = describe(pair,read_json(path))
     data["projection"] = projection(data)
     write_json(RESULTS/"study.json",data)
     write_json(DOCS/"data"/"study.json",data)

@@ -99,6 +99,7 @@ def figure(d):
 
 def write(d,folder):
     """Keep opening-level evidence and the overlap sensitivity next to the experiment."""
+    from .first_moves import table as opening_moves
     from .opening_sensitivity import table
     from .reports import resources, save
 
@@ -138,7 +139,7 @@ def write(d,folder):
         moves = " ".join(coordinate(d["size"],x) for x in h)
         outcomes = [OUTCOME[r["points"]] for r in d["games"] if r["opening_id"]==i]
         lines.append(f"| {i+1} | {moves} | "+" | ".join(outcomes)+" |")
-    lines += ["",*table(d)]
+    lines += ["",*table(d),*opening_moves(d)]
     counts = pass_counts(d)
     lines += ["","## Passes after the opening","",
               ("This check was added after seeing the original pilot results. It counts every pass, including "

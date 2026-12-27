@@ -221,7 +221,7 @@
     <div id="headToHead" class="chart" hidden>
       <div class="kicker">Exploratory · Matched checkpoint pairs</div>
       <h3>Can the trained player beat its starting checkpoint?</h3>
-      <p>Both players get the same search budget. Choose a mode and opening to see the two final boards. Each label names the trained player’s color.</p>
+      <p>Both players get the same search budget. Choose a mode and opening to compare decisions. The two final scores name the trained player’s color.</p>
       <div class="bar">
         <label id="duelChoice">Player <select id="duelCase"></select></label>
         <label>Mode <select id="duelMode"><option value="puct">With search</option><option value="direct">Direct</option></select></label>
@@ -229,6 +229,18 @@
       </div>
       <p id="duelSummary" aria-live="polite"></p>
       <p id="duelMoves" class="small"></p>
+      <div id="firstMoves" hidden>
+        <h4>How did each player choose Black’s next move?</h4>
+        <p class="small">Both start from the same board. The ring marks the move played. The numbers on the board count search visits. Pass has no marker.</p>
+        <div class="matchedCase duelGrid">
+          <div><div id="firstTrained"></div><strong id="pickTrained"></strong><p id="statsTrained" class="small"></p></div>
+          <div><div id="firstInitial"></div><strong id="pickInitial"></strong><p id="statsInitial" class="small"></p></div>
+        </div>
+        <p class="small">The network gives legal moves a probability and predicts the result from Black’s perspective.
+          A search return averages estimates from the continuations it tried. Neither number says which move is best.
+          The games below follow both players until the end.</p>
+        <h4>Where did those games end?</h4>
+      </div>
       <div class="matchedCase duelGrid">
         <div><div id="duelBoardBlack"></div><p id="duelBlack"></p></div>
         <div><div id="duelBoardWhite"></div><p id="duelWhite"></p></div>

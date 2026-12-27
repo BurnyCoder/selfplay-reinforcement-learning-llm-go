@@ -65,6 +65,10 @@ def manuscript(p,records,assets):
         p.p("The score counts a draw as half a point. Filtered points exclude training-overlap "
             f"families and retain {r['overlap']['remaining']} of {len(r['openings'])} paired openings. "
             "The main comparison retains every game [20].")
+        if r.get("first_moves"):
+            from .first_moves import note as opening_note
+
+            p.p(opening_note(r["first_moves"])+" A move cannot explain a game on its own [20].",9.1)
         p.head("Scope of the result",12)
         p.p(verdict(records)+" This comparison was added after the initial pilot loss. "
             "It cannot establish strength across training seeds or replace the registered transfer test. "

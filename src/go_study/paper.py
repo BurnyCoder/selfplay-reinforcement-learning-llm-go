@@ -385,6 +385,10 @@ def manuscript(data,path,assets):
         p.p("The trained player changes color on the same board. All outcomes score that player. "
             f"Both checkpoints use {d['trials']} search traversals per turn or both choose directly. "
             "Every column is a different development opening [20].",9,color=MUTED)
+        if d.get("first_moves"):
+            from .first_moves import note as opening_note
+
+            p.p(opening_note(d["first_moves"])+" This does not isolate a move's effect on the game [20].",9.1)
         p.head("Schedule and interpretation",12)
         p.p("We added this comparison after both players lost every primary pilot match with search. "
             "The question was whether one could defeat the other despite that floor. We took the next "
