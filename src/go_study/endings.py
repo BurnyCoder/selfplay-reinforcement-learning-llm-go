@@ -37,8 +37,8 @@ def summarize(record):
         r["points"] += points
         r["games"] += 1
         if points != g["points"]:
-            r["changes"].append(dict(opening=g["opening_id"], color=g["color"], ply=ply,
-                                     observed=g["points"], alternative=points))
+            r["changes"].append({"opening": g["opening_id"], "color": g["color"], "ply": ply,
+                                 "observed": g["points"], "alternative": points})
     return modes
 
 

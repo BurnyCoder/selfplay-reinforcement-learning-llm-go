@@ -575,7 +575,6 @@ def render_reports(data,history=()):
                    +evidence+diagram)
     if "duel" in data:
         from .captures import note as capture_note
-
         from .endings import note as ending_note
 
         pairs = (data["duel"],*data.get("challenges",()))
@@ -749,9 +748,8 @@ def build():
             data.pop("snapshot",None)
     if "duel" in data:
         from .captures import describe as capture_report
-        from .first_moves import FOLDER, describe
-
         from .endings import summarize as endings
+        from .first_moves import FOLDER, describe
 
         for pair in (data["duel"],*data.get("challenges",())):
             pair["endings"] = endings(pair)
