@@ -81,3 +81,22 @@ def test_train_both_colors_with_search_and_restore(tmp_path):
         g["decisions"][0]["visits"][g["moves"][0]]=0
         with pytest.raises(ValueError):
             samples(games,[g["id"]+"/0"],"pure")
+
+def test_scripted_evaluation_replays_with_the_same_superko_masks(tmp_path):
+    """Run the primary comparison through the actual evaluator, audit and resume paths."""
+    from go_study.az_match import matches, played
+
+    spec = specification()
+    space = Workspace(tmp_path/"data",tmp_path/"work")
+    players = {name:Words() for name in ("start","final")}
+    Runner(spec,players["final"],Quiet(),space).run()
+    weights = {"start":"a","final":"b"}
+    panels = matches(spec,space,Quiet(),players,weights)
+    assert panels["primary"]["scores"]["games"]==32
+    assert panels["uniform-start"]["scores"]["games"]==16
+    assert panels["uniform-final"]["scores"]["games"]==16
+    for key,panel in panels.items():
+        assert played(spec,space.raw,key,players["start"].codec)==panel
+    assert matches(spec,space,Quiet(),players,weights)==panels
+    with pytest.raises(ValueError):
+        matches(spec,space,Quiet(),players,{"start":"a","final":"c"})
