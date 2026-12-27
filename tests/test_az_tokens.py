@@ -53,11 +53,15 @@ def test_two_forks_match_dense_vocabulary_and_backpropagate():
 
 def test_raw_puct_handles_unseen_actions_and_signs():
     s = State(9).play(0).play(81)
-    node = Node(s,np.zeros(82),.9)
-    node.visits[0],node.q[0],node.count = 1,.01,1
-    prior = np.zeros_like(node.prior)
-    prior[:2] = [.4,.6]
-    assert node.puct(prior,np.random.default_rng(42),raw=True)==1
+    from go_study.az_search import AlphaTree
+
+    tree = AlphaTree(Node(s,np.zeros(82),.9),42,False,16)
+    tree.node.N = tree.node.child_N[1] = 1
+    tree.node.child_W[1] = -.01
+    tree.node.child_P.fill(0)
+    tree.node.child_P[1:3] = [.4,.6]
+    pending, _ = tree.descend()
+    assert pending.moves[-1]==2
 
     def predict(states):
         x = np.zeros((len(states),82))
