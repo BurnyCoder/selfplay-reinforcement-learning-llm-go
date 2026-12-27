@@ -1,0 +1,15 @@
+# Can we trust the explanations on these boards?
+
+**Independent review · 27 December 2026.** The [predefined questions and scoring rule](27-language-probe.md) preceded the [raw output](../../results/checks/language.json). I compared the complete terminal output with the compressed journal, checked each serialized prompt, token sequence and public answer against that journal, and read every board. The [full transcript](../experiments/dev-language-probe-post-A-02/experiment.md) shows the scores, checkpoint identities via the raw file, and every answer. A valid coordinate can accompany a false statement.
+
+| Selected position | Before Go updates | First block | Final block |
+|---|---|---|---|
+| Black could end the game ahead | E1 is a legal placement. It neither ends the game nor transfers White’s compensation to Black. | E1 is still a placement. Identifying White as the recipient is correct. The proposed ending is impossible. | The text calls several placements passes. It hits the length limit. |
+| White could end the game ahead | C1 is a placement, so it breaks the pass sequence. | The reply repeats the same mistake on C1. | C1 is empty on the input board. There is no trapped black stone there. The move format is missing. |
+| Black could capture | White just played D2. D2 is occupied. Multiple other actions are legal. | A1 is legal, captures nothing and follows a placement, so the game cannot end by consecutive passes here. | A1 lies next to Black at A2. A2 is occupied. The output lists several moves and reaches the cap. |
+
+The initial coordinates on the first two boards also happen to be the first legal moves shown. These observations cannot distinguish a list-order shortcut from a failure of board understanding. Moving a coordinate in the list would test order dependence. Even a match with the historical action would leave its cause unknown. These [actual game decisions](../experiments/dev-pilot-post-A-02/decisions.md) came from search over numerical scores alone.
+
+The [rules](https://tromp.github.io/go.html) distinguish consecutive passing from legal placement. The [study settings](../../protocol/study.toml) set compensation. The [checker](../../src/go_study/language_probe.py) compares prompts and decoded answers and [the report](../../src/go_study/language_report.py) replays the second pass independently. It preserves the failures without repairing the text. Position selection was intentional and the sample is too small to estimate chat strength, estimate changes in general language ability, or distinguish deterioration from prompt sensitivity. The Base direct match ran concurrently. Combined device and host peaks cannot be attributed to this probe alone.
+
+**Implication for the new player.** Require the generated action to identify exactly one legal move. Bind the actual game to the chosen coordinate, score checkable facts against the transition, and report a constant predictor alongside claim accuracy. Forced legal formatting is a software guarantee. The [new primary experiment](../runs.md#one-reason-and-one-move) must still be judged by matches, including the starting baseline against uniform legal play.

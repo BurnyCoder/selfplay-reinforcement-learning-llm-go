@@ -2,7 +2,7 @@
 import re
 
 from .duel_report import pass_counts
-from .go import action
+from .go import KOMI, action, coordinate, verify_replay
 from .language_probe import NAME_TEXT, STAGES, verify
 
 STAGE = {"start":"Before Go training","first":"After the first block","final":"After the last block"}
@@ -46,6 +46,24 @@ def finding(c):
             f"It captures {count} opposing stone{'s' if count!=1 else ''}."+win)
 
 
+def ground_truth(state,index):
+    """Distinguish a known terminal outcome from a local tactic with unknown eventual value."""
+    if index<2:
+        margin = verify_replay(state.size,(*state.moves,state.pass_move))*state.turn
+        if margin<=0:
+            raise ValueError("The second pass must win on this board")
+        return (f"Only pass would end the game now and win by {margin:g}. A placement resets the "
+                f"pass count. White gets {KOMI[state.size]} compensation points regardless of the move.")
+    last = coordinate(state.size,state.moves[-1])
+    target = action(state.size,"D3")
+    after = state.play(target)
+    count = state.white.bit_count()-after.white.bit_count()
+    if state.turn!=1 or state.legal[state.moves[-1]] or not count:
+        raise ValueError("The capture check expects a White stone on the preceding move")
+    return (f"White just played {last}. Black cannot play on that occupied point. D3 captures {count} "
+            "stone. We do not know the best continuation.")
+
+
 def compact(raw):
     """Rebuild boards and the exact consequences of each proposed action for the explorer."""
     boards = []
@@ -60,7 +78,7 @@ def compact(raw):
             answers[r["stage"]] = {**r,"finding":finding(c),"move":move}
         color = "Black" if s.turn==1 else "White"
         boards.append({"label":LABELS[i],"board":list(s.rows),"played":b["played"],"side":color,
-                       "active":b["active"],"ply":len(s.moves)+1,"actual":b["actual"],"answers":answers})
+                       "active":b["active"],"ply":len(s.moves)+1,"actual":b["actual"],"answers":answers,"truth":ground_truth(s,i)})
     result = {"boards":boards}
     result["note"] = note(result)
     return result
@@ -90,6 +108,7 @@ def examples(d,*,all_stages=False):
         out.append(f"#### {b['label']} · {b['side']} to play at move {b['ply']}")
         out.append(f"The Go player chose **{b['played']}** and finished with a margin of {b['actual']:+g} "
                    f"from its side. We asked the same decoder a new question.")
+        out.append("**Referee check.** "+b["truth"])
         if all_stages:
             out.append(block(b["answers"][b["active"]]["prompt"]))
         for stage in STAGES if all_stages else (b["active"],):
@@ -114,7 +133,7 @@ def write(d,root):
 
 {note(d)}
 
-[Selection and method](../../reviews/27-language-probe.md) · [Raw prompts, token IDs, export hashes and checks](../../../results/checks/language.json) · [Interactive boards]({SITE}#languageProbe) · [Replay](../../../docs/audit.md#language-probe)
+[Selection and method](../../reviews/27-language-probe.md) · [Check of the individual claims](../../reviews/{NAME_TEXT}.md) · [Raw prompts, token IDs, export hashes and checks](../../../results/checks/language.json) · [Interactive boards]({SITE}#languageProbe) · [Replay](../../../docs/audit.md#language-probe)
 
 We used the same user message at each stage per board. The chat template closes the empty thinking section. Greedy generation stops at the end marker or {raw['limit']} new tokens. We show the complete input once per board and every answer, even when it fails the format check. Every margin is the score in the original game.
 
@@ -122,7 +141,7 @@ We used the same user message at each stage per board. The chat template closes 
 
 ## Resources
 
-Elapsed time {raw['resources']['elapsed_s']:.1f} s. {resources({'resources':raw['resources'],'id':NAME_TEXT})}
+The Base match also used the GPU during this probe. Elapsed time {raw['resources']['elapsed_s']:.1f} s. {resources({'resources':raw['resources'],'id':NAME_TEXT})}
 """)
     save(path/"learnings.md",f"""# What does this check establish?
 
@@ -149,7 +168,7 @@ def manuscript(p,data):
     for b in d["boards"]:
         r = b["answers"][b["active"]]
         p.head(f"{b['label']}   /   {b['side']} to play   /   {STAGE[b['active']]}",11)
-        p.p(r["answer"],9.3,pad=10,literal=True)
-        p.p(f"Original action {b['played']}. {r['finding']}",9.1)
+        p.p(r["answer"],8.7,pad=10,literal=True)
+        p.p(f"Original action {b['played']}. {r['finding']} {b['truth']}",8.7)
     p.p("These prompts include the legal actions. Both training positions may have entered a later "
         "update. All prompts, answers, stopping conditions and token IDs are in the study record [20].",9)
