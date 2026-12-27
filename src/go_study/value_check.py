@@ -11,7 +11,7 @@ from statistics import fmean
 import numpy as np
 
 from .calibration import development
-from .go import verify_replay
+from .go import State, verify_replay
 from .records import read_json, write_json
 from .registry import DESIGN, LOCAL, RESULTS
 from .root_visits import DEPTH, inspect
@@ -61,6 +61,40 @@ def block_errors(games):
             **{group:{k:fmean(v) for k,v in pair.items()} for group,pair in errors.items()}}
 
 
+def pass_counts(games):
+    """Test every terminal edge at a root after a pass. Include opportunities never visited.
+
+    Rules 8–10 of https://tromp.github.io/go.html plus the protocol's board size and komi.
+    A second pass changes the side to play. The edge must report the result for its parent.
+    """
+    totals = {k:{"opportunities":0,"visited":0,"played":0,"forced":0} for k in ("win","draw","loss")}
+    draws = set()
+    for game in games:
+        s = State(game["size"])
+        for move,d in zip(game["moves"],game["decisions"],strict=True):
+            if s.moves and s.moves[-1]==s.pass_move:
+                z = s.turn*s.play(s.pass_move).winner
+                row = totals[{-1:"loss",0:"draw",1:"win"}[z]]
+                row["opportunities"] += 1
+                row["played"] += move==s.pass_move
+                row["forced"] += len(d["legal"])==1
+                if d["visits"][s.pass_move]:
+                    if d["q"][s.pass_move]!=z:
+                        raise ValueError("Wrong terminal pass outcome")
+                    row["visited"] += 1
+            s = s.play(move)
+        if s.winner==0:
+            draws.add(s.stones)
+    if sum(r["played"] for r in totals.values())!=len(games):
+        raise ValueError("Incomplete terminal choices")
+    return {**totals,"distinct_draw_boards":len(draws)}
+
+
+def measure(games):
+    """Combine the original question with the explicitly post hoc pass audit."""
+    return {**block_errors(games),"passes":pass_counts(games)}
+
+
 def completed(folder):
     """The runner writes timing records atomically *after* completing the checkpoint."""
     cfg = read_json(folder/"config.json")
@@ -79,14 +113,15 @@ def run(folder=None):
     """An external folder triggers a strictly read-only comparison with the published results."""
     base = folder or LOCAL/PILOT.run_id
     record = completed(base)
-    result = inspect(base,record,measure=block_errors)
+    result = inspect(base,record,measure=measure)
     if folder is not None:
         if result!=read_json(RESULT):
             raise ValueError("Value errors differ from the published comparison")
     else:
         if RESULT.exists():
             prior = read_json(RESULT)["blocks"]
-            if result["blocks"][:len(prior)]!=prior:
+            if len(result["blocks"])<len(prior) or any(
+                    result["blocks"][i][k]!=v for i,row in enumerate(prior) for k,v in row.items()):
                 raise ValueError("Earlier value comparison changed")
         write_json(RESULT,result)
     return result
