@@ -145,7 +145,7 @@ def findings(data):
         return (f"The first model-free test suite passed {data['checks']['passed']} checks. "
                 "The example game uses a scripted player. Qwen has no measured score yet.")
     last = data["runs"][-1]
-    result = (f"Latest record **{last['id']}**. It completed {last['games']:,} games and "
+    result = (f"Latest numerical run **{last['id']}**. It completed {last['games']:,} games and "
               f"{last['updates']:,} optimizer updates in {last['t']/60:.1f} minutes of recorded block time. ")
     if last["kind"]=="timing":
         choice = last["calibration"]["choice"]
@@ -296,6 +296,10 @@ def study_text(data,*,goal=True):
         text = (hold_note(hold)+"\n\n"+hold["detail"]+"\n\n"+hold["hardware"]+"\n\n"
                 "No completion date is set. The durations below are conditional estimates for the "
                 "original study schedule. They exclude the language experiments.\n\n"+text)
+    if goal and data.get("review"):
+        text += ("\n\n[Independent scientific review]("+GIT+"/blob/main/reports/reviews/independent-audit.md) · "
+                 "The numerical comparisons measure single development runs. The registered cross-seed "
+                 "test and the language player's match screen have separate decision rules.")
     return text
 
 
@@ -871,7 +875,7 @@ The initial protocol schedules {c['evaluation_games']:,} study games before reus
 
 
 def build():
-    """Rebuild from the checked-in evidence alone. Never download weights or instantiate a model."""
+    """Rebuild from checked-in evidence and cached tokenizers without loading model weights."""
     records = sorted((read_json(x) for x in (RESULTS/"runs").glob("*.json")),
                      key=lambda r:r.get("evaluation",r["training"])["completed_at"])
     data = collect(records)
@@ -1116,6 +1120,9 @@ def build():
         data["uniform_audit"] = dict(u,note=uniform_report.note(u),story=uniform_report.story(u),
                                       check=uniform_report.check(u),rows=uniform_report.lines(u),
                                       simulation=uniform_report.simulation(read_json(uniform_audit.FILE)))
+    from .review_evidence import render_review
+
+    data["review"] = render_review()
     data["projection"] = projection(data)
     write_json(RESULTS/"study.json",data)
     write_json(DOCS/"data"/"study.json",data)

@@ -201,7 +201,7 @@ function plot(){
     lines.push(`<text x="${x(i)}" y="262" text-anchor="middle" fill="#445f59">${i}</text>`);
   box.innerHTML=lines.join("")+"</svg>";
   put("readout",(byBlock?"Block ":"Update ")+pairs.at(-1)[0]+" · Latest "+num(ys.at(-1),4)+
-    (k==="top1"?" · Agreement with the target’s top move. This is a training metric.":
+    (k==="top1"?" · Training agreement uses the first highest-scoring move in each vector. Other tied moves count as disagreements.":
       k==="mean_reward"?" · Signed outcomes across selected positions, which include both sides.":" · Training diagnostics alone cannot establish stronger play."));
 }
 
@@ -666,6 +666,13 @@ function showMatches(m,d){
 
 function populate(){
   showMatches(data.matches_summary,data.uniform_audit);
+  if(data.review){
+    const r=data.review;
+    put("replayCounts",`Across ${r.games.toLocaleString("en")} complete games, search examined a game-ending pass on ${r.visited_second_pass.toLocaleString("en")} turns. Its score always agreed with the referee. On ${r.played_known_loss} turns, the player chose a losing pass with a legal placement available.`);
+    evidenceGrid("replayRules",["Move selection rule","Known losing passes chosen"],
+      [["Sampled from visits",r.sampled_known_loss],["Most visits",r.greedy_known_loss]]);
+    el("reviewPasses").hidden=false;
+  }
   passExamples(data.early_passes);
   latePasses(data.late_passes);
   if(data.postponement) {

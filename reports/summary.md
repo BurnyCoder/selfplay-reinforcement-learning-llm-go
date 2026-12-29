@@ -34,11 +34,13 @@ Each cell shows wins / draws / losses for the named player. “Start” means th
 
 **0/180 study runs evaluated** · 0/60 initial · 0/120 deferred · 0 study models trained · 180 evaluations outstanding · 3 development runs trained.
 
-Latest record **dev-control-base-A-03**. It completed 32 games and 48 optimizer updates in 62.1 minutes of recorded block time. Scores against the fixed opponents are pending. This is development evidence only.
+Latest numerical run **dev-control-base-A-03**. It completed 32 games and 48 optimizer updates in 62.1 minutes of recorded block time. Scores against the fixed opponents are pending. This is development evidence only.
 
 **Last operational snapshot** · 2026-12-27 22:17:04 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates, 256 examples used by AdamW, minimum 256 per block · postponed. At 29.3 min in this process, GPU 68%, VRAM 4378.6 MiB, CPU 42.9%, system RAM 19.332 GiB. At the 22:15:42 UTC save for this block, 15/16 games had ended, with 596 moves and 9,536 simulations across all started games. Completed games supplied 512 signed training targets. Each batch must finish before updates, even after reaching the position minimum.
 
 **Time estimate** · Conditional training projection is 5.57 h per model and 1,003.3 h for untrained assignments using the mean recorded time per complete training run. This excludes evaluations, teacher generation, uploads and interruptions. Other architectures can have different costs. Check each block and after interruptions. In dev-pilot-post-A-02, searched matches took 53.8 min and direct matches 3.2 min. Scaling from 8 to 16 games per batch for 582,656 outstanding study games gives 1,377 h of matches at fixed time per batch or 2,754 h at fixed time per game. Including training gives 99.2 or 156.6 continuous days, respectively. Neither scenario is a bound.
+
+[Independent scientific review](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/independent-audit.md) · The numerical comparisons measure single development runs. The registered cross-seed test and the language player's match screen have separate decision rules.
 
 Post-trained Qwen starts with search-guided reinforcement learning. A rule engine supplies legal moves. Training fits the search visits and signed final outcomes. We evaluate with search first, then test direct play. Base starts independently. [Methods](standardized-methods-review.md) · [Order](amendments.md) · [Evidence](../results/study.json) · [Scripted check](../results/rehearsal.json)
 

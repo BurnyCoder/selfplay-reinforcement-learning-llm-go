@@ -44,12 +44,15 @@ Set-Location selfplay-reinforcement-learning-llm-go
 Copy-Item .env.example .env
 uv sync --frozen --group reference
 uv run --no-sync go-study plan
+uv run --no-sync go-study fetch --tokenizers-only
 uv run --no-sync go-study check --folder .runtime/check
 uv run --no-sync go-study replay .runtime/check/results/blocks/01.jsonl.zst
 uv run --no-sync python -m pytest -q
 ```
 
-Edit `.env` to point to writable local cache, data and log directories. Keep all recovery files and logs out of git. A new `check` folder produces a fresh rehearsal. It plays scripted moves, checks two training blocks with a counter in place of weight updates and exercises evaluation against a passing fixture. These games carry no evidence of model ability. The optional tokenizer check requires the files below. The reference group enables the [Mctx](https://github.com/google-deepmind/mctx) comparison. Use `--no-sync` after the frozen sync to keep that group.
+Edit `.env` before the first download to point to writable local cache, data and log directories. Keep all recovery files and logs out of git. A new `check` folder produces a fresh rehearsal. It plays scripted moves, checks two training blocks with a counter in place of weight updates and exercises evaluation against a passing fixture. These games carry no evidence of model ability. The reference group enables the [Mctx](https://github.com/google-deepmind/mctx) comparison. Use `--no-sync` after the frozen sync to keep that group.
+
+The scripted rehearsal alone can skip the download. The report needs the [pinned tokenizers](../protocol/study.toml) to check saved token IDs, prompts and the chat template. The [setup command](../src/go_study/encoding.py) uses a [Hub file filter](https://huggingface.co/docs/huggingface_hub/guides/download) to populate `GO_HUB_CACHE` without model weights or KataGo. For an offline rebuild, keep this cache, install the video tools and optional browser first, then set `$env:HF_HUB_OFFLINE = '1'` in PowerShell.
 
 ## Restore a published player
 
@@ -124,7 +127,7 @@ During fixed-volume training, [the monitor](../src/go_study/monitor.py) reports 
 
 ## Rebuild and publish evidence
 
-`uv run --no-sync go-study report` regenerates the human-readable ledger, comparison tables, figures, animation, [manuscript](../reports/paper.pdf) and static site data. Inputs are the [scripted record](../results/rehearsal.json), checked records under `results/runs/` when available, and frozen settings. Install the development group for reporting. No model is loaded.
+`uv run --no-sync go-study report` regenerates the human-readable ledger, comparison tables, figures, animation, [manuscript](../reports/paper.pdf) and static site data. Inputs include the [scripted record](../results/rehearsal.json), [saved checks](../results/checks), [run records](../results/runs), frozen settings and cached tokenizers from [local setup](#local-setup). Install the development group for reporting. No model is loaded.
 
 To include both dashboard figures, install the [Playwright Chromium headless shell](https://playwright.dev/python/docs/browsers) once with `uv run --no-sync playwright install chromium --only-shell`. Then rebuild the complete release with one command.
 

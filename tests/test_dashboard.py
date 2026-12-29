@@ -343,6 +343,13 @@ def test_published_view_uses_only_recorded_data(tmp_path):
     frozen = read_json(ROOT/"docs/data/study.json")["example"]
     with viewer(path,public=True) as page:
         expect(page.locator("#label")).to_have_text(frozen["label"],ignore_case=True)
+        review = read_json(ROOT/"docs/data/study.json").get("review")
+        if review:
+            expect(page.locator("#replayCounts")).to_contain_text(f"{review['games']:,}")
+            expect(page.locator("#replayRules tbody tr")).to_have_count(2)
+            for i, key in enumerate(("sampled_known_loss", "greedy_known_loss")):
+                expect(page.locator("#replayRules tbody tr").nth(i).locator("td").last).to_have_text(
+                    str(review[key]))
         for width in (390,1440):
             pixels = capture(page,frozen,width)
             assert pixels.startswith(b"\x89PNG") and len(pixels)>10000

@@ -1,5 +1,31 @@
 # How to check the reinforcement learning updates
 
+## Independent scientific review
+
+The [review](../reports/reviews/independent-audit.md) separates the untested registered endpoint from the development matches. Use the [locked setup](reproduce.md#local-setup). In PowerShell, run these checks with the numerical [run archives](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay/tree/main/runs) in `results/local/RUN_ID/`.
+
+```powershell
+$env:CUDA_VISIBLE_DEVICES = '-1'
+$env:JAX_PLATFORMS = 'cpu'
+uv run --no-sync go-study plan
+uv run --no-sync go-study fetch --tokenizers-only
+uv run --no-sync python -m go_study.independent_statistics
+uv run --no-sync go-study verify-updates dev-timing9-post-A-01
+uv run --no-sync go-study verify-updates dev-pilot-post-A-02
+uv run --no-sync go-study verify-updates dev-control-base-A-03
+uv run --no-sync go-study verify-matches dev-pilot-post-A-02
+uv run --no-sync go-study head-to-head
+uv run --no-sync go-study challenge base
+uv run --no-sync go-study verify-recovery
+uv run --no-sync go-study fit-check
+```
+
+The [exhaustive referee comparison](../reports/reviews/independent-go-search.md) also needs the local first block of the unfinished language run. With all inputs available, `uv run --no-sync python tests/test_independent_go.py --record` refreshes its [counts and source hashes](../results/checks/independent-go.json). The [CPU prediction check](../reports/reviews/independent-readout.md) requires the original local adapters. The [architecture review](../reports/reviews/independent-architecture.md) distinguishes checks on published data from checks on local logs.
+
+To rebuild the reports, figures, site data and manuscript from committed evidence, run `uv run --no-sync go-study report --screenshots` with the [browser installed](reproduce.md#local-setup). This command does not train a model or generate new predictions. Keep the CPU environment variables set for tests and rendering.
+
+## Training objective
+
 The player generates its own games, uses search to improve the move distribution, learns from the result and plays again with the updated parameters. A change in the weights verifies that learning code ran. A gain in [paired matches](../reports/preregistration.md#matches-and-leakage) is a separate empirical question.
 
 ## Primary language player

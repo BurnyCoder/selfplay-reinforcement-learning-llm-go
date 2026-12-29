@@ -45,6 +45,10 @@
     <h2 id="compareTitle">Can trained Qwen beat its starting checkpoint?</h2>
     <div id="comparisons" class="table evidence" tabindex="0"></div>
     <p id="comparisonNote" class="small"></p>
+    <p class="small">Each completed checkpoint comparison used one development seed. The two
+      players had different training budgets and openings. Neither result tests whether Base
+      improves across training seeds.
+      <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/independent-audit.md">Independent review and replay ↗</a></p>
     <p><a href="#randomPlay">Why could it lose to a random bot?</a> · <a href="#firstBlock">See the first training block</a> · <a href="#latePasses">Replay a missed win</a></p>
   </section>
   <section id="primary" aria-labelledby="primaryTitle">
@@ -58,7 +62,8 @@
       <article><h3>Move → policy</h3><p>Read the next-token scores for legal points and pass.
         Normalize them into probabilities. The token <code>ee</code> denotes the center, E5.</p></article>
       <article><h3>Outcome → value</h3><p>Read the scores for win, draw and loss. Subtract the
-        probability of loss from the probability of winning for the player to move.</p></article>
+        probability of loss from the probability of winning for the player to move.
+        Training fits that difference. It cannot determine the three probabilities separately.</p></article>
     </div>
     <p>Monte Carlo tree search (MCTS) uses both predictions, tries 16 continuations and plays one move.
       Small LoRA adapters inside Qwen learn from visit counts and the final game result. The updated
@@ -437,6 +442,16 @@
       <p id="simulatedPass"></p>
       <div id="simulatedVisits" class="table evidence" tabindex="0"></div>
       <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/51-pass-decisions.md">Why visit counts can still favor pass ↗</a>
+    </div>
+    <div id="reviewPasses" class="chart" hidden>
+      <div class="kicker">Independent replay · Self-play and matches</div>
+      <h3>How often did a player choose a pass it knew would lose?</h3>
+      <p id="replayCounts"></p>
+      <div id="replayRules" class="table evidence" tabindex="0"></div>
+      <p class="small">A move sampled from visits can also be the most visited move. These counts
+        mix players and training stages. They cannot tell us which rule is stronger or whether a
+        placement would have won.
+        <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/independent-go-search.md">See counts for each archive ↗</a></p>
     </div>
     <div id="captureReplay" class="chart" hidden>
       <div class="kicker">Checkpoint matches · Search on both sides</div>

@@ -1,5 +1,7 @@
 # Training Qwen to play Go through self-play and MCTS
 
+The [independent CPU review](reviews/independent-audit.md) checks the saved experiments against this plan. No training was resumed. The [original registration](preregistration.md) and [later language protocol](language-protocol.md) retain their separate decision rules.
+
 <!-- begin hold -->
 **2026-12-27 · All runs postponed. The primary Qwen player completed 31/32 self-play games and 4 AdamW updates to its LoRA parameters. The remaining game is saved through move 84. No head-to-head games have been played with this player. Nothing is scheduled to restart.** [Saved state](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/results/checks/language-postponed.json) · [What remains](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/59-postponement.md)
 <!-- end hold -->

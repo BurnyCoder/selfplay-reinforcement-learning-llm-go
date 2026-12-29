@@ -1,5 +1,7 @@
 # Lessons and unresolved questions
 
+The [independent replay](../reviews/independent-go-search.md) separates the value assigned to a pass from how visits determine the chosen move. A correctly scored losing pass can still be sampled or have the most visits. The [CPU prediction check](../reviews/independent-readout.md) holds each explanation fixed, so it leaves the effect of changing the explanation unresolved.
+
 ## What prior work establishes
 
 [AlphaZero](https://arxiv.org/pdf/1712.01815#page=3) gives a way to reinforce complete games through policy and value updates. [Gumbel AlphaZero](https://openreview.net/forum?id=bERaNdoegnO) targets policy improvement under limited search. [LoGos](../literature-review.md) motivates keeping expert data separate from pure self-play. None establishes that these checkpoints will improve at our budget. A fixed primary score and an independent-seed analysis constrain what we can claim.

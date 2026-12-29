@@ -17,13 +17,18 @@ def snapshot(start):
     return CACHE / ("models--" + cfg["id"].replace("/", "--")) / "snapshots" / cfg["revision"]
 
 
-def fetch():
+def fetch(*, tokenizers_only=False):
     """Fetch only the two registered revisions, in execution order."""
     from huggingface_hub import snapshot_download
 
+    # Keep the same snapshot paths for offline verification and full runs.
+    # https://huggingface.co/docs/huggingface_hub/guides/download#filter-files-to-download
+    files = ["config.json", "tokenizer.json", "tokenizer_config.json",
+             "chat_template.jinja", "merges.txt", "vocab.json"]
     for start in DESIGN["order"]:
         cfg = DESIGN[start]
-        path = snapshot_download(cfg["id"], revision=cfg["revision"], cache_dir=CACHE)
+        path = snapshot_download(cfg["id"], revision=cfg["revision"], cache_dir=CACHE,
+                                 allow_patterns=files if tokenizers_only else None)
         if Path(path).resolve() != snapshot(start).resolve():
             raise ValueError(f"Unexpected cache result for {start}")
 

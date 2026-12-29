@@ -47,13 +47,14 @@ def verdict(data):
         headline = "**No trained checkpoint won a majority of its games.**"
     if any(s is None for _, _, s in rows):
         headline += " **The new English-language player has no match result yet.**"
-    draw_note = "The completed matches had no draws. " if not any(s["draws"] for s in played) else ""
+    draw_note = "No searched head-to-head game ended in a draw. " if not any(s["draws"] for s in played) else ""
     lines = [headline, "",
              (f"Can Qwen get better at {CFG['size']}×{CFG['size']} Go by playing both sides, without expert games? "
               "We compare each trained player with **the same Qwen before Go training**. "
               f"Each side gets {CFG['trials']} search simulations per move. "
               f"The players swap colors on every opening. {draw_note}"
-              "[Match rules](reports/language-protocol.md#question-and-decision)"), "",
+              "[Pilot match rules](reports/runs.md#head-to-head-priority) · "
+              "[Language match rules](reports/language-protocol.md#question-and-decision)"), "",
              "| Qwen | Trained wins | Starting wins |", "|---|---:|---:|"]
     for title, url, s in rows:
         player = f"[{title}]({url})"
