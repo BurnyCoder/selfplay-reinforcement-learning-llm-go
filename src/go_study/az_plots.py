@@ -221,8 +221,8 @@ def match_checks(p,r):
     d = display(ev["panels"])
     p.page("Evaluation checks   /   "+title(r))
     p.head("When did each player pass?",16)
-    p.table(["Player","Pass/choice","Expected","Behind","Capture","Lost","Won/available","Forced"],
-            d["rows"],[.205,.133,.122,.083,.101,.079,.161,.116],17,7.7)
+    p.table(["Player","Pass/choice","Expected","Behind","Capture","Lost/avail.","Won/avail.","Forced"],
+            d["rows"],[.20,.12,.11,.09,.10,.14,.14,.10],17,7.7)
     p.p(d["note"],9.3)
     p.p("The primary comparison uses both colors on each opening. Each export faces the uniform bot "
         "on a separate shared opening set. Counts on the two players’ turns can differ. The margins "

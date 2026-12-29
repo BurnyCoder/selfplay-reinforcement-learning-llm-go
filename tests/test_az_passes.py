@@ -44,11 +44,13 @@ def test_bound_and_real_prior_with_controlled_nonterminal_returns():
 
 
 def test_display_keeps_uniform_opponent_and_no_choice_cases_separate():
-    counts = Counter(player=7,passes=1,behind=1,uniform_on_player=.125,can_win=1,won_by_pass=1)
+    counts = Counter(player=7,passes=2,behind=1,uniform_on_player=.125,can_win=1,won_by_pass=1,
+                     ends_loss=1,can_lose=3)
     panels = {k:{"choices":{a:dict(counts),b:{"forced_player":1}}} for k,a,b in (
         ("primary","final","start"),("uniform-start","start","uniform"),("uniform-final","final","uniform"))}
     d = display(panels)
-    assert len(d["rows"])==6 and d["rows"][0][1:] == ["1/7","0.12",1,0,0,"1/1",0]
+    assert len(d["rows"])==6 and d["rows"][0][1:] == ["2/7","0.12",1,0,"1/3","1/1",0]
+    assert d["rows"][1][5]=="0/0" and "unresolved" in d["note"]
     assert d["rows"][-1][1]=="0/0" and d["rows"][-1][-1]==1 and "Bot" in d["rows"][-1][0]
     assert all("Reserve" not in row[0] for row in d["rows"])
 

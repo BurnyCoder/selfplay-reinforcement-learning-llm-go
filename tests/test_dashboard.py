@@ -14,6 +14,7 @@ from playwright.sync_api import Error, expect, sync_playwright
 
 from go_study.monitor import server
 from go_study.records import write_json
+from go_study.screenshots import software_browser
 
 
 @contextmanager
@@ -21,7 +22,7 @@ def viewer(live, *, public=False):
     """Use a separate loopback port and file so testing never reads the real player's journal."""
     with sync_playwright() as pw, server(0,live) as app:
         try:
-            browser = pw.chromium.launch(headless=True)
+            browser = software_browser(pw)
         except Error as exc:
             if "Executable doesn't exist" in str(exc):
                 pytest.skip("Install the Playwright Chromium headless shell for browser checks")

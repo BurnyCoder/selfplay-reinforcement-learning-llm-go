@@ -6,6 +6,18 @@ import pytest
 from go_study.records import Journal, Snapshots, read_json, read_lines, write_json, write_lines
 
 
+def test_cpu_only_logging_never_probes_gpu(monkeypatch):
+    """NVML is independent of CUDA device selection. Do not initialize it in CPU runs."""
+    import sys
+    from types import SimpleNamespace
+
+    from go_study.records import Meter
+
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "-1")
+    monkeypatch.setitem(sys.modules, "pynvml", SimpleNamespace(nvmlInit=lambda: pytest.fail("GPU probe")))
+    assert Meter().nvml is None
+
+
 def test_record_roundtrip_and_logging(tmp_path, capsys):
     """JSON precision, ordering, rotation and full prompts survive a restart."""
     record = {"prompt": "X O .\n"*100, "scores": list(range(82)), "value": -0.75}

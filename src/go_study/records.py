@@ -88,6 +88,10 @@ class Meter:
         self.peaks = {}
         self.wh = 0.
         self.nvml = None
+        # Also honor the CPU-only setting for NVML, which bypasses the CUDA runtime.
+        # https://docs.pytorch.org/docs/stable/cuda_environment_variables.html
+        if os.environ.get("CUDA_VISIBLE_DEVICES") in ("", "-1"):
+            return
         try:
             import pynvml
 

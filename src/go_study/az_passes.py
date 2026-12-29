@@ -88,14 +88,18 @@ def display(panels):
             if key.startswith("uniform-") and actor!="uniform":
                 name = actor.title()+" vs bot"
             rows.append([name,f"{c['passes']}/{c['player']}",f"{c['uniform_on_player']:.2f}",c["behind"],
-                         c["capture"],c["ends_loss"],f"{c['won_by_pass']}/{c['can_win']}",c["forced_player"]])
-    return {"columns":["Player","Passes / choices","Expected","Behind","Capture","Lost","Won / available","Forced"],
+                         c["capture"],f"{c['ends_loss']}/{c['can_lose']}",
+                         f"{c['won_by_pass']}/{c['can_win']}",c["forced_player"]])
+    return {"columns":["Player","Passes / choices","Expected","Behind","Capture","Lost / available",
+                       "Won / available","Forced"],
             "rows":rows,
             "note":("Opening moves and forced passes are excluded from choices. Expected sums the chance "
                     "of a uniform pass on each of that player’s actual turns with alternatives. Behind "
                     "and Capture count passes while trailing on area and with a legal capture, which can overlap. "
-                    "Lost counts second passes that ended in defeat. Won counts winning second passes taken "
-                    "out of all such opportunities. Zero opportunities give 0/0. A longer game contributes more turns.")}
+                    "Lost and Won show losing and winning second passes taken out of the opportunities "
+                    "for each outcome. With no opportunities the fraction is unresolved (0/0). "
+                    "Only the conditional pass experiment predicts a lower losing fraction after training "
+                    "against the starting player. The players encounter different states. Longer games count more.")}
 
 
 def details(panels):
@@ -112,7 +116,7 @@ def details(panels):
 
 
 def markdown(panels):
-    """Keep these post hoc questions distinct from the original match decision."""
+    """The secondary prediction in reports/terminal-protocol.md never decides a match."""
     d = display(panels)
     return "\n".join(["### When did each player pass?","","| "+" | ".join(d["columns"])+" |",
                       "|---|"+"---:|"*(len(d["columns"])-1),

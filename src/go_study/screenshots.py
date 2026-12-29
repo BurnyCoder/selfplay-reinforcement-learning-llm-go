@@ -13,6 +13,11 @@ from playwright.sync_api import expect, sync_playwright
 from .monitor import SITE, server
 
 
+def software_browser(pw):
+    """Keep screenshots and viewer tests on software rendering even on a GPU host."""
+    return pw.chromium.launch(headless=True, args=["--disable-gpu", "--disable-webgl"])
+
+
 def capture(page,example,width):
     """Include the full board and action, choosing the input tab for the phone layout."""
     page.set_viewport_size({"width":width,"height":2100})
@@ -37,7 +42,7 @@ def figures(example):
         thread.start()
         try:
             with sync_playwright() as pw:
-                browser = pw.chromium.launch(headless=True)
+                browser = software_browser(pw)
                 page = browser.new_page(reduced_motion="reduce")
                 page.goto(f"http://127.0.0.1:{service.server_port}/?view=published",wait_until="domcontentloaded")
                 page.locator("#board svg").wait_for()
