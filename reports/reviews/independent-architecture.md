@@ -8,7 +8,7 @@
 
 The [language experiment](../language-protocol.md) requires outright majorities against its own starting player on two successive panels. The [stopping record](../../results/checks/language-postponed.json) covers an incomplete second block and no such match. The [registered direct-play hypothesis](../preregistration.md) instead concerns independent Base A training seeds. Neither question can be decided by the first language update, an earlier numerical match, or a loss curve.
 
-This review used CPU calculations on stored records. I loaded no neural network and ran no training. I did not use conclusions from prior audits. I treated the protocol, program, raw games and archived predictions as separate sources and checked agreement between them.
+This loss reconstruction used CPU calculations on stored records without loading a neural network. A [separate check](independent-readout.md) recomputed four predictions with the saved explanation tokens on CPU. No training was run. I treated the protocol, program, raw games and archived predictions as separate sources and checked agreement between them independently of prior audits.
 
 ## Which parts of the model learned?
 

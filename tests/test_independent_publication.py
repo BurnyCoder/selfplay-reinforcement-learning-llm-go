@@ -24,6 +24,24 @@ def test_draw_scope_and_readable_pdf_equation():
     assert any("N(a) w(a)" in p for p in pages)
 
 
+def test_identical_figure_reproduces_across_checkout_paths(tmp_path):
+    """Same image, different source directories, byte-identical ReportLab output."""
+    from go_study.paper import Paper
+
+    def render(folder):
+        folder.mkdir()
+        figure = folder / "training.png"
+        figure.write_bytes((ROOT / "docs/assets/training.png").read_bytes())
+        pdf = folder / "study.pdf"
+        doc = Paper(pdf, "29 December 2026")
+        doc.page("Training")
+        doc.figure(figure, 850 / 1440)
+        doc.finish()
+        return pdf.read_bytes()
+
+    assert render(tmp_path / "source") == render(tmp_path / "archive")
+
+
 def test_replay_totals_and_identity_are_checked():
     """Reject missing cases or impossible partitions before publishing a reassuring summary."""
     from go_study.review_evidence import evidence

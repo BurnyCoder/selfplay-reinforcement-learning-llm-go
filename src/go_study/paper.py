@@ -10,6 +10,7 @@ from xml.sax.saxutils import escape
 from reportlab.lib.colors import HexColor
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import Paragraph
@@ -194,7 +195,9 @@ class Paper:
 
     def figure(self,file,ratio):
         h = self.w*ratio
-        self.c.drawImage(str(file),self.left,self.height-self.y-h,self.w,h)
+        # ReportLab names the PDF object by image data for ImageReader, by path for strings.
+        # https://docs.reportlab.com/reportlab/userguide/ch2_graphics/
+        self.c.drawImage(ImageReader(str(file)),self.left,self.height-self.y-h,self.w,h)
         self.y += h+6
 
     def finish(self):
