@@ -21,11 +21,11 @@ from .visuals import GREEN, INK, MUTED, fonts
 
 BASE = GIT+"/blob/main/"
 REFS = [
-    ("Silver et al. Mastering chess and shogi by self-play, with Go as a benchmark. AlphaZero.",
+    ("Silver et al. Mastering Chess and Shogi by Self-Play with a General Reinforcement Learning Algorithm.",
      "https://arxiv.org/pdf/1712.01815"),
-    ("Guo et al. Language model planning with tree search. MiniGo experiments, section 6.",
+    ("Guo et al. Can Large Language Models Play Games? A Case Study of A Self-Play Approach.",
      "https://arxiv.org/pdf/2403.05632#page=13"),
-    ("LoGos. Expert-annotated Go positions and candidate matching. NeurIPS 2025.",
+    ("Ma et al. Mixing Expert Knowledge: Bring Human Thoughts Back To the Game of Go.",
      "https://proceedings.neurips.cc/paper_files/paper/2025/file/87e4f12ba93d03011deb2a9d15535045-Paper-Conference.pdf"),
     ("KataGo-LLM-Team. Experiment 06, a public 9×9 Qwen engineering record.",
      "https://github.com/BrightonLiu-zZ/KataGo-LLM-Team/blob/81649b8ba26a88cfdbea7afb3ad771734e7eaf93/docs/EXP06-EVIDENCE.md"),
@@ -82,9 +82,12 @@ REFS = [
     ("Turn history and scheduling checks.",BASE+"reports/reviews/39-continuous-search.md"),
     ("Terminal self-play decisions, exact prompts and English responses.",BASE+"results/checks/language-schedule.json"),
     ("Prospective protocol for written move scores and outcome digits.",BASE+"reports/numeric-protocol.md"),
-    ("Zausinger et al. Number Token Loss. Digit expectations, Algorithm 1.","https://arxiv.org/pdf/2411.02083v3#page=3"),
-    ("Bengio et al. Estimating or propagating gradients through stochastic neurons.","https://arxiv.org/pdf/1308.3432v1#page=7"),
-    ("Ruoss et al. Grandmaster-level chess without search. Supervised action values.","https://arxiv.org/pdf/2402.04494v2"),
+    ("Zausinger et al. Regress, Don’t Guess. Number token expectation, Algorithm A1.",
+     "https://arxiv.org/pdf/2411.02083v3#page=14"),
+    ("Bengio et al. Estimating or Propagating Gradients Through Stochastic Neurons for Conditional Computation.",
+     "https://arxiv.org/pdf/1308.3432v1#page=7"),
+    ("Ruoss et al. Amortized Planning with Large-Scale Transformers: A Case Study on Chess.",
+     "https://arxiv.org/pdf/2402.04494v2"),
     ("Implementation and checks of the written score experiment.",BASE+"reports/reviews/43-numeric-implementation.md"),
     ("Second-pass positions. Search replay, exact responses and scoring.",BASE+"reports/reviews/54-late-passes.md"),
     ("Conditional training protocol. Verified endings and curriculum.",BASE+"reports/terminal-protocol.md"),
@@ -94,6 +97,12 @@ REFS = [
     ("Postponement, recovery boundary and interpretation of the comparison.",BASE+"reports/reviews/59-postponement.md"),
     ("First language block. Search, outcomes, optimizer steps and adapter changes.",
      BASE+"results/checks/dev-language-post-L-plain-02-first.json"),
+    ("Independent review. Hypotheses, scope and reproducible checks.",BASE+"reports/reviews/independent-audit.md"),
+    ("Independent game replay. Decisions, pass outcomes and archive digests.",BASE+"results/checks/independent-go.json"),
+    ("CPU check of the four saved language predictions.",BASE+"reports/reviews/independent-readout.md"),
+    ("Opening pairs, uncertainty and study decision rule.",BASE+"reports/reviews/independent-statistics.md"),
+    ("Zausinger et al. Numerical expectation and alternative losses, equations 1–6.",
+     "https://arxiv.org/pdf/2411.02083v3#page=3"),
 ]
 
 
@@ -195,7 +204,8 @@ class Paper:
 
 def manuscript(data,path,assets):
     """Regenerate the narrative from committed measurements. Separate estimates from observations."""
-    day = date.fromisoformat(data.get("as_of",data["at"])[:10]).strftime("%d %B %Y")
+    stamp = max(data.get("as_of",data["at"])[:10], data.get("review",{}).get("date",""))
+    day = date.fromisoformat(stamp).strftime("%d %B %Y")
     p = Paper(path,day)
     c = data["counts"]
     trials = data["simulations"]
@@ -216,7 +226,7 @@ def manuscript(data,path,assets):
     p.p("Can a language model learn Go from its own games? Our primary experiment uses post-trained "
         "Qwen3.5-0.8B as AlphaZero’s network. After an English explanation, token scores give a policy "
         "and a value. Monte Carlo tree search plays one move. LoRA learns from visit counts and final "
-        "outcomes. We test the updated player against its own start under equal search [34]. "
+        "outcomes. The planned test compares the player with its own start under equal search [34]. "
         +("The primary run is postponed before its matches. Neither earlier player beat its start [58]. "
           if data.get("postponement") else "")+
         "The original protocol separately asks how often a Base training seed improves "
@@ -445,7 +455,7 @@ def manuscript(data,path,assets):
     p.p("The largest logit selects the digit d, breaking a tie toward the lower digit. This selection "
         "has zero derivative almost everywhere. For each cue let r be the softmax over the nine digits "
         "and m the expected digit. The forward calculation uses the written digit. Its gradient uses m "
-        "as a differentiable surrogate [49][50].",9.6)
+        "as a differentiable surrogate [49][50][64].",9.6)
     p.formula("m = ∑ k r(k)        d* = d + (m − stop_gradient(m))")
     p.p("For digit logit l(k), the substituted derivative is r(k)(k − m). The correction vanishes "
         "in the forward pass. The derivative is biased. The outcome derivative also includes the scale "
@@ -474,7 +484,8 @@ def manuscript(data,path,assets):
             "If a winning second pass was visited, keep only its visits. Otherwise discard visits to "
             "a pass proven to lose, whether immediately or because the opponent can pass to win. "
             "For other roots keep every visit, including possible draws [54].",9.6)
-        p.formula("π′(a) = N(a) w(a) / ∑ N(b) w(b)        w(a) ∈ {0, 1}")
+        # The embedded bold font lacks prime and set-membership glyphs.
+        p.formula("π'(a) = N(a) w(a) / ∑ N(b) w(b)        w(a) = 0 or 1")
         p.p("Skip a missed winning second pass or a zero denominator. No extra search visit is created. "
             "The legal softmax still includes pass and the value target is the actual game outcome. "
             "The first half of the first block’s draws emphasizes positions after a pass and visited "
@@ -996,6 +1007,43 @@ def manuscript(data,path,assets):
             "and sliced execution [32]. This post hoc observation identifies neither a specific "
             "kernel nor a change in match strength. A separate intervention would be needed to "
             "test the effect of replacing predictions inside the search [16][31].",9.6)
+    if review:=data.get("review"):
+        from .review_evidence import readout_rows
+
+        p.page("Appendix   /   Independent CPU review")
+        p.head("What the archived experiments establish",16)
+        p.p("The two numerical pilots lost to their own starting checkpoints under equal search. "
+            "They used different openings, training budgets and seeds. These matches cannot rank "
+            "the two releases. The original seed-level test and the language comparison were both "
+            "pending at the review date [60][63].")
+        p.head("Do the referee and the training records agree?",12)
+        p.p(f"Replay checked {review['games']:,} complete games, including {review['matches']:,} matches. "
+            f"Legal moves, termination and scores agreed. Given the recorded model outputs, recomputing "
+            f"the losses on {review['draws']:,} training draws across {review['updates']:,} retained steps "
+            f"gave a maximum absolute error of {review['max_error']:.3g} in step means [60][61].")
+        p.p(f"At {review['visited_second_pass']:,} roots search visited a game-ending pass. "
+            f"The value of that action always agreed with the signed result. On {review['played_known_loss']:,} "
+            f"turns the player passed into a known loss despite legal placements. Sampling from visits "
+            f"accounted for {review['sampled_known_loss']:,} cases and choosing a most visited move "
+            f"accounted for {review['greedy_known_loss']:,}. A placement could still have lost. Counts "
+            "combine self-play and matches and cannot estimate a causal effect [61].")
+        p.head("Do the published predictions reproduce on CPU?",12)
+        p.p("Keep the exact explanation tokens and compare the initial opening and every published late "
+            "pass example with the matching adapter [44][53][62]. The top columns identify the highest "
+            "scoring legal move before search. TV is half the sum of absolute probability differences. "
+            "Value and maximum logit errors are absolute differences.",9.6)
+        p.table(["Adapter","Ply","Top","CPU top","Move TV","WDL TV","Value","Logit","Flag"],
+                readout_rows(review),[.116,.065,.09,.12,.128,.128,.125,.125,.103],18,8)
+        p.p("WDL refers to the win, draw and loss distribution. Flag either TV above 0.05 or a value "
+            "error above 0.10. These practical thresholds were recorded before CPU inference [62]. "
+            "The examples were chosen for illustration. Their scores do not establish numerical "
+            "equivalence, truthful explanations or better play. The unpublished local adapter files "
+            "are required for this check.",9.6)
+        p.head("What remains uncertain?",12)
+        p.p("Resampling openings preserves both colors but cannot measure variability across training "
+            "runs. No completed matched ablation isolates the effects of the explanation, the training "
+            "curriculum or the architecture. A result for the registered population of seeds requires "
+            "the original direct-play comparison [16][60][63].",9.6)
     p.page("Appendix   /   Sources")
     p.head("Reproducibility and references")
     p.p("Click the citations or entries to open each source. Exact checkpoint IDs, source code, licenses and "

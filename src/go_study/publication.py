@@ -422,7 +422,7 @@ datasets:
 
 {decision_link(data,revision)}
 
-{origin} The study trains post-trained Qwen first with search and then repeats independently from Base. Each self-play game uses tree search for both colors. The policy learns from the improved distribution and the value fits signed terminal rewards. Evaluation starts with search enabled before direct play on identical pairings. [Design and interventions]({GIT}/blob/{revision}/reports/preregistration.md).
+{origin} The numerical pilots started independently from the post-trained and Base releases. Each self-play game uses tree search for both colors. The policy fits the search targets and the value fits signed terminal rewards. The fixed opponent evaluation starts with search enabled before direct play on identical pairings. The columns below refer to that panel. The separate [head-to-head matches]({GIT}/blob/{revision}/reports/runs.md#head-to-head-priority) compare each player with its own start. [Design and interventions]({GIT}/blob/{revision}/reports/preregistration.md).
 
 | Run | Role | Updates | Searched score | Direct score |
 |---|---|---:|---|---|

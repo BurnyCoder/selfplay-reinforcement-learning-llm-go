@@ -345,6 +345,10 @@ def write(row,folder,status=None,opening=None,early=None,*,run=NAME,first=None,l
              ("Use the released post-trained decoder and a fresh adapter. Every self-play decision for both "
              "colors uses search. AdamW updates LoRA. The [design](../../language-protocol.md) fixes the update schedule, signs, "
              "batch floor, opening separation, decision rule and comparison with uniform legal play.")]
+    if run==NAME and first:
+        parts.append("[Independent CPU check of the opening and later pass predictions]"
+                     "(../../reviews/independent-readout.md) · [Loss and sampling checks]"
+                     "(../../reviews/independent-architecture.md)")
     if run==TERMINAL_RUN:
         from . import az_shared
         from .records import read_json
