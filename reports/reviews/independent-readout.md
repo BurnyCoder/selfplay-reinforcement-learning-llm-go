@@ -1,0 +1,13 @@
+# CPU check of saved language predictions
+
+## Scope fixed before checking the predictions
+
+Do the saved probabilities correspond to the adapter and the recorded explanation? Recompute the [first opening](../../results/checks/language-opening.json) with the initial adapter and **all** [three published pass examples](../../results/checks/language-late-passes.json) with the first trained adapter. These examples were already selected for illustration. They cannot estimate how often a behavior occurs.
+
+Check the [adapter digests](../../results/checks/dev-language-post-L-plain-02-first.json), replay each board, and keep the original prompt, explanation tokens and output cues. Report the maximum absolute difference in move logits, the highest scoring legal move (first index on ties), and total variation for both the legal policy and the win/draw/loss probabilities. Total variation is half the sum of absolute probability differences. It bounds the difference in probability of any event.
+
+Flag differences exceeding 0.05 in either distribution or 0.10 in the signed value for investigation. The latter follows from the value range of −1 to +1. These are practical screens for a five percentage point shift in probability, chosen for this audit. They are neither statistical tests nor guarantees of numerical equivalence. Report all cases, including small changes that switch the top move. [PyTorch documents device and batch effects](https://docs.pytorch.org/docs/stable/notes/numerical_accuracy.html).
+
+## Reproduction
+
+Use the [locked environment and pinned post-trained decoder](../../docs/reproduce.md) and the original local exports under `GO_DATA/runs/dev-language-post-L-plain-02/exports/`. The unfinished run has no final release. In PowerShell, set `$env:CUDA_VISIBLE_DEVICES='-1'` and run `uv run --no-sync python -m go_study.cpu_readout`. The [check](../../src/go_study/cpu_readout.py) saves full inputs and outputs in a separate local journal. It does not regenerate the explanation, replay network predictions at other search nodes, train a model or test playing strength.
