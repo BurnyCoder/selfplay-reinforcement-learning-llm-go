@@ -3,7 +3,7 @@
 <!-- begin verdict -->
 **Both trained pilots lost to their own starting models.** With equal search, post-trained Qwen lost all 32 games. Base Qwen won 11 and lost 21. **The new English-language player has no match result yet.**
 
-Can Qwen get better at 9×9 Go by playing both sides, without expert games? We compare each trained player with **the same Qwen before Go training**. Each side gets 16 search simulations per move. The players swap colors on every opening. The completed matches had no draws. [Match rules](reports/language-protocol.md#question-and-decision)
+Can Qwen get better at 9×9 Go by playing both sides, without expert games? We compare each trained player with **the same Qwen before Go training**. Each side gets 16 search simulations per move. The players swap colors on every opening. No searched head-to-head game ended in a draw. [Pilot match rules](reports/runs.md#head-to-head-priority) · [Language match rules](reports/language-protocol.md#question-and-decision)
 
 | Qwen | Trained wins | Starting wins |
 |---|---:|---:|
@@ -15,6 +15,8 @@ Can Qwen get better at 9×9 Go by playing both sides, without expert games? We c
 
 We tested [two Qwen releases](reports/state-of-the-art-review.md#the-two-qwen-releases). Base comes from pretraining alone. The post-trained version went through an additional training stage before our study. Both pilots added **Go heads**, two layers that score moves and predict the winner. The pilots used different training budgets and openings, so we cannot rank the two releases.
 <!-- end verdict -->
+
+**What the evidence supports.** Each pilot result describes a single training run. The [registered test](reports/preregistration.md#decision-and-uncertainty) asks a different question about improvement across training seeds without search. It remains untested. The [independent review](reports/reviews/independent-audit.md) explains how a player can correctly score a losing pass and still choose it. [Replay the checks](docs/audit.md#independent-scientific-review)
 
 **How the new player works.** [Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) explains the board, then uses its own vocabulary to predict promising moves and the likely winner. As in [AlphaZero](https://arxiv.org/pdf/1712.01815#page=3), Monte Carlo tree search (MCTS) tries possible continuations and chooses one move. Qwen learns from how often search visited each move and who won the game. Our [PyTorch implementation](src/go_study/az_model.py) trains small [LoRA adapters](https://arxiv.org/abs/2106.09685) inside Qwen while keeping the original weights fixed. This is self-play reinforcement learning.
 
@@ -424,7 +426,7 @@ The estimates here refer to the original numerical study. Generating English for
 
 **0/180 study runs evaluated** · 0/60 initial · 0/120 deferred · 0 study models trained · 180 evaluations outstanding · 3 development runs trained.
 
-Latest record **dev-control-base-A-03**. It completed 32 games and 48 optimizer updates in 62.1 minutes of recorded block time. Scores against the fixed opponents are pending. This is development evidence only.
+Latest numerical run **dev-control-base-A-03**. It completed 32 games and 48 optimizer updates in 62.1 minutes of recorded block time. Scores against the fixed opponents are pending. This is development evidence only.
 
 **Last operational snapshot** · 2026-12-27 22:17:04 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates, 256 examples used by AdamW, minimum 256 per block · postponed. At 29.3 min in this process, GPU 68%, VRAM 4378.6 MiB, CPU 42.9%, system RAM 19.332 GiB. At the 22:15:42 UTC save for this block, 15/16 games had ended, with 596 moves and 9,536 simulations across all started games. Completed games supplied 512 signed training targets. Each batch must finish before updates, even after reaching the position minimum.
 
