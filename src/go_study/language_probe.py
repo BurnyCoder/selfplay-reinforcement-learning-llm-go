@@ -126,7 +126,7 @@ def chat_tokenizer():
     """Read the exact post-trained snapshot. No downloads or checkpoint code."""
     from transformers import AutoTokenizer
 
-    return AutoTokenizer.from_pretrained(snapshot("post"),trust_remote_code=False,local_files_only=True)
+    return AutoTokenizer.from_pretrained(_tokenizer_folder(),trust_remote_code=False,local_files_only=True)
 
 
 def chat(tok,question):
@@ -199,3 +199,12 @@ def check_tokens():
         if text!=r["answer"] or chat(tok,r["question"])!=r["prompt"] or eos!=(r["stop"]=="eos"):
             raise ValueError("Answer text or chat template differs")
     return len(data["rows"])
+
+
+def _tokenizer_folder():
+    """Catch missing local inputs before Transformers interprets a path as a Hub ID."""
+    folder = snapshot("post")
+    for name in ("config.json", "tokenizer.json", "tokenizer_config.json", "chat_template.jinja"):
+        if not (folder / name).is_file():
+            raise FileNotFoundError(f"Missing {name}. Run uv run --no-sync go-study fetch --tokenizers-only")
+    return folder

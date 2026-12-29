@@ -8,6 +8,7 @@ The [review](../reports/reviews/independent-audit.md) separates the untested reg
 $env:CUDA_VISIBLE_DEVICES = '-1'
 $env:JAX_PLATFORMS = 'cpu'
 uv run --no-sync go-study plan
+uv run --no-sync go-study fetch --tokenizers-only
 uv run --no-sync python -m go_study.independent_statistics
 uv run --no-sync go-study verify-updates dev-timing9-post-A-01
 uv run --no-sync go-study verify-updates dev-pilot-post-A-02

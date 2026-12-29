@@ -875,7 +875,7 @@ The initial protocol schedules {c['evaluation_games']:,} study games before reus
 
 
 def build():
-    """Rebuild from the checked-in evidence alone. Never download weights or instantiate a model."""
+    """Rebuild from checked-in evidence and cached tokenizers without loading model weights."""
     records = sorted((read_json(x) for x in (RESULTS/"runs").glob("*.json")),
                      key=lambda r:r.get("evaluation",r["training"])["completed_at"])
     data = collect(records)

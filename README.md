@@ -723,7 +723,7 @@ For a published numerical player in the [experiment index](reports/experiments/e
 
 For the primary language player, see the [training, checkpoint recovery and evaluation sequence](docs/reproduce.md#primary-language-player). The [public verification procedure](docs/audit.md#primary-language-player) requires a released training record. The archived results in this README can be read without those weights.
 
-With [FFmpeg installed](docs/reproduce.md#local-setup), regenerate tables, diagrams, the animation, video and manuscript from the checked-in records with `uv run --no-sync go-study report`. [Reproduction and publication guide](docs/reproduce.md).
+To rebuild on CPU, install [FFmpeg](docs/reproduce.md#local-setup) and run `uv run --no-sync go-study fetch --tokenizers-only` once. The report checks the saved text against the pinned Qwen vocabulary and chat template. This setup skips model weights and KataGo. Run `uv run --no-sync go-study report` to regenerate the tables, diagrams, animation, video and manuscript from the checked-in records. The [reproduction and publication guide](docs/reproduce.md) also covers dashboard screenshots.
 
 The [timing and implementation checks](reports/amendments.md) use separate development games to set the budget and verify that any inference acceleration preserves search. The rehearsal uses scripted moves and mock updates. Real runs use the [Qwen text decoder](src/go_study/model.py), [two search algorithms](src/go_study/search.py), [self-play updates](src/go_study/training.py), [separate expert interventions](src/go_study/expert.py) and [paired evaluations](src/go_study/evaluation.py). Detailed logs stay local. Public game records and model exports follow verification.
 

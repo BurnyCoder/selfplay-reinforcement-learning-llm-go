@@ -21,7 +21,9 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="go-study", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("plan", help="Verify preregistered assignments without model calls")
-    sub.add_parser("fetch",help="Fetch the two Qwen releases and pinned KataGo assets without inference")
+    download = sub.add_parser("fetch",help="Fetch the two Qwen releases and pinned KataGo assets without inference")
+    download.add_argument("--tokenizers-only", action="store_true",
+                          help="Download only the pinned Qwen tokenizer files for CPU reporting")
     check = sub.add_parser("check",help="Run scripted games, mock updates, replay and match verification")
     check.add_argument("--folder",type=Path,default=ROOT/".runtime"/f"scripted-{time.time_ns()}")
     pilot = sub.add_parser("pilot",help="Run post-trained A calibration, the pilot or a later control")
@@ -262,9 +264,10 @@ def main(argv=None):
         return
     if args.command == "fetch":
         from .encoding import fetch
+        fetch(tokenizers_only=args.tokenizers_only)
+        if args.tokenizers_only:
+            return
         from .katago import ASSETS, asset
-
-        fetch()
         for name in ASSETS:
             print(asset(name,download=True).name)
         return
