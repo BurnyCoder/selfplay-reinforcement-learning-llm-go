@@ -42,7 +42,7 @@ def figures(example):
         thread.start()
         try:
             with sync_playwright() as pw:
-            browser = software_browser(pw)
+                browser = software_browser(pw)
                 page = browser.new_page(reduced_motion="reduce")
                 page.goto(f"http://127.0.0.1:{service.server_port}/?view=published",wait_until="domcontentloaded")
                 page.locator("#board svg").wait_for()
