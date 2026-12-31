@@ -10,11 +10,11 @@ Primary language experiment · 2026-12-27 22:17:04 UTC · dev-language-post-L-pl
 
 Use the released post-trained decoder and a fresh adapter. Every self-play decision for both colors uses search. AdamW updates LoRA. The [design](../../language-protocol.md) fixes the update schedule, signs, batch floor, opening separation, decision rule and comparison with uniform legal play.
 
-[Independent CPU check of the opening and later pass predictions](../../reviews/independent-readout.md) · [Loss and sampling checks](../../reviews/independent-architecture.md)
+[Retained moves, prompts and losses](../../reviews/language-evidence.md) · [Archived CPU comparison](../../reviews/independent-readout.md) (**Unverified** predictions in this audit, only the differences were saved) · [Loss and sampling checks](../../reviews/independent-architecture.md)
 
 ## First block
 
-Block one used the starting player. It played 16 games and searched 284 turns with 4,544 simulations. For 3,450 distinct root and leaf prompts Qwen generated 1,161,911 tokens, median 188, longest 7,902, excluding end markers. Qwen favored the mover on 280/284 turns. Mean squared error on the final result was 1.619 for the network, 1.024 for the average search return and 1.000 for a constant zero prediction. Then 4 AdamW steps on 256 replay draws (171 distinct turns) changed 30/30 LoRA modules. This verifies an update. Strength needs separate games.
+Block one used the starting player. It played 16 games and searched 284 turns with 4,544 simulations. Replies to 3,450 distinct root and leaf prompts, counted once each, contained 1,161,911 tokens, median 188, longest 7,902, excluding end markers. Qwen favored the mover on 280/284 turns. Mean squared error on the final result was 1.619 for the network, 1.024 for the average search return and 1.000 for a constant zero prediction. Then 4 AdamW steps on 256 replay draws (171 distinct turns) changed 30/30 LoRA modules. This verifies an update. Strength needs separate games.
 
 Retained first block time was 131.24 min. The 4 small batches containing either of the two longest sampled response lengths (7,902 and 7,727 tokens) accounted for 696.9 of 935.8 seconds (74.5%) across 143 recorded intervals before a batch log entry. These elapsed times include overhead and do not isolate kernel time. The largest observed absolute discrepancy in the CPU loss replay was about 6.96e-07.
 
@@ -52,7 +52,7 @@ The CPU replay used the saved replies, including cache hits, and independently r
 |---|---:|---:|---:|---:|
 | Block 1 | 3,450 | 1,161,911 | 188 | 7,902 |
 
-Count each distinct player and prompt once within the row. This counts complete English responses at internal search positions as well as played turns. It excludes the terminal token, cues, policy and value outputs. A cache hit can fulfill several requests. Different panels may reuse a prompt. Total token counts need not equal GPU work.
+Count each distinct player and prompt once within the row. This counts complete responses at internal search positions as well as played turns. It excludes the terminal token, cues, policy and value outputs. A cache hit can fulfill several requests. Different panels may reuse a prompt. Total token counts need not equal GPU work.
 
 ### Starting player on consecutive turns
 
@@ -269,13 +269,13 @@ In short: build enough density to outsmart white through terrain shape rather th
 
 ### When search overruled Qwen and when it missed a win
 
-After 4 AdamW updates, both players used the same Qwen weights. Black on move 31 played J5. A pass would have lost by 5 points. White on move 32 played B6. A pass would have won by 7 points. Black on move 35 passed and lost by 1 point. These examples were selected after inspection. Only immediate scores are known at these decisions.
+After 4 AdamW updates, both players used the same Qwen weights. Black on move 31 played J5. A pass would have lost by 5 points. White on move 32 played B6. A pass would have won by 7 points. Black on move 35 passed and lost by 1 point. These examples were selected after inspection. The comparisons give the immediate result of passing. They do not predict who wins if play continues.
 
 Self-play mixed 25% Dirichlet noise into the probabilities before search. After move 30, the most visited move was played. Evaluation adds no noise.
 
 [Explore all three boards](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#latePasses) · [Raw positions and predictions](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/results/checks/language-late-passes.json) · [Checks and limitations](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/54-late-passes.md)
 
-**Avoided a loss.** Black on move 31 played J5. A pass would have lost by 5 points. The probability of pass went from 97.78% to 73.33% after noise. For J5 it went from 0.014% to 4.69%. Pass received 3 visits and J5 received 11. The proposed third consecutive pass is impossible. A second pass ends the game.
+**Pass would lose.** Black on move 31 played J5. A pass would have lost by 5 points. The probability of pass went from 97.78% to 73.33% after noise. For J5 it went from 0.014% to 4.69%. Pass received 3 visits and J5 received 11. The proposed third consecutive pass is impossible. A second pass ends the game.
 
 **Black · 194 tokens · Qwen’s explanation before search**
 
@@ -303,7 +303,7 @@ I want to force a **three-in-a-line pass**. By executing Pass III (the second ha
 
 Root move tried on each simulation, in order · pass, E4, G2, J5, J5, J5, J5, J5, J5, J5, pass, J5, J5, J5, J5, pass.
 
-**Missed a win.** White on move 32 played B6. A pass would have won by 7 points. The probability of pass went from 4.33% to 3.25% after noise. For B6 it went from 8.710% to 12.15%. Pass received 0 visits and B6 received 12. Passing awards no points. White gets 7 points of komi once, regardless of how often either player passes.
+**Pass would win.** White on move 32 played B6. A pass would have won by 7 points. The probability of pass went from 4.33% to 3.25% after noise. For B6 it went from 8.710% to 12.15%. Pass received 0 visits and B6 received 12. Passing awards no points. White gets 7 points of komi once, regardless of how often either player passes.
 
 **White · 76 tokens · Qwen’s explanation before search**
 

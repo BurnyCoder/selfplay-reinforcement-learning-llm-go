@@ -346,8 +346,9 @@ def write(row,folder,status=None,opening=None,early=None,*,run=NAME,first=None,l
              "colors uses search. AdamW updates LoRA. The [design](../../language-protocol.md) fixes the update schedule, signs, "
              "batch floor, opening separation, decision rule and comparison with uniform legal play.")]
     if run==NAME and first:
-        parts.append("[Independent CPU check of the opening and later pass predictions]"
-                     "(../../reviews/independent-readout.md) · [Loss and sampling checks]"
+        parts.append("[Retained moves, prompts and losses](../../reviews/language-evidence.md) · "
+                     "[Archived CPU comparison](../../reviews/independent-readout.md) "
+                     "(**Unverified** predictions in this audit, only the differences were saved) · [Loss and sampling checks]"
                      "(../../reviews/independent-architecture.md)")
     if run==TERMINAL_RUN:
         from . import az_shared

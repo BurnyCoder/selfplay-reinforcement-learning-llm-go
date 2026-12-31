@@ -26,7 +26,7 @@
       <a href="#headToHead">Earlier games without text</a>.</p></div>
     <div class="scorecard"><p class="kicker">Original registered study</p><div class="count"><b id="completed">–</b> <span id="denominator"></span></div>
       <progress id="progress" aria-label="Completed study evaluations" value="0" max="1"></progress>
-      <p class="small" id="progressNote">Reading verified results…</p>
+      <p class="small" id="progressNote">Loading archived results…</p>
     </div>
   </div>
   <aside id="postponement" hidden aria-labelledby="stopDate">
@@ -48,16 +48,17 @@
     <p class="small">Each completed checkpoint comparison used one development seed. The two
       players had different training budgets and openings. Neither result tests whether Base
       improves across training seeds.
-      <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/independent-audit.md">Independent review and replay ↗</a></p>
+      <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/independent-audit.md">Independent review and replay ↗</a> ·
+      <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/evidence-audit.md">Match recount and verification limits ↗</a></p>
     <p><a href="#randomPlay">Why could it lose to a random bot?</a> · <a href="#firstBlock">See the first training block</a> · <a href="#latePasses">Replay a missed win</a></p>
   </section>
   <section id="primary" aria-labelledby="primaryTitle">
     <div class="kicker">Primary experiment · Qwen3.5-0.8B · Post-trained</div>
     <h2 id="primaryTitle">One reason, two predictions, one move</h2>
-    <p>Qwen explains how to play the position until it ends its message. There is no token or sentence limit. Two continuations of that same explanation give search what it needs.</p>
-    <p>If this player fails to beat its starting checkpoint twice, the
+    <p>The prompt requests an English explanation. Qwen samples until its end marker. The study sets no length limit, but context and memory still constrain generation. Two continuations of that same explanation give search what it needs.</p>
+    <p>The player must win more than half the games against its starting checkpoint to reach a repeat on new openings. If either series falls short, the
       <a href="https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/terminal-protocol.md">conditional training experiment</a>
-      removes proven losing passes from learning targets. It keeps both players’ search identical in matches.</p>
+      removes proven losing passes when another visited move is available and skips unsupported targets. It keeps both players’ search identical in matches.</p>
     <div class="azBranches">
       <article><h3>Move → policy</h3><p>Read the next-token scores for legal points and pass.
         Normalize them into probabilities. The token <code>ee</code> denotes the center, E5.</p></article>
@@ -65,7 +66,7 @@
         probability of loss from the probability of winning for the player to move.
         Training fits that difference. It cannot determine the three probabilities separately.</p></article>
     </div>
-    <p>Monte Carlo tree search (MCTS) uses both predictions, tries 16 continuations and plays one move.
+    <p>Monte Carlo tree search (MCTS) uses both predictions, runs 16 simulations that can revisit a move, then plays one move.
       Small LoRA adapters inside Qwen learn from visit counts and the final game result. The updated
       player generates fresh games. There are no new Go output layers or rewards for persuasive wording.</p>
     <p>During self-play, search explores with root noise and samples from visits for the first

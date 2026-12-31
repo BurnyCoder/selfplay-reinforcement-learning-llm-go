@@ -73,8 +73,9 @@ def verdict(data):
                    f"games before Go training and {after['wins']}/{after['n']} after it, with search in both cases. "
                    "[Direct play and bot results](#all-checkpoint-comparisons)"), "",
               ("We tested [two Qwen releases](reports/state-of-the-art-review.md#the-two-qwen-releases). "
-               "Base comes from pretraining alone. The post-trained version went through an additional training stage "
-               "before our study. Both pilots added **Go heads**, two layers that score moves and predict the winner. "
+               "Qwen describes Base as pretrained only and the other release as post-trained. "
+               "Both pilots added two **Go heads**. One scores moves. The other estimates the signed game result "
+               "for the player to move, with a draw worth zero. "
                "The pilots used different training budgets and openings, so we cannot rank the two releases.")]
     return "\n".join(lines)
 
@@ -84,8 +85,8 @@ def examples(data):
     if not data.get("late_passes"):
         return ""
     record = data["late_passes"]
-    cases = {case["status"]: case for case in record["cases"]}
-    avoided, missed, ended = cases["Avoided a loss"], cases["Missed a win"], cases["Lost by passing"]
+    # az_late.surface checks the order against the game records. Captions are for display only.
+    avoided, missed, ended = record["cases"]
     claim = re.search(r"\d+ extra points per pass", missed["answer"])
     if not claim or missed["passed"]["visits"] or ended["passed"]["visits"] <= ended["most_other"]:
         raise ValueError("Check the selected explanations and search visits before publishing")

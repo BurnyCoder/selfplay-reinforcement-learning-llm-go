@@ -260,8 +260,8 @@ def decision_link(data,revision):
                 f"reports/experiments/{d['run_id']}/decisions.md) · [Interactive boards]({SITE}#moveTrace). "
                 "The original player starts with random Go heads on released Qwen weights. It generates "
                 "no words when it plays. In the "
-                f"[primary experiment]({GIT}/blob/{revision}/reports/language-protocol.md), Qwen writes an English "
-                "reason until its own end marker. Its language tokens supply AlphaZero's policy and value. MCTS selects one move. "
+                f"[primary experiment]({GIT}/blob/{revision}/reports/language-protocol.md), the prompt requests an English "
+                "explanation. After the reply, token scores supply the policy and value for search. MCTS selects one move. "
                 "LoRA learns from visits and game results. Test both initial and trained players against uniform "
                 "random play and compare them head to head with equal search. "
                 + (f"[Independent chat answers on these positions]({SITE}#languageProbe). "+data["language"]["note"]
@@ -321,7 +321,7 @@ configs:
 
 The viewer displays the **prospective job register**. Its train split contains assignments, not evidence that any job has finished. The scripted replay uses no model. See [verified results]({GIT}/blob/{revision}/results/study.json) and [the interactive site]({SITE}).
 
-If the probability player misses either majority, prioritize [training with verified pass outcomes]({GIT}/blob/{revision}/reports/terminal-protocol.md) using the same initial export and unchanged search for both players in the match.
+The [language match protocol]({GIT}/blob/{revision}/reports/language-protocol.md#question-and-decision) requires an outright majority, then another on reserved openings. Only a first majority triggers the repeat. A failure at either stage prioritizes [training with verified pass outcomes]({GIT}/blob/{revision}/reports/terminal-protocol.md) using the same initial export and unchanged search for both players in the match.
 
 {data.get("terminal_status","")}
 

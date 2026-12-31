@@ -87,7 +87,7 @@ def evidence(s, data):
     for i, case in enumerate(cases):
         x = 60+449*i
         board(s, x, 1054, 407, case)
-        avoided = case["status"] == "Avoided a loss"
+        avoided = case["margin"] < 0 and case["move"] != CFG["size"]**2
         caption = "Avoided immediate loss" if avoided else case["status"]
         s.label(x, 1517, caption, 28, GREEN if avoided else RUST, True, 415)
         action = "passed" if case["action"] == "pass" else f"played {case['action']}"

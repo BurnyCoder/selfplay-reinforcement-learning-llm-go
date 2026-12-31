@@ -49,7 +49,8 @@ def note(d):
     t,rows = totals(d),d["blocks"]
     w,f = t["win"],t["first"]
     lower,opening = (sum(r[k]["search"]<r[k]["network"] for r in rows) for k in ("all","opening"))
-    return (f"Search predicted self-play outcomes with lower mean squared error than the network alone "
+    return (f"The search estimate includes the root prediction once. Averaging squared error within games, "
+            f"then across games, it fit self-play outcomes better than the network alone "
             f"in {lower} of {len(rows)} blocks over full games and {opening} of {len(rows)} in the opening. "
             f"A second pass would have won immediately in "
             f"{w['opportunities']:,} positions. Search visited pass in {w['visited']:,} and the player "

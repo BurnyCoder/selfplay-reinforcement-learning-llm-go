@@ -10,6 +10,8 @@ Flag differences exceeding 0.05 in either distribution or 0.10 in the signed val
 
 ## Results
 
+**Unverified in the [subsequent evidence audit](evidence-audit.md).** The [archived comparison](../../results/checks/cpu-readout.json) preserves summary differences and choices. Without the full CPU vectors, we could check the flags but could not recompute the differences. The original measurements below remain available for reference and do not support the subsequent audit’s conclusions.
+
 <!-- begin readout -->
 | Adapter | Ply | Saved top | CPU top | Move TV | Outcome TV | Value error | Max logit error | Flag |
 |---|---:|---|---|---:|---:|---:|---:|---|

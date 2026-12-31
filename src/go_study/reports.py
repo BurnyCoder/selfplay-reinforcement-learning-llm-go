@@ -281,7 +281,7 @@ def study_text(data,*,goal=True):
         if terminal:=data.get("terminal_status"):
             text = f"**{terminal}** [Pass outcomes]({az_report.link(az_report.TERMINAL_RUN)})\n\n"+text
         text = f"**{data.get('primary_status',az_report.note(data.get('az')))}** [Evidence]({az_report.LINK})\n\n"+text
-        text = ("**Primary experiment** · Qwen fills the role of AlphaZero’s network. After a complete English explanation, "
+        text = ("**Primary experiment** · The prompt requests an English explanation. After the response, "
                 "Qwen’s own vocabulary gives a legal policy and a value for the mover. MCTS selects one move. "
                 "AdamW updates only LoRA from root visits and game outcomes. First use the probabilities of Qwen tokens, "
                 "then test written scores and a value in tokens. If the probability player fails either majority, "
@@ -299,7 +299,10 @@ def study_text(data,*,goal=True):
     if goal and data.get("review"):
         text += ("\n\n[Independent scientific review]("+GIT+"/blob/main/reports/reviews/independent-audit.md) · "
                  "The numerical comparisons measure single development runs. The registered cross-seed "
-                 "test and the language player's match screen have separate decision rules.")
+                 "test and the language player's match screen have separate decision rules. "
+                 "[Recount and limitations]("+GIT+"/blob/main/reports/reviews/evidence-audit.md) · "
+                 "**Unverified** in this audit are the historical CPU prediction differences. "
+                 "The saved comparison lacks the full CPU vectors. No conclusion relies on those differences.")
     return text
 
 
@@ -813,7 +816,8 @@ def render_reports(data,history=()):
         if entries:
             diagram += ("\n\n### Which captures did the trained player see?\n\n"+
                         "\n\n".join(entries)+f"\n\n[Try the other move on the board]({SITE}#captureReplay). "
-                        "These are deliberately large captures from the first qualifying match series. "
+                        "For each outcome we used the first qualifying series. In a win we selected the largest capture made. "
+                        "In a loss we selected the largest capture available when none was taken. "
                         "The game score belongs only to the actual move sequence. "
                         "[How the examples were chosen](reports/reviews/26-captures.md).")
     update(ROOT/"README.md","diagnostics",diagram)
