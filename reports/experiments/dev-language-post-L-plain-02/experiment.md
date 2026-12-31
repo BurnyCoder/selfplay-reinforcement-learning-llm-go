@@ -10,7 +10,7 @@ Primary language experiment · 2026-12-27 22:17:04 UTC · dev-language-post-L-pl
 
 Use the released post-trained decoder and a fresh adapter. Every self-play decision for both colors uses search. AdamW updates LoRA. The [design](../../language-protocol.md) fixes the update schedule, signs, batch floor, opening separation, decision rule and comparison with uniform legal play.
 
-[Retained moves, prompts and losses](../../reviews/language-evidence.md) · [Archived CPU comparison](../../reviews/independent-readout.md) (**Unverified** predictions in this audit, only the differences were saved) · [Loss and sampling checks](../../reviews/independent-architecture.md)
+[Retained moves, prompts and losses](../../reviews/language-evidence.md) · [Archived CPU comparison](../../reviews/independent-readout.md) (**Unverified** in this audit because the full CPU vectors are missing) · [Loss and sampling checks](../../reviews/independent-architecture.md)
 
 ## First block
 

@@ -348,7 +348,7 @@ def write(row,folder,status=None,opening=None,early=None,*,run=NAME,first=None,l
     if run==NAME and first:
         parts.append("[Retained moves, prompts and losses](../../reviews/language-evidence.md) · "
                      "[Archived CPU comparison](../../reviews/independent-readout.md) "
-                     "(**Unverified** predictions in this audit, only the differences were saved) · [Loss and sampling checks]"
+                     "(**Unverified** in this audit because the full CPU vectors are missing) · [Loss and sampling checks]"
                      "(../../reviews/independent-architecture.md)")
     if run==TERMINAL_RUN:
         from . import az_shared

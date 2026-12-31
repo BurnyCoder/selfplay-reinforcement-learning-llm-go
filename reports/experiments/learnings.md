@@ -1,6 +1,6 @@
 # Lessons and unresolved questions
 
-The [independent replay](../reviews/independent-go-search.md) separates the value assigned to a pass from how visits determine the chosen move. A correctly scored losing pass can still be sampled or have the most visits. The [CPU prediction check](../reviews/independent-readout.md) holds each explanation fixed, so it leaves the effect of changing the explanation unresolved.
+The [independent replay](../reviews/independent-go-search.md) separates the value assigned to a pass from how visits determine the chosen move. A correctly scored losing pass can still be sampled or have the most visits. The [CPU prediction check](../reviews/independent-readout.md) holds each explanation fixed, so it leaves the effect of changing the explanation unresolved. The differences remain **Unverified** because the [saved comparison](../../results/checks/cpu-readout.json) lacks the full CPU predictions.
 
 ## What prior work establishes
 
