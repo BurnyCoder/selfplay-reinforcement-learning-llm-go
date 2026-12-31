@@ -93,8 +93,10 @@ def validate_case(spec,r,backend):
     cfg = asdict(spec)
     n = spec.volume*spec.blocks
     count = sum(len(matches(spec,c)) for _,c in stages(spec.job))
+    # Evaluator.identity includes the ordered opponent settings. Order defines the nested panels.
     identity = {"spec":cfg,"engine":Engine("evaluation",spec.size,None,backend).identity,
                 "openings":[list(x) for x in openings(spec)],
+                "settings":DESIGN["evaluation"]["settings"],
                 "weights":{k:r["reload"]["exports"][k] for k in ("start","final")}}
     if (cfg!=r["config"] or m["settings"]!=cfg or m["checkpoint"]!=DESIGN[spec.job.start]
             or m["dtype"]!="bfloat16" or m["search"]!=DESIGN["search"] or m["training"]!=DESIGN["training"]

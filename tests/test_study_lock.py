@@ -80,8 +80,24 @@ def case(spec):
     record["evaluation"] = {"run_id":spec.job.run_id,"executed":192,"scheduled":192,"seconds":100,
                             "identity":{"spec":cfg,"engine":ident,
                                         "openings":[list(x) for x in openings(spec)],
+                                        "settings":list(DESIGN["evaluation"]["settings"]),
                                         "weights":{k:record["reload"]["exports"][k] for k in ("start","final")}}}
     return record
+
+
+def test_published_pilot_requires_the_registered_opponents_in_order():
+    """Check the real evaluator schema without starting an engine or changing the archive."""
+    spec = development_plan(*CHOICE)["main"]
+    pilot = read_json(RESULTS/"runs"/f"{spec.job.run_id}.json")
+    # The backend here identifies the archived engine metadata only.
+    validate_case(spec,pilot,"cuda")
+    identity = pilot["evaluation"]["identity"]
+    settings = identity.pop("settings")
+    with pytest.raises(ValueError,match="development case"):
+        validate_case(spec,pilot,"cuda")
+    identity["settings"] = settings[::-1]
+    with pytest.raises(ValueError,match="development case"):
+        validate_case(spec,pilot,"cuda")
 
 
 def test_different_match_assignments_or_unfitted_budget_cannot_unlock_training():
