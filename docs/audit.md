@@ -2,13 +2,15 @@
 
 ## Independent scientific review
 
-The [review](../reports/reviews/independent-audit.md) separates the untested registered endpoint from the development matches. Use the [locked setup](reproduce.md#local-setup). In PowerShell, run these checks with the numerical [run archives](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay/tree/main/runs) in `results/local/RUN_ID/`.
+The [evidence audit](../reports/reviews/evidence-audit.md) and [earlier review](../reports/reviews/independent-audit.md) separate the untested registered endpoint from the development matches. Use the [locked setup](reproduce.md#local-setup). In PowerShell, run these checks with the numerical [run archives](https://huggingface.co/datasets/BurnyCoder/qwen-go-selfplay/tree/main/runs) in `results/local/RUN_ID/`.
 
 ```powershell
 $env:CUDA_VISIBLE_DEVICES = '-1'
 $env:JAX_PLATFORMS = 'cpu'
 uv run --no-sync go-study plan
 uv run --no-sync go-study fetch --tokenizers-only
+uv run --no-sync python -m go_study.check_archived_matches
+uv run --no-sync python -m go_study.check_language_evidence
 uv run --no-sync python -m go_study.independent_statistics
 uv run --no-sync go-study verify-updates dev-timing9-post-A-01
 uv run --no-sync go-study verify-updates dev-pilot-post-A-02
@@ -21,6 +23,8 @@ uv run --no-sync go-study fit-check
 ```
 
 The [exhaustive referee comparison](../reports/reviews/independent-go-search.md) also needs the local first block of the unfinished language run. With all inputs available, `uv run --no-sync python tests/test_independent_go.py --record` refreshes its [counts and source hashes](../results/checks/independent-go.json). The [CPU prediction check](../reports/reviews/independent-readout.md) requires the original local adapters. The [architecture review](../reports/reviews/independent-architecture.md) distinguishes checks on published data from checks on local logs.
+
+The [match recount](../reports/reviews/archived-matches.md) checks signed outcomes, opponent assignments, opening sensitivity and exact prompt overlap. The [language check](../reports/reviews/language-evidence.md) distinguishes the public summary from checks that require the maintainer’s retained files. With those files present, add `--local` to the language check and run `uv run --no-sync python -m go_study.independent_loss`. Neither command starts an actor. The [historical CPU prediction differences](../results/checks/cpu-readout.json) are **Unverified** in the current audit. The saved comparison lacks full CPU prediction vectors.
 
 To rebuild the reports, figures, site data and manuscript from committed evidence, run `uv run --no-sync go-study report --screenshots` with the [browser installed](reproduce.md#local-setup). This command does not train a model or generate new predictions. Keep the CPU environment variables set for tests and rendering.
 

@@ -33,7 +33,11 @@ def viewer(live, *, public=False):
             page = browser.new_page(viewport={"width":390,"height":844})
             page.set_default_timeout(6000)
             suffix = "?view=published" if public else ""
-            page.goto(f"http://127.0.0.1:{app.server_port}/"+suffix,wait_until="domcontentloaded",timeout=25000)
+            # The first board is created after the asynchronous archive fetch. Waiting for
+            # DOMContentLoaded alone can start assertions while the software browser is still loading.
+            # https://playwright.dev/python/docs/api/class-locator#locator-wait-for
+            page.goto(f"http://127.0.0.1:{app.server_port}/"+suffix,wait_until="commit",timeout=90000)
+            page.locator("#board svg").wait_for(timeout=90000)
             yield page
         finally:
             browser.close()
@@ -58,9 +62,11 @@ def observation(age=0):
 def test_late_pause_and_finished_labels(tmp_path):
     """A stale or completed worker must never describe a live board or a previous block's count."""
     file = tmp_path/"view.json"
-    write_json(file,observation())
     with viewer(file) as page:
-        expect(page.locator("#move")).to_have_text("Black plays A1")
+        # Start the freshness clock after Chromium has started. The app polls the journal
+        # serially and each request can take ten seconds before it times out.
+        write_json(file,observation())
+        expect(page.locator("#move")).to_have_text("Black plays A1",timeout=30000)
         expect(page.locator("#label")).to_have_text(re.compile("Live"))
         expect(page.locator("#operation")).to_contain_text("48 / 768")
         expect(page.locator("#phaseDetail")).to_contain_text("7.50 h")
@@ -73,7 +79,7 @@ def test_late_pause_and_finished_labels(tmp_path):
         for record,label in ((observation(200),"Snapshot"),({**observation(),"paused":{}},"Paused"),
                              ({**observation(),"verified":{}},"Finished")):
             write_json(file,record)
-            expect(page.locator("#label")).to_contain_text(label,timeout=6000)
+            expect(page.locator("#label")).to_contain_text(label,timeout=30000)
             expect(page.locator("#number")).not_to_have_text("Live")
             expect(page.locator("#phaseDetail")).not_to_contain_text("7.50 h")
         page.locator("#follow").click()

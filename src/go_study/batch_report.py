@@ -9,7 +9,7 @@ def note(d):
 
     return (f"In the first {len(d['blocks'])} pilot blocks, {total('changed'):,} of {total('repeat'):,} "
             f"repeat predictions differed from the first reading of the same prompt under fixed weights. "
-            f"In {total('disjoint'):,} cases the two readings shared no highest-scoring legal move. "
+            f"In {total('disjoint'):,} cases the top moves did not overlap after applying the later legal mask to both. "
             f"Comparing each prompt with its first reading at the same batch size gave "
             f"{total('same_changed'):,} differences in {total('same_size'):,} repeats. "
             "These are network scores inside search. The actual player samples from visit counts.")

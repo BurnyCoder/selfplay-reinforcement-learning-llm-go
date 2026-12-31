@@ -60,7 +60,7 @@ def test_replay_totals_and_identity_are_checked():
 
 def preservation():
     """Compare the publication to the immutable pre-review tree, including repeated assets."""
-    baseline = "9d94b7c345068c8229ecbbdb3051c63c0d796c83"
+    baseline = "0e2986918a35592270f27ef2a7193509da5c2897"
 
     def previous(path):
         return subprocess.check_output(["git", "show", f"{baseline}:{path}"], cwd=ROOT)
@@ -72,24 +72,35 @@ def preservation():
         assert not before - after, before - after
         print(pattern, sum(before.values()), "retained in", sum(after.values()))
 
-    def inventory(doc):
+    def inventory(doc, passes):
         # Compare actual embedded image contents even when the PDF object numbering changes.
         # https://pymupdf.readthedocs.io/en/latest/page.html#Page.get_image_info
         images = Counter(i["digest"] for page in doc for i in page.get_image_info(hashes=True))
+        # Only the immediate pass captions changed. Require the exact corresponding PNG in each edition.
+        illustration = pymupdf.Pixmap(passes).digest
+        assert images[illustration] == 1
+        del images[illustration]
         urls = Counter(a["uri"] for page in doc for a in page.get_links() if "uri" in a)
         return images, urls
 
+    passes = "docs/assets/late-passes.png"
     with pymupdf.open(stream=previous("reports/paper.pdf"), filetype="pdf") as source:
-        images, links = inventory(source)
+        images, links = inventory(source, previous(passes))
     with pymupdf.open(ROOT / "reports/paper.pdf") as paper:
-        new_images, new_links = inventory(paper)
+        new_images, new_links = inventory(paper, (ROOT / passes).read_bytes())
         assert not images - new_images and not links - new_links
-        print("PDF images and links retained", sum(images.values()), sum(links.values()))
+        print("PDF images and links retained", sum(images.values()) + 1, sum(links.values()))
     raw = (RESULTS / "study.json").read_bytes()
     assert raw == (ROOT / "docs/data/study.json").read_bytes()
     data = json.loads(raw)
-    del data["review"]
-    assert data == json.loads(previous("results/study.json"))
+    old = json.loads(previous("results/study.json"))
+    # Compare every number, answer, move, probability and sequence, including the earlier review.
+    for version in (old, data):
+        for key in ("az_first", "late_passes"):
+            assert version[key].pop("summary")
+        for case in version["late_passes"]["cases"][:2]:
+            assert case.pop("status")
+    assert data == old
 
 
 if __name__ == "__main__":

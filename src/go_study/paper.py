@@ -104,6 +104,11 @@ REFS = [
     ("Opening pairs, uncertainty and study decision rule.",BASE+"reports/reviews/independent-statistics.md"),
     ("Zausinger et al. Numerical expectation and alternative losses, equations 1–6.",
      "https://arxiv.org/pdf/2411.02083v3#page=3"),
+    ("Development match recount, sensitivity to opening length and input overlap.",
+     BASE+"reports/reviews/archived-matches.md"),
+    ("Go rules, implementation, optimizer and study lock.",BASE+"reports/reviews/methods-and-implementation.md"),
+    ("Checkpoint boundaries and language replay.",BASE+"reports/reviews/language-evidence.md"),
+    ("Evidence and verification limits.",BASE+"reports/reviews/evidence-audit.md"),
 ]
 
 
@@ -207,7 +212,8 @@ class Paper:
 
 def manuscript(data,path,assets):
     """Regenerate the narrative from committed measurements. Separate estimates from observations."""
-    stamp = max(data.get("as_of",data["at"])[:10], data.get("review",{}).get("date",""))
+    # Date this edition independently of the last training activity and the older readout check.
+    stamp = max(data.get("as_of",data["at"])[:10], "2026-12-31")
     day = date.fromisoformat(stamp).strftime("%d %B %Y")
     p = Paper(path,day)
     c = data["counts"]
@@ -227,7 +233,7 @@ def manuscript(data,path,assets):
     p.y = 217
     p.head("Abstract",12)
     p.p("Can a language model learn Go from its own games? Our primary experiment uses post-trained "
-        "Qwen3.5-0.8B as AlphaZero’s network. After an English explanation, token scores give a policy "
+        "Qwen3.5-0.8B in an AlphaZero-style search. After a requested explanation, token scores give a policy "
         "and a value. Monte Carlo tree search plays one move. LoRA learns from visit counts and final "
         "outcomes. The planned test compares the player with its own start under equal search [34]. "
         +("The primary run is postponed before its matches. Neither earlier player beat its start [58]. "
@@ -246,7 +252,7 @@ def manuscript(data,path,assets):
         "a learned policy might reuse the results of earlier searches on unfamiliar positions. We separate "
         "these effects by matching openings, opponents, colors and initializations and by evaluating the same "
         "weights with and without lookahead [16].")
-    p.p("Our contribution is a controlled comparison of two released language-model checkpoints, fresh random "
+    p.p("The registered design proposes a comparison of two released language-model checkpoints, fresh random "
         "weights, two policy interfaces and two forms of early expert assistance. This is a proposed test of "
         "transfer and learning under a fixed budget. It does not claim priority for putting language models "
         "inside game search [2][3][4].")
@@ -262,9 +268,8 @@ def manuscript(data,path,assets):
 
     p.page("Primary experiment   /   Language and search")
     p.head("Qwen as the policy and value network",17)
-    p.p("The primary player uses the released language projection for all predictions. For each new "
-        "nonterminal position generate an English explanation to Qwen’s end marker with no length limit. "
-        "Remove just that marker and append each cue to the same prefix independently [34].")
+    p.p("Request an English explanation. Sample until the end marker, subject to context and memory. "
+        "Replace the marker with each cue separately [34].")
     p.figure(assets/"language-az.png",638/1440)
     p.p("At the move cue, normalize token logits over legal points and pass. The two letters of each "
         "point form a single token with a leading space. At the outcome cue, normalize over win, draw "
@@ -285,8 +290,7 @@ def manuscript(data,path,assets):
     p.p("Only the first system generates text before scoring positions. Its primary screen requires "
         "a majority of outright wins over the initial export, then another majority on reserved openings. "
         "Uniform legal play is a separate baseline. A single seed cannot support a population claim [34].",9.4)
-    p.p("The first implementation reads probabilities over Qwen tokens. The second generates numeric "
-        "scores and value as text for search to parse. We test each interface against its own initial "
+    p.p("Compare token probabilities with a planned written-score player. Each faces its own initial "
         "weights on separate openings [34][48].",9.4)
     if stopped:=data.get("stopped_language"):
         p.p(stopped["summary"]+" [34]",9.2)
@@ -529,8 +533,8 @@ def manuscript(data,path,assets):
         "games from the current block. The evaluation runner has no path into the optimizer [18][22].",8.7,color=MUTED)
     p.head("3.1   Targets and updates",12)
     p.p(f"Let L be the legal moves, p the masked softmax, N(a) the visit count for root edge a, v the "
-        f"predicted result and z the final outcome for the side to play. Each standard search visits "
-        f"{trials} edges from the root, with one additional prediction to initialize it. The training policy "
+        f"predicted result and z the final outcome for the side to play. Each standard search makes "
+        f"{trials} root traversals, counting repeats, after the initial root prediction. The training policy "
         "samples an action from the visit fractions at temperature one. Set z to +1 for a win, 0 for a draw "
         "and -1 for a loss. Ignoring separate weight decay, the per-position objective is [1][21]")
     p.formula("π(a) = N(a) / ∑ N(b)        loss = -∑ π(a) log p(a) + (v - z)²")
@@ -538,8 +542,8 @@ def manuscript(data,path,assets):
         f"positions without replacement. Take one AdamW step per {train['batch']} examples. Discard the pool, "
         f"play with the updated actor and repeat for {train['blocks']} blocks. A longer game contributes more "
         "candidate positions. There is no model selection by match score [16][17].")
-    p.p(f"Rank-{train['rank']} LoRA matrices update queries and values of full attention and fused QKV inputs "
-        f"of linear attention [7]. The backbone is stored in bfloat16. Initial learning rates are "
+    p.p(f"Rank-{train['rank']} LoRA adapts full attention’s combined query and gate projection, its value "
+        f"projection and linear attention’s fused QKV projection [7][66]. The backbone uses bfloat16. Rates are "
         f"{train['adapter_lr']:g} for adapters, {train['heads_lr']:g} for new heads and {train['full_lr']:g} "
         "for full text updates [17]. Pilot checks determine feasibility.")
 
@@ -567,8 +571,9 @@ def manuscript(data,path,assets):
         ("X","Full text model and heads","Own search and reward"),
         ("C, D","As A, B respectively","Teacher labels, original outcomes"),
         ("E, F","As A, B respectively","Teacher actions and outcomes")],[.13,.43,.44],20)
-    p.p("Table 1. Both releases use all seven rows. Shared random A and X isolate the contribution of released "
-        "weights at the same tuning mode. The frozen control changes the trainable set [16][17].",8.8,color=MUTED)
+    p.p("Table 1. Both releases are scheduled for each row. Random starts compare initialization within A "
+        "and X. A versus X changes both the trainable parameters and the optimizer implementation "
+        "[16][17][66].",8.8,color=MUTED)
     p.p("We begin with post-trained A on 9×9. A timing-only pilot switches to 7×7 if the slowest of three "
         "groups of 16 complete games projects beyond eight hours for 16 groups. Komi is 7 or 9 respectively. "
         "The slowest examples-per-second rate times half an hour, rounded down to whole batches with a "
@@ -584,7 +589,7 @@ def manuscript(data,path,assets):
         f"and UCT using {ev['uct_simulations']} traversals with uniform legal rollouts [12][16]. A win scores one, "
         "a draw half. Additional panels add uniform and eye-avoiding random play and then KataGo. Average "
         "its two budgets before averaging over the five opponents. The evaluation network is distinct from the "
-        "teacher. Use the same opening, color and opponent streams before and after training [16].")
+        "teacher. Match openings and colors. KataGo query IDs do not fix its random stream [16][65].")
     p.formula(f"Gain (pp) = 100 (final match points - initial match points) / {games}")
     p.p(f"The original protocol tests whether more than half of new Base A seeds gain at least "
         f"{data['threshold']} percentage points in direct play. A one-sided exact binomial test at "
@@ -1018,7 +1023,7 @@ def manuscript(data,path,assets):
         p.p("The two numerical pilots lost to their own starting checkpoints under equal search. "
             "They used different openings, training budgets and seeds. These matches cannot rank "
             "the two releases. The original seed-level test and the language comparison were both "
-            "pending at the review date [60][63].")
+            "pending at the review date [60][63][65][67].")
         p.head("Do the referee and the training records agree?",12)
         p.p(f"Replay checked {review['games']:,} complete games, including {review['matches']:,} matches. "
             f"Legal moves, termination and scores agreed. Given the recorded model outputs, recomputing "
@@ -1030,9 +1035,9 @@ def manuscript(data,path,assets):
             f"accounted for {review['sampled_known_loss']:,} cases and choosing a most visited move "
             f"accounted for {review['greedy_known_loss']:,}. A placement could still have lost. Counts "
             "combine self-play and matches and cannot estimate a causal effect [61].")
-        p.head("Do the published predictions reproduce on CPU?",12)
-        p.p("Keep the exact explanation tokens and compare the initial opening and every published late "
-            "pass example with the matching adapter [44][53][62]. The top columns identify the highest "
+        p.head("Archived CPU predictions",12)
+        p.p("Unverified in this audit. The record gives differences but lacks the full CPU vectors. "
+            "These cases use fixed explanations [44][53][62][68]. The top columns identify the highest "
             "scoring legal move before search. TV is half the sum of absolute probability differences. "
             "Value and maximum logit errors are absolute differences.",9.6)
         p.table(["Adapter","Ply","Top","CPU top","Move TV","WDL TV","Value","Logit","Flag"],
@@ -1044,9 +1049,10 @@ def manuscript(data,path,assets):
             "are required for this check.",9.6)
         p.head("What remains uncertain?",12)
         p.p("Resampling openings preserves both colors but cannot measure variability across training "
-            "runs. No completed matched ablation isolates the effects of the explanation, the training "
-            "curriculum or the architecture. A result for the registered population of seeds requires "
-            "the original direct-play comparison [16][60][63].",9.6)
+            "runs. Neither pilot won a searched majority when any one opening length was omitted. "
+            "No exact trained-player root prompt matched a retained training input. This retrospective "
+            "check excludes leaves and pretraining [65]. No completed ablation isolates the explanation, "
+            "curriculum or architecture. The original direct-play test remains open [16][60][63].",9.6)
     p.page("Appendix   /   Sources")
     p.head("Reproducibility and references")
     p.p("Click the citations or entries to open each source. Exact checkpoint IDs, source code, licenses and "

@@ -82,7 +82,7 @@ def language_volume(row):
             name = "Block "+label if field=="tree_replay" else label
             lines.append(f"| {name} | {s['inputs']:,} | {s['length_sum']:,} | "
                          f"{s['median_length']:,g} | {s['maximum_length']:,} |")
-    lines.extend(["",("Count each distinct player and prompt once within the row. This counts complete English "
+    lines.extend(["",("Count each distinct player and prompt once within the row. This counts complete "
                  "responses at internal search positions as well as played turns. It excludes the terminal token, "
                  "cues, policy and value outputs. A cache hit can fulfill several requests. Different panels may "
                  "reuse a prompt. Total token counts need not equal GPU work.")])

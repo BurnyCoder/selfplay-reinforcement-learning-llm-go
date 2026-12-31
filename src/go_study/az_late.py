@@ -61,7 +61,7 @@ def decision(item,spec,codec):
             "bound":limit(trace["prior"][a],spec.trials) if margin<0 and len(d["legal"])>=spec.trials else None,
             "other":len(other),"placements":len(d["legal"])-1,"most_other":max(d["visits"][i] for i in other),
             "min_other":min(d["q"][i] for i in other),"max_other":max(d["q"][i] for i in other),
-            "margin":margin,"status":("Avoided a loss" if margin<0 else "Missed a win") if move!=a else "Lost by passing",
+            "margin":margin,"status":("Pass would lose" if margin<0 else "Pass would win") if move!=a else "Lost by passing",
             "played":choice(move),"passed":choice(a),"action":coordinate(spec.size,move),"move":move,
             "q":q,"value":d["value"],"sequence":[coordinate(spec.size,x) for x in trace["sequence"]],
             "answer":d["text"]["reason"],"prompt":d["text"]["prompt"],"tokens":len(d["text"]["tokens"])-1}
@@ -101,7 +101,7 @@ def surface(data):
     return {"cases":[a,b,c],"updates":data["updates"],"trials":spec.trials,
             "summary":(f"After {data['updates']} AdamW updates, both players used the same Qwen weights. "
                        f"{a['description']} {b['description']} {c['description']} These examples were selected after inspection. "
-                       "Only immediate scores are known at these decisions."),
+                       "The comparisons give the immediate result of passing. They do not predict who wins if play continues."),
             "method":(f"Self-play mixed {CFG['noise_fraction']:.0%} Dirichlet noise into the probabilities "
                       f"before search. After move {CFG['sampling_moves']}, the most visited move was played. "
                       "Evaluation adds no noise.")}

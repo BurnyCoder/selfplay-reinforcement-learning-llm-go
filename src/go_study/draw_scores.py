@@ -129,7 +129,7 @@ def note(d):
     pred = decision(rows)
     draws = sum(r["draws"] for r in rows)
     hit = sum(r["neither"] for r in rows)
-    return (f"Across all reported blocks, {hit:,} of {draws:,} drawn games ended without a stone removed "
+    return (f"Across the post-trained pilot blocks, {hit:,} of {draws:,} drawn games ended without a stone removed "
             f"or a point of empty territory awarded. The separate prediction for blocks {FIRST}–{LAST} "
             f"is **{pred['status']}** ({pred['neither']:,} qualifying draws among {pred['draws']:,} "
             "observed in that window).")

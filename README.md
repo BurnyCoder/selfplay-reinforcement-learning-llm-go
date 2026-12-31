@@ -13,12 +13,14 @@ Can Qwen get better at 9×9 Go by playing both sides, without expert games? We c
 
 **Against random legal moves**, the post-trained pilot won 1/8 games before Go training and 0/8 after it, with search in both cases. [Direct play and bot results](#all-checkpoint-comparisons)
 
-We tested [two Qwen releases](reports/state-of-the-art-review.md#the-two-qwen-releases). Base comes from pretraining alone. The post-trained version went through an additional training stage before our study. Both pilots added **Go heads**, two layers that score moves and predict the winner. The pilots used different training budgets and openings, so we cannot rank the two releases.
+We tested [two Qwen releases](reports/state-of-the-art-review.md#the-two-qwen-releases). Qwen describes Base as pretrained only and the other release as post-trained. Both pilots added two **Go heads**. One scores moves. The other estimates the signed game result for the player to move, with a draw worth zero. The pilots used different training budgets and openings, so we cannot rank the two releases.
 <!-- end verdict -->
 
 **What the evidence supports.** Each pilot result describes a single training run. The [registered test](reports/preregistration.md#decision-and-uncertainty) asks a different question about improvement across training seeds without search. It remains untested. The [independent review](reports/reviews/independent-audit.md) explains how a player can correctly score a losing pass and still choose it. [Replay the checks](docs/audit.md#independent-scientific-review)
 
-**How the new player works.** [Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) explains the board, then uses its own vocabulary to predict promising moves and the likely winner. As in [AlphaZero](https://arxiv.org/pdf/1712.01815#page=3), Monte Carlo tree search (MCTS) tries possible continuations and chooses one move. Qwen learns from how often search visited each move and who won the game. Our [PyTorch implementation](src/go_study/az_model.py) trains small [LoRA adapters](https://arxiv.org/abs/2106.09685) inside Qwen while keeping the original weights fixed. This is self-play reinforcement learning.
+**[Independent evidence audit](reports/reviews/evidence-audit.md).** The [match recount](reports/reviews/archived-matches.md) confirmed both series. Neither trained player won a searched majority when we left out any one opening length. No exact prompt from a trained player’s turn in these matches appeared in its retained training batches. This check excludes search leaves and pretraining. The [study lock fix](reports/reviews/methods-and-implementation.md) changes no score and requires no retraining. The [historical CPU prediction differences](results/checks/cpu-readout.json) remain **Unverified** in this audit because the full CPU vectors were not saved.
+
+**How the new player works.** [Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) receives a request to explain the board in English. After its reply, it scores legal moves and estimates the result for the player to move. The [value](reports/language-protocol.md#search-and-reinforcement-learning) is the normalized probability of winning minus that of losing. These probabilities need not be calibrated. As in [AlphaZero](https://arxiv.org/pdf/1712.01815#page=3), Monte Carlo tree search (MCTS) tries possible continuations and chooses one move. Qwen learns from how often search visited each move and who won the game. Our [PyTorch implementation](src/go_study/az_model.py) trains small [LoRA adapters](https://arxiv.org/abs/2106.09685) inside Qwen while keeping the original weights fixed. This is self-play reinforcement learning.
 
 **What worked?** The [first training block](reports/experiments/dev-language-post-L-plain-02/experiment.md#first-block) changed the model’s trainable parameters. Search sometimes avoided an immediate loss and sometimes missed a guaranteed win. Only games against the starting player can answer whether the update made Qwen stronger in this matchup.
 
@@ -101,7 +103,7 @@ Against uniform play, wins went from **1 to 0** with search and **0 to 1** witho
 
 ### What can we conclude?
 
-The two completed head-to-head matches used the **earlier numerical players**. The Base player won individual games but lost the series. Neither comparison is an independent replication across training seeds. The [registered study](reports/preregistration.md) also has a different endpoint, improvement against fixed opponents. [Results by color](#trained-qwen-against-its-own-starting-weights) · [Follow-up matches](#follow-up-results-against-the-starting-weights) · [Uncertainty and paired openings](reports/comparisons.md)
+The two completed head-to-head matches used the **earlier numerical players**. The Base player won individual games but lost the series. Neither comparison is an independent replication across training seeds. The [registered study](reports/preregistration.md) also has a different endpoint, improvement against fixed opponents. [Results by color](#trained-qwen-against-its-own-starting-weights) · [Follow-up matches](#follow-up-results-against-the-starting-weights) · [Post-trained opening sensitivity](reports/experiments/head-to-head/experiment.md#sensitivity-to-the-opening-sample) · [Base opening sensitivity](reports/experiments/dev-match-base/experiment.md#sensitivity-to-the-opening-sample) · [Registered comparisons](reports/comparisons.md)
 
 ## Inspect the board and training run
 
@@ -177,7 +179,7 @@ The first block supplied 256 training examples. In the second block, 15/16 games
 
 **Primary language experiment · 2026-12-27 22:17:04 UTC · dev-language-post-L-plain-02 · 9×9 training with 16-simulation search, 1/2 blocks saved, 4 optimizer updates · postponed. At the 22:15:42 UTC save for this block, 15/16 games had ended, with 596 moves and 9,536 simulations across all started games. After Windows restarted, the second block resumed with all 4 updates and 492 saved moves intact. Of 12 decisions replayed after that save, 11 had identical histories. The generated text changed on 0 of those positions, visits changed on 3 and the played move changed on 1. Only the resumed games supply targets. A later worker resumed from 528 saved moves, with 4 updates intact. On 21 identical histories, 0 answers, 5 visit distributions and 0 played moves changed. Across 6 recorded training intervals through 2026-12-27 22:17:04 UTC, the meter covered 5.87 hours. Estimated whole-GPU energy was 325.43 Wh and sampled peak VRAM was 8,063 MiB. These readings include other GPU use and exclude CPU power and gaps between processes.**
 
-Block one used the starting player. It played 16 games and searched 284 turns with 4,544 simulations. For 3,450 distinct root and leaf prompts Qwen generated 1,161,911 tokens, median 188, longest 7,902, excluding end markers. Qwen favored the mover on 280/284 turns. Mean squared error on the final result was 1.619 for the network, 1.024 for the average search return and 1.000 for a constant zero prediction. Then 4 AdamW steps on 256 replay draws (171 distinct turns) changed 30/30 LoRA modules. This verifies an update. Strength needs separate games.
+Block one used the starting player. It played 16 games and searched 284 turns with 4,544 simulations. Replies to 3,450 distinct root and leaf prompts, counted once each, contained 1,161,911 tokens, median 188, longest 7,902, excluding end markers. Qwen favored the mover on 280/284 turns. Mean squared error on the final result was 1.619 for the network, 1.024 for the average search return and 1.000 for a constant zero prediction. Then 4 AdamW steps on 256 replay draws (171 distinct turns) changed 30/30 LoRA modules. This verifies an update. Strength needs separate games.
 
 [Block record](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/results/checks/dev-language-post-L-plain-02-first.json) · [Checks and timing](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/experiments/dev-language-post-L-plain-02/experiment.md#first-block)
 
@@ -220,13 +222,13 @@ Before changing the schedule, 63 moves used 1,008 MCTS simulations and 680 new r
 
 ### When search overruled Qwen and when it missed a win
 
-After 4 AdamW updates, both players used the same Qwen weights. Black on move 31 played J5. A pass would have lost by 5 points. White on move 32 played B6. A pass would have won by 7 points. Black on move 35 passed and lost by 1 point. These examples were selected after inspection. Only immediate scores are known at these decisions.
+After 4 AdamW updates, both players used the same Qwen weights. Black on move 31 played J5. A pass would have lost by 5 points. White on move 32 played B6. A pass would have won by 7 points. Black on move 35 passed and lost by 1 point. These examples were selected after inspection. The comparisons give the immediate result of passing. They do not predict who wins if play continues.
 
 Self-play mixed 25% Dirichlet noise into the probabilities before search. After move 30, the most visited move was played. Evaluation adds no noise.
 
 [Explore all three boards](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#latePasses) · [Raw positions and predictions](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/results/checks/language-late-passes.json) · [Checks and limitations](https://github.com/BurnyCoder/selfplay-reinforcement-learning-llm-go/blob/main/reports/reviews/54-late-passes.md)
 
-**Avoided a loss.** Black on move 31 played J5. A pass would have lost by 5 points. The probability of pass went from 97.78% to 73.33% after noise. For J5 it went from 0.014% to 4.69%. Pass received 3 visits and J5 received 11. The proposed third consecutive pass is impossible. A second pass ends the game.
+**Pass would lose.** Black on move 31 played J5. A pass would have lost by 5 points. The probability of pass went from 97.78% to 73.33% after noise. For J5 it went from 0.014% to 4.69%. Pass received 3 visits and J5 received 11. The proposed third consecutive pass is impossible. A second pass ends the game.
 
 <details><summary>Black · 194 tokens · Qwen’s explanation before search</summary>
 
@@ -239,7 +241,7 @@ I want to force a **three-in-a-line pass**. By executing Pass III (the second ha
 Root move tried on each simulation, in order · pass, E4, G2, J5, J5, J5, J5, J5, J5, J5, pass, J5, J5, J5, J5, pass.
 </details>
 
-**Missed a win.** White on move 32 played B6. A pass would have won by 7 points. The probability of pass went from 4.33% to 3.25% after noise. For B6 it went from 8.710% to 12.15%. Pass received 0 visits and B6 received 12. Passing awards no points. White gets 7 points of komi once, regardless of how often either player passes.
+**Pass would win.** White on move 32 played B6. A pass would have won by 7 points. The probability of pass went from 4.33% to 3.25% after noise. For B6 it went from 8.710% to 12.15%. Pass received 0 visits and B6 received 12. Passing awards no points. White gets 7 points of komi once, regardless of how often either player passes.
 
 <details><summary>White · 76 tokens · Qwen’s explanation before search</summary>
 
@@ -575,19 +577,19 @@ Among the pilot's training positions with a legal placement, White passed on 104
 
 ### Did the player notice when it could end the game and win?
 
-Search predicted self-play outcomes with lower mean squared error than the network alone in 16 of 16 blocks over full games and 10 of 16 in the opening. A second pass would have won immediately in 1,160 positions. Search visited pass in 652 and the player chose it in 638. Taking the first winning second pass for either side would have changed 69 of 1,728 results. The player with that opportunity later drew 36 games and lost 33. This replay measures decisions in the recorded games. Playing strength requires separate matches. [All blocks and examples](reports/experiments/dev-pilot-post-A-02/values.md) · [Inspect the position](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#valueReplay)
+The search estimate includes the root prediction once. Averaging squared error within games, then across games, it fit self-play outcomes better than the network alone in 16 of 16 blocks over full games and 10 of 16 in the opening. A second pass would have won immediately in 1,160 positions. Search visited pass in 652 and the player chose it in 638. Taking the first winning second pass for either side would have changed 69 of 1,728 results. The player with that opportunity later drew 36 games and lost 33. This replay measures decisions in the recorded games. Playing strength requires separate matches. [All blocks and examples](reports/experiments/dev-pilot-post-A-02/values.md) · [Inspect the position](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#valueReplay)
 
 ![Mean squared outcome errors on self-play moves and openings](docs/assets/values.png)
 
 ### Why did these games tie?
 
-Across all reported blocks, 675 of 765 drawn games ended without a stone removed or a point of empty territory awarded. The separate prediction for blocks 8–16 is **supported** (519 qualifying draws among 527 observed in that window). [Score breakdown](reports/reviews/14-drawn-games.md) · [Examples](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#drawReplay)
+Across the post-trained pilot blocks, 675 of 765 drawn games ended without a stone removed or a point of empty territory awarded. The separate prediction for blocks 8–16 is **supported** (519 qualifying draws among 527 observed in that window). [Score breakdown](reports/reviews/14-drawn-games.md) · [Examples](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#drawReplay)
 
 ![First examples of two ways the final score tied](docs/assets/draws.png)
 
 ### Did the same board receive the same scores?
 
-In the first 4 pilot blocks, 16,746 of 50,956 repeat predictions differed from the first reading of the same prompt under fixed weights. In 119 cases the two readings shared no highest-scoring legal move. Comparing each prompt with its first reading at the same batch size gave 0 differences in 31,458 repeats. These are network scores inside search. The actual player samples from visit counts. [Timing and numerical checks](reports/reviews/13-batch-timing.md).
+In the first 4 pilot blocks, 16,746 of 50,956 repeat predictions differed from the first reading of the same prompt under fixed weights. In 119 cases the top moves did not overlap after applying the later legal mask to both. Comparing each prompt with its first reading at the same batch size gave 0 differences in 31,458 repeats. These are network scores inside search. The actual player samples from visit counts. [Timing and numerical checks](reports/reviews/13-batch-timing.md).
 
 ### Did the restarted training reproduce the original updates?
 
@@ -607,7 +609,7 @@ The initial post-trained player met the fixed-batch criteria after 128 updates o
 
 **Loss · Post, original test.** Opening 1, Black, move 31. Qwen played pass (64.77% prior, 16 visits, mean return -0.896). Playing D3 (0.26% prior, 0 visits, no return estimate) would have taken 1 opposing stone. The trained player lost by 8 after 42 moves. [All opportunities](reports/experiments/head-to-head/experiment.md#capture-decisions)
 
-[Try the other move on the board](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#captureReplay). These are deliberately large captures from the first qualifying match series. The game score belongs only to the actual move sequence. [How the examples were chosen](reports/reviews/26-captures.md).
+[Try the other move on the board](https://burnycoder.github.io/selfplay-reinforcement-learning-llm-go/#captureReplay). For each outcome we used the first qualifying series. In a win we selected the largest capture made. In a loss we selected the largest capture available when none was taken. The game score belongs only to the actual move sequence. [How the examples were chosen](reports/reviews/26-captures.md).
 <!-- end diagnostics -->
 
 ## More saved replays

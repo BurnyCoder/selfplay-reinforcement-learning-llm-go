@@ -26,6 +26,10 @@ def validate(r,full=None):
             or t["metrics"][-1]["examples"]!=len(ids) or t["examples"]!=len(ids)
             or tree["moves"]!=b["positions"] or tree["simulations"]!=b["visits"]
             or tree["queries"]!=b["evaluations"] or r["exports"]["first"]==r["exports"]["start"]
+            # az_depth.tally counts the body of each distinct response once, even on a cache hit.
+            or not 0 < tree["inputs"] <= tree["queries"]
+            or not 0 <= tree["median_length"] <= tree["maximum_length"]
+            or not tree["maximum_length"] <= tree["length_sum"] <= tree["maximum_length"] * tree["inputs"]
             or any(len(x["examples"])!=len(x["lengths"]) or not x["lengths"] or
                    min(x["lengths"])<0 or max(x["lengths"])>b["longest"] or x["at"]<x["previous"] for x in rows)):
         raise ValueError("Inconsistent first-block evidence")
@@ -90,8 +94,8 @@ def summary(r):
     steps = r["training"]["updates"]
     a = r["changes"]["adapters"]
     return (f"Block one used the starting player. It played {b['games']} games and searched {b['positions']:,} "
-            f"turns with {tree['simulations']:,} simulations. For {tree['inputs']:,} distinct root and leaf prompts "
-            f"Qwen generated {tree['length_sum']:,} tokens, median {tree['median_length']:,g}, longest "
+            f"turns with {tree['simulations']:,} simulations. Replies to {tree['inputs']:,} distinct root and leaf "
+            f"prompts, counted once each, contained {tree['length_sum']:,} tokens, median {tree['median_length']:,g}, longest "
             f"{tree['maximum_length']:,}, excluding end markers. Qwen favored the mover on "
             f"{round(b['favored']*b['positions'])}/{b['positions']} turns. Mean squared error on the final result "
             f"was {b['network_error']:.3f} for the network, {b['search_error']:.3f} for the average search return "

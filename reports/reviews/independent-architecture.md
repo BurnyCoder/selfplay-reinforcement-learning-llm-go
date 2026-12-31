@@ -10,6 +10,8 @@ The [language experiment](../language-protocol.md) requires outright majorities 
 
 This loss reconstruction used CPU calculations on stored records without loading a neural network. A [separate check](independent-readout.md) recomputed four predictions with the saved explanation tokens on CPU. No training was run. I treated the protocol, program, raw games and archived predictions as separate sources and checked agreement between them independently of prior audits.
 
+**Subsequent evidence audit.** The [prediction differences](../../results/checks/cpu-readout.json) remain **Unverified** because the archive lacks the full CPU vectors. The [loss reconstruction](evidence-audit.md#reconstructing-the-evidence) uses the recorded training scores independently of this comparison.
+
 ## Which parts of the model learned?
 
 The [loader](../../src/go_study/model.py) takes the text decoder from the pinned [post-trained](https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/2fc06364715b967f1860aea9cf38778875588b17/config.json) or [Base](https://huggingface.co/Qwen/Qwen3.5-0.8B-Base/blob/dc7cdfe2ee4154fa7e30f5b51ca41bfa40174e68/config.json) release. It loads the complete decoder parameter set strictly. The visual tower is outside this calculation. The backbone uses bfloat16 parameters. Trainable adapters and the separate numerical heads use float32.

@@ -30,8 +30,18 @@ def capture(page,example,width):
         raise ValueError("Horizontal dashboard overflow")
     if page.evaluate("performance.getEntriesByType('resource').some(r=>r.name.endsWith('live.json'))"):
         raise ValueError("Local telemetry requested during public rendering")
+    # Clicking a tab scrolls the page. Align the crop with the saved observation, not an
+    # arbitrary line of a model reply. Bounding boxes are relative to the current viewport.
+    # https://playwright.dev/python/docs/api/class-locator#locator-bounding-box
+    top = page.locator("#observation")
+    if not top.is_visible():
+        top = page.locator("#replay")
+    top.evaluate("el => window.scrollBy({top:el.getBoundingClientRect().top-24,behavior:'instant'})")
     box = page.locator("#replay").bounding_box()
-    area = {"x":0,"y":0,"width":width,"height":math.ceil(box["y"]+box["height"])+30}
+    bottom = math.ceil(box["y"]+box["height"])+24
+    if box["y"] < 0 or bottom > page.viewport_size["height"]:
+        raise ValueError("Replay does not fit in the screenshot")
+    area = {"x":0,"y":0,"width":width,"height":bottom}
     return page.screenshot(clip=area,animations="disabled",scale="css")
 
 

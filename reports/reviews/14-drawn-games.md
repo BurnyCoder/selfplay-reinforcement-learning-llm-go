@@ -32,7 +32,7 @@ Reconstruct the components from the moves and terminal board. Check that the sig
 <!-- begin totals -->
 ## Recorded results
 
-Across all reported blocks, 675 of 765 drawn games ended without a stone removed or a point of empty territory awarded. The separate prediction for blocks 8–16 is **supported** (519 qualifying draws among 527 observed in that window).
+Across the post-trained pilot blocks, 675 of 765 drawn games ended without a stone removed or a point of empty territory awarded. The separate prediction for blocks 8–16 is **supported** (519 qualifying draws among 527 observed in that window).
 
 | Block | Games | Moves | Passes B / W | Draws | No removals | No awarded empties | Both | Mean unclaimed per draw | Zero targets / selected |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
